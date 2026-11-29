@@ -2,11 +2,13 @@
    两个向量同起点 O 时：三角形法则把 b 平移到 a 的终点，平行四边形法则把两条边补成平行四边形，对角线同为 a+b。
    第三档取差向量 a−b，就是由 b 的终点指向 a 的终点的有向线段。
    拖动两个终点 A、B 改向量；蓝色是 a，橙色是 b，绿色是运算结果。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$\\vec a$'], ['orange', '$\\vec b$'], ['green', '运算结果']]);
   const st = { ax: 3, ay: 1, bx: 1, by: 2.5, mode: 0, grid: true, labs: true };
   const PRE = [
     { nm: '① 三角形法则', m: 0 },
@@ -14,7 +16,7 @@ export function createBoard(root) {
     { nm: '③ 差向量 a−b', m: 2 },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cR = B.chipM('运算结果'), cM = B.chipM('模'), cJ = B.chipM('判读');
+  const cR = B.readout('运算结果'), cM = B.readout('模'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

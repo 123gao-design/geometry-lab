@@ -1,13 +1,14 @@
 /* 图 等3b · 台阶削平机
    每一项画成一列竖条，高度 a_k；金色矩形高取平均高度 m=(a_1+a_n)/2。
    a_k 在 m 上方的部分（绿）与对称项 n+1−k 在 m 下方的不足（红）等量 —— 台阶关于矩形中心中心对称，
-   削平后正好填满矩形，面积 n·m 就是 S_n。与倒序相加是两个方向：一个拼列，一个削平。
-   局部坐标：柱区 x∈[60,660]、基线 y=400。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+   削平后正好填满矩形，面积 n·m 就是 S_n。与倒序相加是两个方向：一个拼列，一个削平。 */
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const W = 706, H = 442;
+  const B = new ChapterBoard(root, W, H, { proof: true });
+  B.setLegend([['green', '移出的面积'], ['red', '待填的面积'], ['gold', '平均高度', 'dashed']]);
   const st = { a1: 1, d: 1, n: 6, k: 2 };
   const PRE = [
     { nm: '① 从 1 起', a1: 1, d: 1 },
@@ -15,8 +16,9 @@ export function createBoard(root) {
     { nm: '③ 大首项', a1: 5, d: 1 },
   ];
   const val = k => st.a1 + (k - 1) * st.d;
-  const cM = B.chipM('平均高度'), cA = B.chipM('矩形面积'), cJ = B.chipM('判读');
+  const cM = B.readout('平均高度'), cA = B.readout('矩形面积'), cJ = B.chipM('判读');
 
+  const pair = B.sideFormula('对称两列'), height = B.sideFormula('移高补低'), area = B.sideFormula('矩形面积');
   B.renderFn = () => {
     const n = st.n, k = Math.min(st.k, st.n), a1 = st.a1, an = val(n);
     const m = (a1 + an) / 2, S = n * m;
@@ -42,7 +44,7 @@ export function createBoard(root) {
       B.text(V(x + bw / 2, yB + 20), String(i), { 'font-size': 12, fill: sel ? '#ffd166' : '#93a1b5', 'font-weight': sel ? 700 : 400 });
     }
     // 选中一对的高度与读数
-    for (const i of [k, n + 1 - k]) {
+    for (const i of new Set([k, n + 1 - k])) {
       const x = X0 + (i - 1) * cw + (cw - bw) / 2, v = val(i);
       B.tex(V(x + bw / 2, yB - v * sc - 14), `$${fmt(v, 0)}$`,
         { size: 11.5, anchor: 'mid', color: v > m ? '#4ade80' : v < m ? '#ff7b8a' : '#ffd166', w: 60 });
@@ -51,14 +53,9 @@ export function createBoard(root) {
     B.dot(V(X0 + BW / 2, yB - m * sc), 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
     // 平均高度线
     B.seg(V(X0, yB - m * sc), V(X0 + BW, yB - m * sc), { stroke: '#ffd166', 'stroke-width': 1.4, 'stroke-dasharray': '2 4' });
-    // 右侧读数
-    B.seg(V(672, 70), V(672, 400), { stroke: '#2b4260', 'stroke-width': 1 });
-    B.tex(V(682, 128), '平均高度', { size: 12, anchor: 'start', color: '#93a1b5', w: 160 });
-    B.tex(V(682, 160), `$m=\\dfrac{a_1+a_n}{2}=${fmt(m, 1)}$`, { size: 13, anchor: 'start', w: 165 });
-    B.tex(V(682, 218), '矩形面积', { size: 12, anchor: 'start', color: '#93a1b5', w: 160 });
-    B.tex(V(682, 250), `$n\\cdot m=${n}\\times${fmt(m, 1)}=${fmt(S, 1)}$`, { size: 13, anchor: 'start', w: 165 });
-    B.tex(V(682, 308), '台阶面积', { size: 12, anchor: 'start', color: '#93a1b5', w: 160 });
-    B.tex(V(682, 340), `$S_n=a_1+\\dots+a_n=${fmt(S, 1)}$`, { size: 12.5, anchor: 'start', w: 165 });
+    pair(`$a_{${k}}+a_{${n+1-k}}=${fmt(2*m, 0)}$`);
+    height(`$m=\\dfrac{a_1+a_n}{2}=${fmt(m, 1)}$`);
+    area(`$S_n=n\\cdot m=${n}\\times${fmt(m, 1)}=${fmt(S, 1)}$`);
     // 标题
     B.tex(V(60, 30), '台阶被平均高度线削平：高出的绿块正好填进红色的缺口', { size: 14, anchor: 'start', w: 600 });
     // 徽章

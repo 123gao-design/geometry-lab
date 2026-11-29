@@ -1,7 +1,8 @@
 /* 图 统1b · 频率分布直方图
    100 个成绩按组距分组，矩形的高取「频率 ÷ 组距」，于是每块矩形的面积就是该组的频率，全部面积之和为 1。
    组距改变时矩形重新划分，轮廓不变；金色折线连接各矩形顶端，橙色线与紫色线分别给出平均数与中位数。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const mulberry32 = a => () => {
   a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -12,9 +13,10 @@ const mulberry32 = a => () => {
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '频率直方图'], ['gold', '频率折线']]);
   const st = { k: 6 };
-  const cW = B.chipM('组距'), cA = B.chipM('面积之和'), cM = B.chipM('平均数与中位数'), cJ = B.chipM('判读');
+  const cW = B.readout('组距'), cA = B.readout('面积之和'), cM = B.readout('平均数与中位数'), cJ = B.chipM('判读');
 
   // 固定的一组 100 个成绩
   const data = (() => {
@@ -40,7 +42,7 @@ export function createBoard(root) {
     data.forEach(v => { cnt[Math.min(k - 1, Math.floor((v - 40) / w))]++; });
     const hs = cnt.map(c => (c / 100) / w);
 
-    B.dyn.appendChild(mk('rect', { x: X0, y: YT, width: X1 - X0, height: YB - YT, fill: 'rgba(139,163,189,.04)', stroke: 'none' }, B.dyn));
+    B.dyn.appendChild(mk('rect', { x: X0, y: YT, width: X1 - X0, height: YB - YT, fill: B.wash('guide', .04), stroke: 'none' }, B.dyn));
     B.dyn.appendChild(mk('line', { x1: X0, y1: YB, x2: X1 + 16, y2: YB, stroke: '#aebdd2', 'stroke-width': 1.4 }, B.dyn));
     B.dyn.appendChild(mk('line', { x1: X0, y1: YB, x2: X0, y2: YT - 10, stroke: '#aebdd2', 'stroke-width': 1.4 }, B.dyn));
     B.text(V(X1 + 22, YB + 4), '成绩', { fill: '#8fa3bd', 'font-size': 11, 'text-anchor': 'start' });

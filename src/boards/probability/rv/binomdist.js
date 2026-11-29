@@ -2,7 +2,8 @@
    n 次独立重复试验，每次成功概率 p，成功次数 X 的分布列是 C(n,k)p^k(1−p)^{n−k}。
    滑块改 n 与 p，柱高实时改写；金色柱是当前观察的 k，最高柱给出最可能的成功次数。
    p=0.5 时分布关于 n/2 对称，p 偏离 0.5 后峰向一侧偏。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const comb = (n, k) => {
   let r = 1;
@@ -12,9 +13,10 @@ const comb = (n, k) => {
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['gold', '当前$k$'], ['mint', '概率峰值']]);
   const st = { n: 8, p: .5, k: 4 };
-  const cK = B.chipM('P(X=k)'), cM = B.chipM('峰值'), cS = B.chipM('分布列和'), cJ = B.chipM('判读');
+  const cK = B.readout('P(X=k)'), cM = B.readout('峰值'), cS = B.readout('分布列和'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const { n, p } = st;
@@ -32,7 +34,7 @@ export function createBoard(root) {
 
     B.dyn.appendChild(mk('rect', {
       x: 64, y: 56, width: 724, height: 326, rx: 12,
-      fill: 'rgba(139,163,189,.04)', stroke: '#3f5f8f', 'stroke-width': 1,
+      fill: B.wash('guide', .04), stroke: '#3f5f8f', 'stroke-width': 1,
     }, B.dyn));
     B.textM(V(84, 80), `$n=${n}$ 次试验，每次成功概率 $p=${p.toFixed(2)}$`, { 'font-size': 12.5, fill: '#8fa3bd', 'text-anchor': 'start' });
 

@@ -2,14 +2,16 @@
    两条直线 y=k₁x+b₁ 与 y=k₂x+b₂，四个滑块分别改斜率与截距。
    k₁=k₂ 时平行（b 也相等则重合），k₁k₂=−1 时垂直，其余情形相交。
    平行时读出两线间距离；相交时标出交点并给出夹角。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
-  const st = { k1: 1, b1: 1, k2: -1, b2: 2, grid: true, labs: true };
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '$l_1$'], ['green', '$l_2$']]);
+  const st = { k1: 1, b1: 1, k2: -0.5, b2: 2, grid: true, labs: true };
   const m = B.isoFit(-4.4, 4.4, -3.4, 3.4, [44, 30, 760, 395], 10);
-  const cE = B.chipM('两直线方程'), cR = B.chipM('位置关系'), cP = B.chipM('交点'), cD = B.chipM('距离与夹角');
+  const cE = B.readout('两直线方程'), cR = B.chipM('位置关系'), cP = B.readout('交点'), cD = B.readout('距离与夹角');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const eqStr = (k, b) => `$y=${fz(k)}x${Math.abs(b) < 5e-3 ? '' : (b > 0 ? '+' : '-') + fz(Math.abs(b))}$`;
   const parallel = () => Math.abs(st.k1 - st.k2) < 1e-9;
@@ -58,7 +60,7 @@ export function createBoard(root) {
   };
 
   const PRE = [
-    { nm: '① 相交', v: [1, 1, -1, 2] },
+    { nm: '① 相交', v: [1, 1, -0.5, 2] },
     { nm: '② 平行', v: [1, 1, 1, -1] },
     { nm: '③ 垂直', v: [1, 0, -1, 1] },
     { nm: '④ 重合', v: [1, 1, 1, 1] },

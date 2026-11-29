@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createBoxDim" />
-      <div class="cap">图 维3 · <b>盒维数</b>：方格网逐层变细，蓝色是盖住集合的格子。看点：① 康托集每细一层，相交格数恰好翻倍；② 科赫曲线每细一层，格数约乘 4；③ 谢尔宾斯基三角每细一层，格数乘 3——三个乘数分别对应 ln2/ln3、ln4/ln3、ln3/ln2。</div>
+      <div class="cap">图 维3 · <b>盒维数</b>。左图标出有限构造样本占用的方格。每换一次格边长，右图就选中对应的对数坐标点；维数估计可以和极限图形的理论维数比较。</div>
     </div>
 
     <h3 class="sec" id="d3-def">数格子定维数</h3>

@@ -2,14 +2,16 @@
    圆心 C(a,b)、半径 r 的圆：标准方程 (x−a)²+(y−b)²=r²；
    展开并整理成 x²+y²+Dx+Ey+F=0，其中 D=−2a、E=−2b、F=a²+b²−r²。
    拖动圆心、调半径，两个方程同步改写；一般方程的配方过程写在徽章里。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['blue', '半径与圆心'], ['gold', '圆周']]);
   const st = { a: 1, b: 1, r: 2, grid: true, labs: true };
   const m = B.isoFit(-3.8, 3.8, -3, 3, [44, 30, 760, 390], 10);
-  const cS = B.chipM('标准方程'), cG = B.chipM('一般方程'), cC = B.chipM('圆心与半径'), cJ = B.chipM('配方');
+  const cS = B.readout('标准方程'), cG = B.readout('一般方程'), cC = B.readout('圆心与半径'), cJ = B.formula('配方');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const term = (v, name, first) => {
     if (Math.abs(v) < 5e-3) return '';
@@ -56,6 +58,7 @@ export function createBoard(root) {
   sR = B.slider('半径 r', 0.5, 3, 0.1, st.r, v => { st.r = v; B.render(); }, 'cr');
 
   B.handle({
+    showLabel: false,
     color: '#5cadff', r: 7, label: 'C', lo: [9, -9],
     get: () => V(m.px(st.a), m.py(st.b)),
     set: p => {

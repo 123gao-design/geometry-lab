@@ -8,7 +8,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createEuler" />
-      <div class="cap">图 不1 · <b>欧拉示性数</b>：四张曲面各给一种剖分。看点：① 四面体 <Katex tex="V=4" />、<Katex tex="E=6" />、<Katex tex="F=4" />，算得 <Katex tex="2" />；② 长方体的切法完全不同，<Katex tex="8-12+6" /> 仍是 <Katex tex="2" />——球面的切法换来换去，和不变；③ 环面用一张四边形粘边，四个角成一点、两条边各成一圈，<Katex tex="1-2+1=0" />；④ 双环面再减到 <Katex tex="-2" />，规律就一条 <Katex tex="\chi=2-2g" />。</div>
+      <div class="cap">图 不1 · <b>欧拉示性数</b>。四面体和长方体的平面图都要计入外部面。切到环面或双环面，按箭头和字母配对多边形的边，再数粘合后的顶点、棱与面。</div>
     </div>
 
     <h3 class="sec" id="v1-def">剖分与 V−E+F</h3>
@@ -28,7 +28,7 @@
     <h3 class="sec" id="v1-genus">亏格与 2−2g</h3>
     <p>可定向闭曲面的欧拉示性数只由亏格决定：</p>
     <p style="text-align:center"><Katex display tex="\chi=2-2g." /></p>
-    <p>球面 <Katex tex="g=0" />，得 <Katex tex="2" />；环面 <Katex tex="g=1" />，得 <Katex tex="0" />；双环面 <Katex tex="g=2" />，得 <Katex tex="-2" />。每接一个环柄，<Katex tex="\chi" /> 减 <Katex tex="2" />。接环柄的操作在剖分上表现为挖掉两个小圆盘再粘上一段管子：顶点与面各少一、棱少二，代数和恰好减二。</p>
+    <p>球面 <Katex tex="g=0" />，得 <Katex tex="2" />；环面 <Katex tex="g=1" />，得 <Katex tex="0" />；双环面 <Katex tex="g=2" />，得 <Katex tex="-2" />。每接一个环柄，<Katex tex="\chi" /> 减 <Katex tex="2" />。接环柄的操作在剖分上表现为挖掉两个小圆盘再粘上一段管子：挖去两个开圆盘使示性数减二；接入的圆柱面及其两端的粘合圆周示性数均为零。</p>
     <p>不可定向的情形另有公式。每接一个交叉帽，<Katex tex="\chi" /> 减一；克莱因瓶 <Katex tex="\chi=0" />，射影平面 <Katex tex="\chi=1" />。射影平面可以由球面挖一个洞、再粘一条莫比乌斯带得到，算下来比球面少一，与公式吻合。</p>
 
     <h3 class="sec" id="v1-use">拿它判断不同胚</h3>

@@ -3,15 +3,18 @@
    猜测 a_n=1/(3n−2)。左栏把「递推算得」与「公式算得」并排，右栏做归纳步骤：
    假设 a_k=1/(3k−2)，代入递推式化简得 a_{k+1}=1/(3k+1)，正是 n=k+1 时的公式。
    局部坐标：表格 x∈[60,430]，右栏 x∈[470,850]。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 430;
-  const B = new Board(root, W, H);
+  const W = 460, H = 430;
+  const B = new ChapterBoard(root, W, H, { side: true });
+  B.setLegend([['blue', '递推计算'], ['gold', '公式计算']]);
   const st = { k: 2 };
   const val = n => 1 / (3 * n - 2);
-  const cR = B.chipM('递推式'), cG = B.chipM('猜测'), cS = B.chipM('归纳步骤');
+  const cR = B.readout('递推式'), cG = B.formula('猜测'), cS = B.formula('归纳步骤');
 
+  const step = B.sideFormula('归纳起点与递推');
   B.renderFn = () => {
     const k = st.k;
     // 左栏：逐项表
@@ -25,7 +28,7 @@ export function createBoard(root) {
       });
       a = a / (1 + 3 * a);
     }
-    B.text(V(60, 66), '逐项算，再与公式对照', { 'font-size': 12.5, fill: '#93a1b5' });
+    B.text(V(60, 66), '逐项算，再与公式对照', { 'text-anchor': 'start', 'font-size': 12.5, fill: '#93a1b5' });
     B.text(V(60, 100), 'n', { 'font-size': 11.5, fill: '#93a1b5' });
     B.tex(V(120, 100), '递推算得', { size: 11.5, anchor: 'start', color: '#5cadff', w: 120 });
     B.tex(V(300, 100), '公式 $\\dfrac{1}{3n-2}$', { size: 11.5, anchor: 'start', color: '#ffd166', w: 140 });
@@ -37,20 +40,9 @@ export function createBoard(root) {
       B.tex(V(120, y), `$${fmt(r.a, 4)}$`, { size: 12, anchor: 'start', color: '#5cadff', w: 110 });
       B.tex(V(300, y), `$${fmt(r.guess, 4)}$`, { size: 12, anchor: 'start', color: '#ffd166', w: 130 });
     });
-    B.text(V(60, 380), '六项全部对上，可以下猜测：', { 'font-size': 12, fill: '#93a1b5' });
+    B.text(V(60, 380), '前六项符合猜测', { 'text-anchor': 'start', 'font-size': 12, fill: '#93a1b5' });
     B.tex(V(60, 406), '$a_n=\\dfrac{1}{3n-2}$', { size: 14, anchor: 'start', color: '#ffd166', w: 300 });
-    // 右栏：归纳步骤
-    const XR = 480;
-    B.seg(V(XR - 24, 60), V(XR - 24, 400), { stroke: '#2b4260', 'stroke-width': 1 });
-    B.text(V(XR, 66), '归纳步骤：由 P(k) 推出 P(k+1)', { 'font-size': 12.5, fill: '#93a1b5' });
-    B.tex(V(XR, 106), `假设 $a_{${k}}=\\dfrac{1}{${3 * k - 2}}$`, { size: 12.5, anchor: 'start', color: '#e8eefc', w: 350 });
-    B.tex(V(XR, 146), '$a_{k+1}=\\dfrac{a_k}{1+3a_k}$', { size: 13, anchor: 'start', w: 350 });
-    B.tex(V(XR, 190), `$=\\dfrac{\\dfrac{1}{${3 * k - 2}}}{1+\\dfrac{3}{${3 * k - 2}}}$`, { size: 13, anchor: 'start', w: 350 });
-    B.tex(V(XR, 250), `$=\\dfrac{1}{${3 * k + 1}}$`, { size: 14, anchor: 'start', color: '#5cadff', w: 350 });
-    B.tex(V(XR, 300), `$=\\dfrac{1}{3(k+1)-2}$`, { size: 14, anchor: 'start', color: '#4ade80', w: 350 });
-    B.text(V(XR, 344), '正是 n=k+1 时的公式，递推这一步成立。', { 'font-size': 11.5, fill: '#93a1b5' });
-    B.text(V(XR, 376), '起点：', { 'font-size': 11.5, fill: '#93a1b5' });
-    B.tex(V(XR + 44, 376), '$a_1=1=\\dfrac{1}{3\\times1-2}$', { size: 12.5, anchor: 'start', color: '#ffd166', w: 260 });
+    step('$a_1=1$。假设 $a_k=1/(3k-2)$，由递推式得 $1/a_{k+1}=1/a_k+3$，即 $1/a_{k+1}=3(k+1)-2$。');
     // 标题
     B.tex(V(60, 32), '先算几项猜出公式，再用两步把它坐实', { size: 14, anchor: 'start', w: 760 });
     // 徽章

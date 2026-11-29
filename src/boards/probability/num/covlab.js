@@ -2,7 +2,8 @@
    一对随机变量的 140 组取值撒在平面上，滑块控制它们一起变化的倾向。
    落在第一、三象限（同号）的点是金色，落在第二、四象限（异号）的点是蓝色；
    协方差就是「横竖偏离之积」的平均，同号多于异号时为正。相关系数把协方差除以两个标准差，收进 [−1,1]。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const mulberry32 = a => () => {
   a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -13,9 +14,10 @@ const mulberry32 = a => () => {
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['gold', '偏差乘积为正', 'point'], ['blue', '偏差乘积为负', 'point'], ['mint', '均值线', 'dashed']]);
   const st = { r: .6 };
-  const cC = B.chipM('协方差'), cR = B.chipM('相关系数'), cJ = B.chipM('判读');
+  const cC = B.readout('协方差'), cR = B.readout('相关系数'), cJ = B.chipM('判读');
 
   // 固定的标准正态样本对：x 用一份种子，z 用另一份，r 改变时样本本身不变
   const rnd = mulberry32(20261110);
@@ -42,7 +44,7 @@ export function createBoard(root) {
     const px = x => CX + x * s, py = y => CY - y * s;
 
     // 网格
-    B.dyn.appendChild(mk('rect', { x: 92, y: 46, width: 470, height: 344, rx: 10, fill: 'rgba(139,163,189,.04)', stroke: '#3f5f8f', 'stroke-width': 1 }, B.dyn));
+    B.dyn.appendChild(mk('rect', { x: 92, y: 46, width: 470, height: 344, rx: 10, fill: B.wash('guide', .04), stroke: '#3f5f8f', 'stroke-width': 1 }, B.dyn));
     for (let k = -3; k <= 3; k++) {
       B.dyn.appendChild(mk('line', { x1: px(k), y1: 60, x2: px(k), y2: 376, stroke: '#3f5f8f', 'stroke-width': 1, 'stroke-opacity': .5 }, B.dyn));
       B.dyn.appendChild(mk('line', { x1: 104, y1: py(k), x2: 550, y2: py(k), stroke: '#3f5f8f', 'stroke-width': 1, 'stroke-opacity': .5 }, B.dyn));
@@ -58,10 +60,6 @@ export function createBoard(root) {
 
     B.textM(V(px(mx) + 8, 70), `$\\bar x=${f3(mx)}$`, { 'font-size': 11, fill: '#67e8f9', 'text-anchor': 'start' });
     B.textM(V(120, py(my) - 8), `$\\bar y=${f3(my)}$`, { 'font-size': 11, fill: '#67e8f9', 'text-anchor': 'start' });
-    B.text(V(592, 306), '金色：第一、三象限', { fill: '#8fa3bd', 'font-size': 11, 'text-anchor': 'start' });
-    B.text(V(592, 328), '贡献为正', { fill: '#8fa3bd', 'font-size': 11, 'text-anchor': 'start' });
-    B.text(V(592, 356), '蓝色：第二、四象限', { fill: '#8fa3bd', 'font-size': 11, 'text-anchor': 'start' });
-    B.text(V(592, 378), '贡献为负', { fill: '#8fa3bd', 'font-size': 11, 'text-anchor': 'start' });
 
     // 右侧读数条
     const bars = [['协方差', cov, '#ffd166'], ['相关系数', rho, '#c084fc']];

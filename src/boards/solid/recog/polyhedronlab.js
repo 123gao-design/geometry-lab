@@ -1,8 +1,9 @@
 /* 图 体1 · 多面体机
    五档：① 三棱柱 ② 长方体 ③ 三棱锥 ④ 四棱锥 ⑤ 四棱台。
    拖动画面任意处旋转视角；每个面一种颜色、带透明，前后都能看见。徽章读顶点数、棱数、面数与欧拉公式。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, edgesOf, FACE_COLORS } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit, edgesOf, FACE_COLORS } from '../../../lib/solid3d.js';
 
 /* 三棱柱底面：正三角形外接半径 1.9，高 2.4 */
 const TRI = [[-1.645, -0.95], [1.645, -0.95], [0, 1.9]];
@@ -49,16 +50,18 @@ const PRESETS = [
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
+  B.chipRow.classList.add('paired-notes');
+  B.setLegend([['guide', '棱'], ['gold', '顶点', 'point']]);
   const cam = makeCam({ cx: 400, cy: 205, s: 92, cz: 1.1 });
   const st = { i: 0 };
-  const cA = B.chipM('当前立体'), cB = B.chipM('顶点数'), cC = B.chipM('棱数'), cD = B.chipM('面数'), cE = B.chipM('欧拉公式');
+  const cA = B.chipM('当前立体'), cB = B.readout('顶点数'), cC = B.readout('棱数'), cD = B.readout('面数'), cE = B.formula('欧拉公式');
 
   B.renderFn = () => {
     const S = PRESETS[st.i];
     const pts = S.vs.map(v => v3(v[1], v[2], v[3]));
     const ctr = pts.reduce((a, p) => v3(a.x + p.x / pts.length, a.y + p.y / pts.length, a.z + p.z / pts.length), v3());
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
 
     // 面：一色一面，半透明，前后都能看见
     S.fs.forEach((f, i) => {

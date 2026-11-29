@@ -1,5 +1,6 @@
 /* ================= SVG 画板引擎 + 主题系统 ================= */
 import katex from 'katex';
+import { beginTransition, cancelTransition } from './light-morph.js';
 import { watch } from 'vue';
 import { THEMES, themeOf, currentTheme, isLight, applyTheme, initTheme, mountThemeButton, animEnabled, setAnim, initAnim, onThemeChange } from './theme.js';
 import { V, extSeg, fmt } from './math.js';
@@ -552,6 +553,16 @@ export class Board {
     this.dyn = mk('g', { 'clip-path': `url(#${uid})` }, this.svg); // 动态重绘层
     this.hd = mk('g', {}, this.svg);                              // 把手层（不裁剪）
     this.ctrl = hEl('div', { class: 'ctrl' }); root.appendChild(this.ctrl);
+    this._presetClick = event => {
+      const button = event.target.closest?.('button.btn');
+      if (!button || button.disabled || button.classList.contains('on')) return;
+      const preset = button.closest('.chapter-presets,.fn-preset-row') ||
+        button.hasAttribute('data-board-example') || /^[①-⑳]/.test(button.textContent.trim());
+      if (!preset) return;
+      const finish = beginTransition(this.svg, PREFS.boardAnim);
+      requestAnimationFrame(finish);
+    };
+    root.addEventListener('click', this._presetClick, true);
     this.chipRow = hEl('div', { class: 'ctrl chips', style: 'border-top:none;padding-top:0' });
     root.appendChild(this.chipRow);
     // 实验参数进 URL：滑块注册表 + 命名空间（默认 b1/b2…，BoardMount 的 id 属性可覆盖）+ 挂载时的页面路径
@@ -712,6 +723,8 @@ export class Board {
   raf(fn) { const id = requestAnimationFrame(fn); this._rafs.push(id); return id; }
   cancelRaf() { this._rafs.forEach(id => cancelAnimationFrame(id)); this._rafs = []; }
   destroy() {
+    this.root.removeEventListener('click', this._presetClick, true);
+    cancelTransition(this.svg);
     this._applyFloat(''); // 浮着的板被卸掉：先收回常态并解开页面滚动锁
     this._inkStopSnap();
     if (this._inkToastT) { clearTimeout(this._inkToastT); this._inkToastT = 0; }
@@ -1211,7 +1224,7 @@ export class Board {
     // WebGL 画布层（gl3d 的 foreignObject）不是文字：它铺满整块板，当成标签会有两个后果——
     // 压在曲面上按下时事件被它吃掉、转不了视角，而且整个曲面会被拖着走
     const isGL = e => !!(e.classList && e.classList.contains('gl-fo'));
-    const isLbl = e => !isGL(e)
+    const isLbl = e => !isGL(e) && e.getAttribute?.('data-fixed-label') == null
       && (e.tagName === 'text' || e.tagName === 'foreignObject' || e.tagName === 'foreignobject');
     const inHd = t => { for (let e = t; e && e !== svg; e = P(e)) if (e === this.hd) return true; return false; };
     const pick = t => {
@@ -1356,6 +1369,7 @@ export class Board {
     const off = this._lblOff;
     if (!off || !off.size) return;
     const apply = (el, k) => {
+      if (el.getAttribute('data-fixed-label') != null) return;
       if (el.__lbx == null) { // 自然位置只记一次：顶层提示行不重绘，反复套偏移才不会叠出去
         el.__lbx = +(el.getAttribute('x') || 0) || 0;
         el.__lby = +(el.getAttribute('y') || 0) || 0;
@@ -3767,6 +3781,7 @@ export class Board {
   clear() { this.dyn.innerHTML = ''; }
   btn(label, fn, opts = {}) {
     const b = hEl('button', { class: 'btn' + (opts.pri ? ' pri' : '') + (opts.on ? ' on' : '') });
+    if (!opts.pri && opts.preset !== false) b.setAttribute('data-board-example', '');
     b.textContent = label; b.addEventListener('click', fn); this.ctrl.appendChild(b);
     return b;
   }
@@ -3774,6 +3789,7 @@ export class Board {
    *  $ 标签先写 textContent 再写 innerHTML（源串镜像，同 chipM）：真实 DOM 后者覆盖前者，零视觉差异 */
   btnM(label, fn, opts = {}) {
     const b = hEl('button', { class: 'btn' + (opts.pri ? ' pri' : '') + (opts.on ? ' on' : '') });
+    if (!opts.pri && opts.preset !== false) b.setAttribute('data-board-example', '');
     b.textContent = label; b.innerHTML = texMix(label); b.addEventListener('click', fn); this.ctrl.appendChild(b);
     return b;
   }
@@ -4179,7 +4195,7 @@ export class Board {
       tabindex: 0, 'aria-label': st.label ? `可移动点 ${st.label}` : '可移动点',
       'aria-description': '用方向键移动，按住 Shift 加大步长' }, this.hd);
     if (st.thin) c.setAttribute('fill-opacity', .55);
-    const lbl = st.label ? mk('text', { class: 'hndlbl', 'font-size': 13, 'font-weight': 700 }, this.hd) : null;
+    const lbl = st.label && st.showLabel !== false ? mk('text', { class: 'hndlbl', 'font-size': 13, 'font-weight': 700 }, this.hd) : null;
     this.handles.push({ c, lbl, st });
     const moveTo = p => {
       if (st.clamp) p = st.clamp(p);

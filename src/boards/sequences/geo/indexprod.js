@@ -2,16 +2,18 @@
    等比数列中若 m+n=p+q，则 a_m·a_n=a_p·a_q。取以 c 为中心的两对：(c−1,c+1) 与 (c−2,c+2)，
    两对下标和同为 2c，项积同为 a_c²。上栏画各项，下栏画三根等高的乘积条。
    局部坐标：上栏 rect=[84,58,660,150]，下栏 rect=[130,250,600,130]。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 450;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '数列项', 'point'], ['gold', '配对中心', 'point']]);
   const st = { a1: 2, q: 2, c: 6, grid: true, labs: true };
   const PRE = [{ nm: '① q=2', a1: 2, q: 2 }, { nm: '② q=0.5', a1: 16, q: 0.5 }];
   const val = k => st.a1 * st.q ** (k - 1);
   const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); const r = v / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; };
-  const cSub = B.chipM('下标和'), cProd = B.chipM('项积'), cJ = B.chipM('判读');
+  const cSub = B.readout('下标和'), cProd = B.readout('项积'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const c = st.c, ac = val(c);
@@ -58,7 +60,7 @@ export function createBoard(root) {
     cJ(st.q > 1 ? '$q>1$：乘积随下标居中而增大' : '$0<q<1$：乘积随下标居中而减小');
   };
 
-  const slA = B.slider('首项 a₁', 1, 4, 1, 2, v => { st.a1 = v; B.render(); });
+  const slA = B.slider('首项 a₁', 1, 16, 1, 2, v => { st.a1 = v; B.render(); });
   const slQ = B.slider('公比 q', 0.5, 2, 0.5, 2, v => { st.q = v; B.render(); });
   B.slider('中心 c', 3, 8, 1, 6, v => { st.c = v; B.render(); });
   const btns = PRE.map((p, i) => B.btn(p.nm, () => {

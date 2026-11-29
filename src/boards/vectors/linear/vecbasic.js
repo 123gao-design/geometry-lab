@@ -2,11 +2,13 @@
    向量是既有大小又有方向的量，用有向线段表示：起点、方向、长度三件齐备。
    拖动终点 P 同时改变方向与长度；绿色一支是把起点平移后得到的相等向量（同向、等长）。
    局部坐标：x∈[−7.6,7.6]，y∈[−3.4,3.4]，原点在画框中心。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H, { side: true });
+  B.setLegend([['blue', '$\\vec a$'], ['green', '平移后的向量', 'dashed']]);
   const st = { x: 3, y: 2, grid: true, labs: true };
   const PRE = [
     { nm: '① (3, 2)', x: 3, y: 2 },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 零向量', x: 0, y: 0 },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cV = B.chipM('坐标'), cM = B.chipM('模'), cJ = B.chipM('判读');
+  const cV = B.readout('坐标'), cM = B.readout('模'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

@@ -2,20 +2,23 @@
    以特征向量为列拼出 P，矩阵就被拆成三段：换到特征基（P⁻¹）、沿两轴缩放（D）、换回标准基（P）。
    在特征基里，任意点 x 的坐标就是它在两条特征方向上的投影长度 c₁ c₂，变换后同一对坐标乘上 λ₁ λ₂。
    对称矩阵的 P 是正交阵，换基不改变长度，所以椭圆的两条轴正好落在特征方向上。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const W = 528, H = 408;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.setLegend([['orange', '向量$x$'], ['green', '像$Ax$']]);
   const st = { l1: 1.7, l2: .5, th: .35, x: { x: 1.5, y: 1.1 } };
   const PRE = [
-    { nm: '① 两轴都伸长', l1: 1.7, l2: .55, th: .35 },
+    { nm: '① 一伸一缩', l1: 1.7, l2: .55, th: .35 },
     { nm: '② 一正一负', l1: 1.3, l2: -.6, th: .5 },
     { nm: '③ 二重根', l1: 1.1, l2: 1.1, th: 0 },
     { nm: '④ 一个为零', l1: 1.5, l2: 0, th: .8 },
   ];
-  const m = B.isoFit(-3.4, 3.4, -2.7, 2.7, [36, 42, 480, 380], 0);
-  const cL = B.chipM('特征值'), cD = B.chipM('对角阵 D'), cC = B.chipM('x 的坐标'), cJ = B.chipM('判读');
+  let m = B.isoFit(-3.4, 3.4, -2.7, 2.7, [24, 16, 480, 376], 0);
+  const cM = B.readout('原矩阵 $A$'), cD = B.readout('对角阵 D'), cC = B.readout('特征基坐标'), cJ = B.chipM('判读');
+  const basisCard = B.sideFormula('换到特征基'), scaleCard = B.sideFormula('沿两轴伸缩'), power = B.sideFormula('连续作用两次');
   const SP = (x, y) => V(m.px(x), m.py(y));
 
   const basis = () => {
@@ -31,10 +34,14 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    B.grid({ ...m, sx: 1, sy: 1, grid: true, labs: true });
     const { v1, v2, c, s } = basis();
     const A = matA();
     const ap = (x, y) => [A[0][0] * x + A[0][1] * y, A[1][0] * x + A[1][1] * y];
+
+    const [imageX, imageY] = ap(st.x.x, st.x.y);
+    const zoom = Math.max(1, Math.abs(imageX) / 3, Math.abs(imageY) / 2.3);
+    m = B.isoFit(-3.4 * zoom, 3.4 * zoom, -2.7 * zoom, 2.7 * zoom, [24, 16, 480, 376], 0);
+    B.grid({ ...m, sx: 1, sy: 1, grid: true, labs: true });
 
     // 单位圆与它的像
     let g = '', e2 = '';
@@ -75,25 +82,18 @@ export function createBoard(root) {
 
     B.arrow(O, SP(X0.x, X0.y), { stroke: '#ff9e4a', 'stroke-width': 2.4, head: 11, wide: 5 });
     B.arrow(O, SP(Y1[0], Y1[1]), { stroke: '#4ade80', 'stroke-width': 2.4, head: 11, wide: 5 });
-    B.tex(SP(X0.x + .12, X0.y + .18), '$x$', { size: 13, anchor: 'start', color: '#ff9e4a' });
+    B.dot(SP(Y1[0], Y1[1]), 5, { fill: '#4ade80' });
+    B.tex(SP(X0.x + .12, X0.y - .22), '$x$', { size: 13, anchor: 'start', color: '#ff9e4a' });
     B.tex(SP(Y1[0] + .14, Y1[1] + .2), '$Ax$', { size: 13, anchor: 'start', color: '#4ade80' });
     B.dot(O, 3.2, { fill: '#aebdd2' });
 
-    // 右栏
-    const X = 548;
-    B.textM(V(X, 72), `$P=\\begin{bmatrix}${fmt(c, 2)}&${fmt(-s, 2)}\\\\${fmt(s, 2)}&${fmt(c, 2)}\\end{bmatrix}$`, { 'font-size': 12.5, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 132), `$D=\\begin{bmatrix}${fmt(st.l1, 2)}&0\\\\0&${fmt(st.l2, 2)}\\end{bmatrix}$`, { 'font-size': 12.5, fill: '#ffd166', 'text-anchor': 'start' });
-    B.textM(V(X, 192), `$A=PDP^{T}=\\begin{bmatrix}${fmt(A[0][0], 2)}&${fmt(A[0][1], 2)}\\\\${fmt(A[1][0], 2)}&${fmt(A[1][1], 2)}\\end{bmatrix}$`, { 'font-size': 12, fill: '#5cadff', 'text-anchor': 'start' });
-    B.textM(V(X, 254), `$x$ 的坐标 $(c_1,c_2)=(${fmt(c1, 2)},\\,${fmt(c2, 2)})$`, { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 276), `$Ax$ 的坐标 $(${fmt(c1 * st.l1, 2)},\\,${fmt(c2 * st.l2, 2)})$`, { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 308), '特征基下只看对角阵：', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 328), '两个坐标各自乘 λ，互不干扰', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 364), Math.abs(st.l1 - st.l2) < 1e-6 ? '二重根：任何方向都是特征方向，D 是纯量阵' : Math.abs(st.l1 * st.l2) < 1e-6 ? '有一个特征值为零：像压成一条直线，A 不可逆' : '两个特征值不同：特征方向唯一确定，P 可逆', { 'font-size': 12, fill: '#c084fc', 'text-anchor': 'start' });
-
-    cL(`$(${fmt(st.l1, 2)},\\ ${fmt(st.l2, 2)})$`);
+    basisCard(`$P=\\begin{bmatrix}${fmt(c, 2)}&${fmt(-s, 2)}\\\\${fmt(s, 2)}&${fmt(c, 2)}\\end{bmatrix}$。两列正交，$P^{-1}=P^T$。`);
+    scaleCard(`$A=PDP^T$。在特征基下，$Ax$ 的坐标是 $(\\lambda_1 c_1,\\lambda_2 c_2)$，本次为 $(${fmt(c1 * st.l1, 2)},${fmt(c2 * st.l2, 2)})$。`);
+    power(`$A^n=PD^n P^T$。再作用一次，$A^2x$ 的特征基坐标为 $(${fmt(c1 * st.l1 ** 2, 2)},${fmt(c2 * st.l2 ** 2, 2)})$。`);
+    cM(`$\\begin{bmatrix}${fmt(A[0][0], 2)}&${fmt(A[0][1], 2)}\\\\${fmt(A[1][0], 2)}&${fmt(A[1][1], 2)}\\end{bmatrix}$`);
     cD(`$\\mathrm{diag}(${fmt(st.l1, 2)},\\ ${fmt(st.l2, 2)})$`);
     cC(`$(${fmt(c1, 2)},\\ ${fmt(c2, 2)})$`);
-    cJ(Math.abs(st.l1 - st.l2) < 1e-6 ? '两轴倍数相同：椭圆退成圆，特征方向不唯一，任意正交阵都能当 P'
+    cJ(st.l1 === 0 && st.l2 === 0 ? '零矩阵将所有向量映到原点。' : Math.abs(st.l1 - st.l2) < 1e-6 ? '两轴倍数相同，单位圆的像也是圆，任意一组正交基都可以作为特征基'
       : Math.abs(st.l1 * st.l2) < 1e-6 ? '一个倍数取零：这一轴的像被压到原点，椭圆退成线段'
         : '金色段与紫色段是 x 沿两条特征方向的分量：换基后变换只是分别乘两个系数');
   };

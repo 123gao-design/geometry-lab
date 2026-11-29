@@ -9,7 +9,7 @@ export const lineStyle = (stroke, width = 2, dashed = '') => ({
   stroke, 'stroke-width': width, 'stroke-linecap': 'round', ...(dashed && { 'stroke-dasharray': dashed }),
 });
 
-export { createDiagram } from '../conic-diagram.js';
+export { createConicLab as createDiagram } from '../conic-diagram.js';
 
 export function drawEllipse(B, { cx, cy, a, b }) {
   mk('ellipse', { cx, cy, rx: a, ry: b, ...conicStyle }, B.dyn);

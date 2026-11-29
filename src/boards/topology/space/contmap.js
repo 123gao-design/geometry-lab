@@ -5,43 +5,45 @@
    开关切到「跳断函数」：y=x（x<1）与 y=x+1（x≥1）拼起来。
    值域里一段开区间，原像却带一个实心端点 [1,1.5)，
    连续性就在这一端丢掉了。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { TopologyBoard } from '../topology-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const m = B.isoFit(-2.4, 2.4, -0.7, 4.7, [34, 22, 532, 384], 24);
+  const W = 500, H = 350;
+  const B = new TopologyBoard(root, W, H);
+  const m = B.isoFit(-2.4, 2.4, -0.7, 4.7, [20, 14, 460, 313], 14);
   const st = { a: 1, b: 2.4, jump: false, grid: true, labs: true };
 
-  const cA = B.chipM('值域区间'), cP = B.chipM('原像'), cJ = B.chipM('判读');
+  const cA = B.readout('所取开区间', 'orange'), cP = B.readout('原像段数', 'green'), cJ = B.chipM('判读');
 
+  const map = B.sideFormula('映射'), intervals = B.sideFormula('原像区间');
+  B.setLegend([['blue', '函数图像'], ['orange', '所取开区间'], ['green', '原像']]);
   const fCont = x => x * x;
   const fJump = x => (x < 1 ? x : x + 1);
 
-  // 原像：返回 {segs:[{x0,x1,lopen,ropen}], note}
+  // 分两支求原像，合并在跳点处连成同一开区间的两段。
   function preimage() {
     const { a, b } = st;
-    const X0 = m.X0, X1 = m.X1;
     if (!st.jump) {
       const lo = Math.sqrt(Math.max(0, a));
       const hi = Math.sqrt(Math.max(0, b));
       const segs = [];
-      if (lo <= 1e-6) segs.push({ x0: Math.max(X0, -hi), x1: Math.min(X1, hi), lopen: true, ropen: true });
-      else {
-        segs.push({ x0: Math.max(X0, -hi), x1: -lo, lopen: true, ropen: true });
-        segs.push({ x0: lo, x1: Math.min(X1, hi), lopen: true, ropen: true });
-      }
-      return { segs, note: segs.length > 1 ? '两段开区间之并，是开集' : '一段开区间', ok: true };
+      segs.push({ x0: -hi, x1: -lo, lopen: true, ropen: true });
+      segs.push({ x0: lo, x1: hi, lopen: true, ropen: true });
+      return { segs, ok: true };
     }
     // 跳断：左支 y=x（x<1），右支 y=x+1（x≥1）
     const segs = [];
     const l1 = Math.min(b, 1);
-    if (l1 > a + 1e-9) segs.push({ x0: a, x1: l1, lopen: true, ropen: b > 1 });
+    if (l1 > a + 1e-9) segs.push({ x0: a, x1: l1, lopen: true, ropen: true });
     const r0 = Math.max(a - 1, 1);
     const r1 = b - 1;
     if (r1 > r0 + 1e-9) segs.push({ x0: r0, x1: r1, lopen: !(a - 1 < 1), ropen: true });
+    if (segs.length === 2 && segs[0].x1 === segs[1].x0 && !segs[1].lopen) {
+      segs[0].x1 = segs.pop().x1;
+    }
     const closed = segs.some(s => !s.lopen);
-    return { segs, note: closed ? '原像带了实心端点，不是开集' : '这一段恰好还是开集', ok: !closed };
+    return { segs, ok: !closed };
   }
 
   B.renderFn = () => {
@@ -64,9 +66,9 @@ export function createBoard(root) {
       // 端点：空心 = 不含，实心 = 含
       const e1 = V(xa, m.py(0)), e2 = V(xb, m.py(0));
       if (sg.lopen) mk('circle', { cx: e1.x, cy: e1.y, r: 4.6, fill: '#12161f', stroke: '#4ade80', 'stroke-width': 2 }, B.dyn);
-      else B.dot(e1, 4.6, { fill: '#4ade80', stroke: '#12161f', 'stroke-width': 1.4 });
+      else B.dot(e1, 4.6, { fill: '#4ade80' });
       if (sg.ropen) mk('circle', { cx: e2.x, cy: e2.y, r: 4.6, fill: '#12161f', stroke: '#4ade80', 'stroke-width': 2 }, B.dyn);
-      else B.dot(e2, 4.6, { fill: '#4ade80', stroke: '#12161f', 'stroke-width': 1.4 });
+      else B.dot(e2, 4.6, { fill: '#4ade80' });
     }
 
     // 函数曲线
@@ -81,22 +83,22 @@ export function createBoard(root) {
       B.tex(V(m.px(1.12), m.py(1.9)), '断点', { size: 12, color: '#ff7b8a', w: 60 });
     }
 
-    B.tex(V(618, 96), st.jump ? '跳断函数' : '连续映射', { size: 15, color: '#e8eef7', w: 160 });
-    B.tex(V(618, 148), pr.note, { size: 12.5, color: pr.ok ? '#4ade80' : '#ff7b8a', w: 170 });
-    B.tex(V(618, 210), '$f^{-1}(a,b)$ 的端点：空心不含、实心含', { size: 11.5, color: '#8fa3bd', w: 170 });
-
-    B.tex(V(W / 2, H - 84), pr.ok ? '值域取开区间，原像仍是开集' : '值域取开区间，原像却含端点——在 $x=1$ 处断了', { size: 12.5, color: pr.ok ? '#4ade80' : '#ff7b8a', w: 560, anchor: 'mid' });
-
+    map(st.jump ? '$f(x)=x$（$x<1$），$f(x)=x+1$（$x\\ge1$）' : '$f(x)=x^2$');
+    const bounds = pr.segs.map(s => `$${s.lopen ? '(' : '['}${fmt(s.x0, 2)},${fmt(s.x1, 2)})$`);
+    if (!st.jump) {
+      const lo = st.a === 0 ? '0' : `\\sqrt{${st.a}}`, hi = `\\sqrt{${st.b}}`;
+      intervals(`$(-${hi},${st.a === 0 ? '0' : '-' + lo})$ $\\cup$ $(${lo},${hi})$`);
+    } else intervals(bounds.length ? bounds.join(' $\\cup$ ') : '$\\varnothing$');
     cA(`$(${fmt(st.a, 2)}, ${fmt(st.b, 2)})$`, '');
-    cP(`${pr.segs.length} 段${pr.segs.some(s => !s.lopen) ? '（含端点）' : ''}`, pr.ok ? 'ok' : 'warn');
-    cJ(pr.ok ? '原像是开集' : '原像不是开集', pr.ok ? 'ok' : 'warn');
+    cP(`$${pr.segs.length}$`, pr.ok ? 'ok' : 'warn');
+    cJ(pr.ok ? '所选开区间的原像是开集' : '原像含左端点 $1$，在该点找不到完全落入原像的开邻域', pr.ok ? 'ok' : 'warn');
   };
 
-  B.slider('下沿 a', 0, 3.4, .05, st.a, v => { st.a = Math.min(v, st.b - .2); B.render(); });
-  B.slider('上沿 b', .4, 4.5, .05, st.b, v => { st.b = Math.max(v, st.a + .2); B.render(); });
+  const lower = B.slider('下沿 a', 0, 3.4, .05, st.a, v => { st.a = Math.min(v, +(st.b - .2).toFixed(2)); lower.sync(st.a); B.render(); });
+  const upper = B.slider('上沿 b', .4, 4.5, .05, st.b, v => { st.b = Math.max(v, +(st.a + .2).toFixed(2)); upper.sync(st.b); B.render(); });
   B.toggleBtn('跳断函数', false, v => { st.jump = v; B.render(); });
   B.graphToggles(st, ['grid', 'labs']);
-  B.hintM('把橙色横带整个拖到 $y=1$ 以下再看跳断函数：原像被切成两段，靠近断点的那一端变成实心');
+  B.hintM('切换到跳断函数，比较开区间 $(1,2.4)$ 和 $(0.5,2.4)$ 的原像，注意 $x=1$ 的邻域。');
   B.render();
   return B;
 }

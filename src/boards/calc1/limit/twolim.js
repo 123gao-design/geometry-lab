@@ -5,34 +5,42 @@
    ② 数列 aₙ=(1+1/n)ⁿ 沿 n 增大单调上升，上界取 3， 极限记为 e；
       图上画出 e 的水平虚线与每个 aₙ 的点，右栏读当前值与差额。
    两档各用各的滑块，切档时另一枚隐藏。版面：左图 50..470 × 60..360，右栏 500 起。 */
-import { Board, V, add, fmt, mk, arcPts, texMix } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { V, add, fmt, mk, arcPts, texMix } from '../../../lib/board.js';
+import { probeLabel } from '../probe-view.js';
 
 const E = Math.E;
 const NM = 40;
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 682, H = 390;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('compact-calculus-notes');
+  const comparison = B.sideFormula('比较对象');
+  const limitRule = B.sideFormula('极限关系');
   const st = { m: 0, x: 0.7, n: 8 };
-  const c1 = B.chipM('sin x / x'), c2 = B.chipM('tan x / x'), c3 = B.chipM('1/cos x'), cJ = B.chipM('判读');
+  const c1 = B.readout('sin x / x'), c2 = B.readout('tan x / x'), c3 = B.readout('1/cos x'), cJ = B.chipM('判读');
   // 两档的读数含义不同，徽章标签跟着切
-  const CE = [0, 1, 2].map(i => B.chipRow.children[i]);
+  const CE = [c1.el, c2.el, c3.el];
   const setLab = (i, s) => { const b = CE[i].children[0]; b.textContent = s + ' '; b.innerHTML = texMix(s) + ' '; };
 
   B.renderFn = () => {
+    B.setLegend(st.m === 0
+      ? [['gold', '内接三角形'], ['blue', '扇形'], ['green', '外切三角形']]
+      : [['blue', '数列项', 'point'], ['orange', '当前项', 'point'], ['gold', '极限', 'dashed']]);
     const a = st.x;
 
     if (st.m === 0) {
-      setLab(0, 'sin x / x'); setLab(1, 'tan x / x'); setLab(2, '1/cos x');
+      setLab(0, '$\\sin x/x$'); setLab(1, '$\\tan x/x$'); setLab(2, '$1/\\cos x$');
 
       /* ---------- ① 单位圆里的面积夹逼 ---------- */
-      const m = B.isoFit(-0.22, 1.26, -0.12, 1.72, [54, 60, 430, 300], 12);
+      const m = B.isoFit(-0.22, 1.26, -0.12, 1.72, [46, 28, 600, 325], 12);
       const O = V(0, 0), A = V(1, 0), Pa = V(Math.cos(a), Math.sin(a)), T = V(1, Math.tan(a));
       const sp = p => V(m.px(p.x), m.py(p.y));
 
       // 坐标参考线
-      B.seg(sp(V(-0.18, 0)), sp(V(1.24, 0)), { stroke: '#5b6a80', 'stroke-width': 1 });
-      B.seg(sp(V(0, -0.10)), sp(V(0, 1.70)), { stroke: '#5b6a80', 'stroke-width': 1 });
+      B.arrow(sp(V(-0.18, 0)), sp(V(1.24, 0)), { head: 8, wide: 3, stroke: '#8fa3bd', 'stroke-width': 1 });
+      B.arrow(sp(V(0, -0.10)), sp(V(0, 1.70)), { head: 8, wide: 3, stroke: '#8fa3bd', 'stroke-width': 1 });
       B.tex(add(sp(V(1.22, 0)), V(0, -12)), '$x$', { size: 12, anchor: 'end', color: '#93a1b5' });
       B.tex(add(sp(V(0, 1.69)), V(10, 0)), '$y$', { size: 12, anchor: 'start', color: '#93a1b5' });
 
@@ -74,18 +82,8 @@ export function createBoard(root) {
       B.tex(add(sp(T), V(10, 0)), '$T$', { size: 12, anchor: 'start', color: '#4ade80' });
 
       // 右栏：三块面积与两个比值
-      B.textM(V(500, 92), '三块面积从小到大', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-      const rows = [
-        ['$S_{\\triangle OAP}=\\dfrac12\\sin x$', fmt(Math.sin(a) / 2, 4), '#ffd166'],
-        ['$S_{\\text{扇形}}=\\dfrac12 x$', fmt(a / 2, 4), '#5cadff'],
-        ['$S_{\\triangle OAT}=\\dfrac12\\tan x$', fmt(Math.tan(a) / 2, 4), '#4ade80'],
-      ];
-      rows.forEach((r, i) => {
-        B.tex(V(502, 126 + i * 40), r[0], { size: 12.5, color: r[2], anchor: 'start', w: 180 });
-        B.textM(V(852, 126 + i * 40), r[1], { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'end' });
-      });
-      B.tex(V(502, 268), '$\\sin x<x<\\tan x$', { size: 13, color: '#aebdd2', anchor: 'start' });
-      B.tex(V(502, 306), '$1<\\dfrac{x}{\\sin x}<\\dfrac{1}{\\cos x}$', { size: 13, color: '#aebdd2', anchor: 'start' });
+      comparison(`三块面积依次为 $${fmt(Math.sin(a)/2,4)}$、$${fmt(a/2,4)}$、$${fmt(Math.tan(a)/2,4)}$。`);
+      limitRule('$1<\\dfrac{x}{\\sin x}<\\dfrac{1}{\\cos x}$');
 
       c1(`$=\\dfrac{${fmt(Math.sin(a), 3)}}{${fmt(a, 3)}}=${fmt(Math.sin(a) / a, 4)}$`);
       c2(`$=\\dfrac{${fmt(Math.tan(a), 3)}}{${fmt(a, 3)}}=${fmt(Math.tan(a) / a, 4)}$`);
@@ -95,7 +93,7 @@ export function createBoard(root) {
     } else {
       /* ---------- ② (1+1/n)ⁿ 与 e ---------- */
       setLab(0, '通项'); setLab(1, '差额'); setLab(2, '单调性');
-      const m = B.mapFit(0.4, NM + 1.4, 1.35, 3.05, [46, 58, 600, 300], 18);
+      const m = B.mapFit(0.4, NM + 1.4, 1.35, 3.05, [42, 28, 606, 326], 18);
       B.grid({ ...m, sx: 5, sy: 0.5, lx: 5, ly: 0.5, xt: [5, 10, 20, 30, 40], yt: [1.5, 2, 2.5, 3] });
       B.seg(V(m.px(m.X0), m.py(E)), V(m.px(m.X1), m.py(E)), { stroke: '#ffd166', 'stroke-width': 1.2, 'stroke-dasharray': '6 4' });
       B.tex(V(m.px(m.X1) - 6, m.py(E) - 12), '$y=e$', { size: 12, anchor: 'end', color: '#ffd166' });
@@ -106,28 +104,18 @@ export function createBoard(root) {
       mk('path', { d, fill: 'none', stroke: '#5cadff', 'stroke-width': 2 }, B.dyn);
       for (let n = 1; n <= NM; n++) {
         B.dot(V(m.px(n), m.py(an(n))), n === st.n ? 5.6 : 3.6,
-          n === st.n ? { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.2 }
+          n === st.n ? { fill: '#ff9e4a' }
             : { fill: '#5cadff', 'fill-opacity': .8, stroke: 'none' });
       }
       // 当前 n 的竖线与差额
       const cur = an(st.n);
       B.seg(V(m.px(st.n), m.py(1.35)), V(m.px(st.n), m.py(cur)), { stroke: '#ff9e4a', 'stroke-width': 1.1, 'stroke-dasharray': '4 3' });
       B.seg(V(m.px(m.X0), m.py(cur)), V(m.px(st.n), m.py(cur)), { stroke: '#ff9e4a', 'stroke-width': 1, 'stroke-dasharray': '2 4', 'stroke-opacity': .7 });
-      B.tex(V(m.px(st.n) + 8, m.py(1.42)), `$n=${st.n}$`, { size: 12, anchor: 'start', color: '#ff9e4a' });
+      probeLabel(B, V(m.px(st.n), m.py(1.42)), `$n=${st.n}$`, { size: 12, color: '#ff9e4a' });
 
       // 右栏
-      B.textM(V(668, 92), '数列沿 n 单调上升、上界 3', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-      const rows = [
-        ['$a_n$', fmt(cur, 5), '#5cadff'],
-        ['$e$', fmt(E, 5), '#ffd166'],
-        ['$e-a_n$', fmt(E - cur, 5), '#ff9e4a'],
-      ];
-      rows.forEach((r, i) => {
-        B.textM(V(672, 132 + i * 30), r[0], { 'font-size': 12.5, fill: r[2], 'text-anchor': 'start' });
-        B.textM(V(852, 132 + i * 30), r[1], { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'end' });
-      });
-      B.tex(V(672, 246), '$\\left(1+\\dfrac1n\\right)^n$', { size: 13, color: '#aebdd2', anchor: 'start' });
-      B.tex(V(672, 286), '$\\to e=2.71828\\ldots$', { size: 13, color: '#ffd166', anchor: 'start' });
+      comparison('$\\left(1+\\dfrac1n\\right)^n$');
+      limitRule('$\\to e=2.71828\\ldots$');
 
       c1(`$a_{${st.n}}=${fmt(cur, 5)}$`);
       c2(`$e-a_{${st.n}}=${fmt(E - cur, 5)}$`);

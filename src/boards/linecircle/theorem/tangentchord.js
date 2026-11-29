@@ -2,15 +2,17 @@
    圆 O 半径 3。T 为切点，切线过 T 且垂直于 OT；TC 是一条弦；D 是弦 TC 另一侧弧上的点。
    弦切角（切线与弦 TC 的夹角）恒等于圆周角 ∠TDC。
    切线射线 u 取在「不含 D 的那段弧」一侧：从 T 逆时针走到 C 若经过 D，则取顺时针方向。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '切线'], ['green', '弦 $TC$'], ['violet', '圆周角的边']]);
   const R = 3;
   const st = { t: 1.9, c: 0.5, d: 5.4, grid: true, labs: true };
   const m = B.isoFit(-4.1, 4.1, -3.2, 3.2, [44, 30, 760, 390], 10);
-  const cTan = B.chipM('切线与半径'), cC = B.chipM('弦切角'), cI = B.chipM('圆周角'), cJ = B.chipM('判读');
+  const cTan = B.readout('切线与半径'), cC = B.readout('弦切角'), cI = B.readout('圆周角'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const deg = rad => rad * 180 / Math.PI;
   const pt = a => V(m.px(R * Math.cos(a)), m.py(R * Math.sin(a)));
@@ -112,6 +114,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   const mkHandle = (key, color, label, lo) => B.handle({
+    showLabel: false,
     color, r: 7, label, lo,
     get: () => V(m.px(R * Math.cos(st[key])), m.py(R * Math.sin(st[key]))),
     set: p => {

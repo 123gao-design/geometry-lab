@@ -2,11 +2,12 @@
    本金 P、年利率 r，逐年画余额柱：复利 B_k=P(1+r)^k、单利 B_k=P(1+kr)、折损 B_k=P(1−r)^k。
    三种模式的递推式只差一个运算：乘 (1+r)、加 Pr、乘 (1−r)。
    局部坐标：柱区 x∈[70,640]，基线 y=380。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const W = 693, H = 460;
+  const B = new ChapterBoard(root, W, H, { side: true });
   const st = { P: 5000, r: 5, n: 6, mode: 0 };
   const PRE = ['① 复利', '② 单利', '③ 折损'];
   const series = m => {
@@ -18,8 +19,9 @@ export function createBoard(root) {
     }
     return a;
   };
-  const cRec = B.chipM('递推式'), cN = B.chipM('第 n 年'), cJ = B.chipM('判读');
+  const cRec = B.readout('递推式'), cN = B.readout('第 n 年'), cJ = B.chipM('判读');
 
+  const step = B.sideFormula('余额公式');
   B.renderFn = () => {
     const n = st.n, P = st.P, r = st.r / 100, mode = st.mode;
     const cur = series(mode), cmp = mode === 0 ? series(1) : mode === 1 ? series(0) : null;
@@ -44,28 +46,13 @@ export function createBoard(root) {
     }
     B.tex(V(X0 + (n - .5) * cw, yB - cur[n - 1] * sc - 14), `$${fmt(cur[n - 1], 0)}$`,
       { size: 11.5, anchor: 'mid', color: col, w: 90 });
-    // 图例
-    B.text(V(X0, yB + 44), mode === 0 ? '蓝柱：复利　金虚线：单利' : mode === 1 ? '蓝柱：单利　金虚线：复利' : '蓝柱：折损后的余额',
-      { 'font-size': 12, fill: '#93a1b5' });
-    // 右栏
-    const XR = 664;
-    B.seg(V(XR - 18, 76), V(XR - 18, yB), { stroke: '#2b4260', 'stroke-width': 1 });
-    B.text(V(XR, 96), '逐年余额的递推', { 'font-size': 12.5, fill: '#93a1b5' });
-    B.tex(V(XR, 134), mode === 0 ? '$B_k=B_{k-1}(1+r)$' : mode === 1 ? '$B_k=B_{k-1}+Pr$' : '$B_k=B_{k-1}(1-r)$',
-      { size: 13, anchor: 'start', w: 180 });
-    B.tex(V(XR, 176), mode === 0 ? '$=P(1+r)^{k}$' : mode === 1 ? '$=P(1+kr)$' : '$=P(1-r)^{k}$',
-      { size: 13, anchor: 'start', color: col, w: 180 });
-    B.text(V(XR, 218), `第 ${n} 年余额`, { 'font-size': 12, fill: '#93a1b5' });
-    B.tex(V(XR, 250), `$${fmt(cur[n - 1], 0)}$`, { size: 14, anchor: 'start', color: '#ffd166', w: 180 });
-    B.text(V(XR, 292), mode === 1 ? `累计利息 ${fmt(P * r * n, 0)}` : `与本金之差 ${fmt(cur[n - 1] - P, 0)}`,
-      { 'font-size': 12, fill: '#93a1b5' });
-    B.text(V(XR, 322), mode === 2 ? '折损：每年乘 (1−r)' : '增长：每年乘 (1+r) 或加 Pr', { 'font-size': 11.5, fill: '#93a1b5' });
-    // 标题
-    B.tex(V(60, 30), '存钱、贷款、折旧：逐年余额都是一个等比（或等差）数列', { size: 14, anchor: 'start', w: 760 });
+    step(mode === 0 ? '$B_n=P(1+r)^n$' : mode === 1 ? '$B_n=P(1+nr)$' : '$B_n=P(1-r)^n$');
+    B.setLegend(mode === 2 ? [['orange', '折损后的余额']] :
+      [['blue', mode === 0 ? '复利余额' : '单利余额'], ['gold', mode === 0 ? '单利对照' : '复利对照', 'dashed']]);
     // 徽章
     cRec(mode === 0 ? '$B_k=B_{k-1}(1+r)$' : mode === 1 ? '$B_k=B_{k-1}+Pr$' : '$B_k=B_{k-1}(1-r)$');
     cN(`$B_{${n}}=${fmt(cur[n - 1], 0)}$`);
-    cJ(mode === 2 ? `每年少 $${fmt(st.P * st.r / 100, 0)}$ 上下`
+    cJ(mode === 2 ? `首年减少 $${fmt(st.P * st.r / 100, 0)}$，以后每年按上年余额折损`
       : mode === 1 ? `总利息 $${fmt(P * r * n, 0)}$`
         : `比单利多 $${fmt(cur[n - 1] - P * (1 + r * n), 0)}$`);
   };

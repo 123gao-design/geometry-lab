@@ -5,7 +5,7 @@
     :toc="[{ id: 'i1-two', t: '两步' }, { id: 'i1-why', t: '为什么两步够' }, { id: 'i1-format', t: '书写格式' }, { id: 'i1-pit', t: '起点、假设与跨步' }]">
     <div class="note good">设 <Katex tex="P(n)" /> 是关于正整数 <Katex tex="n" /> 的命题。<strong>数学归纳法</strong>：① 证明 <Katex tex="P(1)" /> 成立；② 假设 <Katex tex="P(k)" /> 成立（<Katex tex="k" /> 为任意正整数），证明 <Katex tex="P(k+1)" /> 也成立。两步齐备，则 <Katex tex="P(n)" /> 对一切正整数 <Katex tex="n" /> 成立。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createDomino" />
+      <BoardMount class="sequence-board single-preset-row" :factory="createDomino" />
       <div class="cap">图 归1 · <b>递推与多米诺骨牌</b>：每张卡片是一个命题 <Katex tex="P(n)" />。绿色是已经成立的，金色是正在推的下一张，箭头是「由 <Katex tex="P(k)" /> 推出 <Katex tex="P(k+1)" />」。拖动滑块或按「推进一步」，看已证的范围怎样一节一节延长。第一步保证链有起点，第二步保证每一节都能接上。</div>
     </div>
 

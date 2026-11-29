@@ -33,7 +33,7 @@ export function createBoard(root) {
   B.btn('等距 k = 1', () => choose(1), { pri: true });
   B.btn('随机换 k', () => choose(Math.round((.5 + Math.random() * 2.5) * 20) / 20));
   B.btn('复位', () => { [a, b] = initial; travel = 92; choose(1.8); });
-  const ratio = B.chip('|PB| / |PC|'), check = B.chip('(B,C;D,E)'), state = B.chip('轨迹');
+  const ratio = B.readout('|PB| / |PC|'), check = B.readout('(B,C;D,E)'), state = B.readout('轨迹');
   B.renderFn = () => {
     const c = curve();
     const distinct = dist(a, b) > 1e-6;

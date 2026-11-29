@@ -1,7 +1,8 @@
 /* 图 迭2 · 牛顿迭代
    在当前点作切线，切线与 x 轴的交点就是下一个近似值。
    根附近每迭代一次有效数字大约翻倍，所以比二分法快得多；但初值离根太远、或落在切线水平的地方，也会跑飞。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const f = x => x * x * x - x - 1;
 const df = x => 3 * x * x - 1;
@@ -10,9 +11,10 @@ const MAX = 8;
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '函数曲线'], ['gold', '当前迭代点', 'point']]);
   const st = { x0: 2.0, xs: [2.0] };
-  const cX = B.chipM('当前 $x_n$'), cF = B.chipM('函数值'), cN = B.chipM('下一个 $x_{n+1}$'), cJ = B.chipM('判读');
+  const cX = B.readout('当前 $x_n$'), cF = B.readout('函数值'), cN = B.readout('下一个 $x_{n+1}$'), cJ = B.chipM('判读');
 
   const m = B.mapFit(1.0, 2.25, -1.6, 5.4, [46, 56, 480, 300], 18);
 
@@ -53,7 +55,7 @@ export function createBoard(root) {
 
     // 右栏：迭代表
     B.textM(V(566, 84), '迭代序列', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    ['n', 'xₙ', '|xₙ−真根|'].forEach((s, i) => B.textM(V([574, 630, 712][i], 112), `$${s}$`, { 'font-size': 11.5, fill: '#5c6a80', 'text-anchor': 'start' }));
+    ['$n$', '$x_n$', '$|x_n-\\xi|$'].forEach((s, i) => B.textM(V([574, 630, 712][i], 112), s, { 'font-size': 11.5, fill: '#5c6a80', 'text-anchor': 'start' }));
     st.xs.slice(-7).forEach((x, i) => {
       const y = 138 + i * 24;
       const e = Math.abs(x - ROOT);
@@ -95,7 +97,7 @@ export function createBoard(root) {
     },
   });
 
-  B.hint('拖动金点换初值，再一步步入：根附近每步有效数字大约翻倍');
+  B.hint('用 $\\xi$ 表示方程的真根。拖动金点换初值，再一步步入：根附近每步有效数字大约翻倍');
   B.render();
   return B;
 }

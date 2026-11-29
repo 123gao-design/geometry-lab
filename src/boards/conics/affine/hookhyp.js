@@ -11,7 +11,8 @@ import { createConicLab, plotInk } from '../../../lib/conic-diagram.js';
 export function createBoard(root) {
   const W = 860, H = 470;
   const B = createConicLab(root, W, H);
-  const C = V(400, 245), S = 42;
+  const C = V(W / 2, H / 2);
+  let S = 42;
   const st = { a: 1, b: 1, x: 2.2, run: false, dir: 1 };
 
   const s = () => Math.sqrt(1 + st.a * st.a);
@@ -26,17 +27,24 @@ export function createBoard(root) {
   const V0 = () => V(C.x + S * bigA() * axis().x, C.y + S * bigA() * axis().y);
   const P = () => V(C.x + S * st.x, C.y - S * (st.a * st.x + st.b / st.x));
 
-  const cDef = B.chip('双曲线第一定义'), cE = B.chip('离心率 e'), cAB = B.chip('半轴与半焦距'), cVx = B.chip('顶点 vs 勾底');
+  const cDef = B.readout('双曲线第一定义'), cE = B.readout('离心率与夹角'), cAB = B.readout('半轴与半焦距'), cVx = B.chipM('顶点与勾底');
   B.btn('换支', () => { st.x = -st.x; B.render(); });
   B.toggleBtnM('▶ 演化 a：$\\sqrt{2}\\to 1$', false, on => { st.run = on; });
   const sA = B.slider('a（勾的倾角）', 0, 2.5, 0.02, st.a, v => { st.a = v; B.render(); });
   B.slider('b（缩放）', 0.2, 3, 0.05, st.b, v => { st.b = v; B.render(); });
 
   B.renderFn = () => {
+    // 探针、焦点与顶点共享等比例视野；换参数时把探针留在当前可见分支上。
+    S = Math.min(58, (C.y - 40) / Math.max(cf(), st.a * 2.2 + st.b / 2.2));
+    if (st.a > 0) S = Math.min(S, (C.x - 48) / Math.sqrt(st.b / st.a));
+    const ymax = (C.y - 22) / S, disc = Math.sqrt(Math.max(0, ymax ** 2 - 4 * st.a * st.b));
+    const xmin = 2 * st.b / (ymax + disc);
+    const xmax = Math.min((C.x - 25) / S, st.a > 0 ? (ymax + disc) / (2 * st.a) : Infinity);
+    st.x = Math.sign(st.x) * Math.min(xmax, Math.max(xmin, Math.abs(st.x)));
     const p = P(), fp = Fp(), fn = Fn(), v0 = V0();
     // 轴
-    B.seg(V(16, C.y), V(W - 16, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(C.x, 16), V(C.x, H - 16), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(16, C.y), V(W - 16, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 16), V(C.x, 16), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     // 曲线 y = ax + b/x（按列采样，越界断笔）
     const segs = []; let cur = [];
     for (let px = 8; px <= W - 8; px += 3) {
@@ -48,12 +56,11 @@ export function createBoard(root) {
     }
     if (cur.length > 1) segs.push(cur);
     for (const sg of segs) mk('polyline', { points: sg.join(' '), fill: 'none', stroke: plotInk.teal, 'stroke-width': 2.4 }, B.dyn);
-    B.text(V(26, 34), 'y = ax + b/x', { fill: plotInk.teal, 'font-size': 12.5, 'font-weight': 700, 'text-anchor': 'start' });
     // 渐近线 x=0 与 y=ax
     B.seg(V(C.x, 16), V(C.x, H - 16), { stroke: plotInk.guide, 'stroke-width': 1.2, 'stroke-dasharray': '7 5' });
     B.inf(C, V(C.x + 120, C.y - 120 * st.a), { stroke: plotInk.guide, 'stroke-width': 1.2, 'stroke-dasharray': '7 5' });
-    B.text(V(C.x - 10, 30), 'x=0', { fill: plotInk.guide, 'font-size': 11.5, 'text-anchor': 'end' });
-    B.text(V(C.x + 250, C.y - 250 * st.a - 8), 'y=ax', { fill: plotInk.guide, 'font-size': 11.5 });
+
+
     // ψ 夹角弧
     const ps = psi();
     if (ps > 0.02) {
@@ -61,40 +68,36 @@ export function createBoard(root) {
       for (let w = -Math.PI / 2; w <= -Math.PI / 2 + ps + 1e-9; w += ps / 24)
         arc.push(`${(C.x + 72 * Math.cos(w)).toFixed(1)},${(C.y + 72 * Math.sin(w)).toFixed(1)}`);
       mk('polyline', { points: arc.join(' '), fill: 'none', stroke: plotInk.green, 'stroke-width': 1.6 }, B.dyn);
-      const am = -Math.PI / 2 + ps / 2;
-      B.text(V(C.x + 92 * Math.cos(am), C.y + 92 * Math.sin(am)), `ψ=${fmt(ps * 180 / Math.PI, 0)}°`, { fill: plotInk.green, 'font-size': 11.5, 'font-weight': 700 });
     }
     // 实轴（角平分线）与两焦点、顶点
     B.inf(C, V(C.x + 420 * axis().x, C.y + 420 * axis().y), { stroke: plotInk.amber, 'stroke-width': 1.3, 'stroke-dasharray': '9 5' });
-    B.text(V(C.x + 205 * axis().x + 8, C.y + 205 * axis().y), '实轴（平分 ψ）', { fill: plotInk.amber, 'font-size': 11, 'text-anchor': 'start' });
-    for (const [f, nm] of [[fn, 'F₁'], [fp, 'F₂']]) {
-      B.dot(f, 5.5, { fill: plotInk.amber, stroke: plotInk.ink, 'stroke-width': 1.8 });
-      B.text(V(f.x - 8 * axis().x, f.y - 8 * axis().y + 14), nm, { fill: plotInk.amber, 'font-size': 12, 'font-weight': 700 });
+
+    for (const f of [fn, fp]) {
+      B.dot(f, 4, { fill: plotInk.blue, stroke: plotInk.ink, 'stroke-width': 1.8 });
     }
     B.dot(v0, 5, { fill: plotInk.amber, stroke: plotInk.ink, 'stroke-width': 1.6 });
-    B.text(V(v0.x + 12 * axis().x, v0.y - 10), '顶点', { fill: plotInk.amber, 'font-size': 11.5, 'font-weight': 700 });
+
     // 勾底（函数最小值点，切线水平）——与顶点不是同一点！
-    if (st.a >= 0.02) {
+    if (st.a > 0) {
       const xm = Math.sqrt(st.b / st.a), ym = 2 * Math.sqrt(st.a * st.b);
       const g = V(C.x + S * xm, C.y - S * ym);
       B.seg(V(g.x - 34, g.y), V(g.x + 34, g.y), { stroke: plotInk.green, 'stroke-width': 1.6 });
-      B.dot(g, 5, { fill: plotInk.green, stroke: plotInk.ink, 'stroke-width': 1.6 });
-      B.text(V(g.x + 12, g.y + 18), '勾底（最小值）', { fill: plotInk.green, 'font-size': 11.5, 'font-weight': 700 });
+      B.dot(g, 6.5, { fill: 'none', stroke: plotInk.green, 'stroke-width': 1.6 });
+
       const vlx = bigA() * Math.cos(beta()), vly = bigA() * Math.sin(beta());
-      cVx(`顶点 (${fmt(vlx, 2)}, ${fmt(vly, 2)}) ≠ 勾底 (${fmt(xm, 2)}, ${fmt(ym, 2)})`, '');
+      cVx(`金点 $V=(${fmt(vlx, 2)},${fmt(vly, 2)})$　绿圈 $G=(${fmt(xm, 2)},${fmt(ym, 2)})$`, '');
     } else {
-      cVx('a=0：退化为 y=b/x（A4 母本，e=√2），无勾底', 'ok');
+      cVx('a=0：退化为 曲线为 $y=b/x$，正半轴上没有最小值', 'ok');
     }
     // P 与焦半径
     B.seg(fn, p, { stroke: plotInk.rose, 'stroke-width': 2 });
     B.seg(fp, p, { stroke: plotInk.rose, 'stroke-width': 2 });
-    B.dot(p, 6.5, { fill: plotInk.teal, stroke: plotInk.ink, 'stroke-width': 2 });
     // 读数（数学单位）
     const r1 = dist(p, fn) / S, r2 = dist(p, fp) / S, A2 = 2 * bigA();
-    cDef(`| ‑PF₁‑ − ‑PF₂‑ | = ${fmt(Math.abs(r1 - r2), 2)} vs 2A = ${fmt(A2, 2)}`, Math.abs(Math.abs(r1 - r2) - A2) < 0.02 ? 'ok' : 'warn');
+    cDef(`$\\big||PF_1|-|PF_2|\\big|=${fmt(Math.abs(r1 - r2), 2)}=2A$`, Math.abs(Math.abs(r1 - r2) - A2) < 0.02 ? 'ok' : 'warn');
     const e1 = cf() / bigA(), e2 = 1 / Math.cos(ps / 2);
-    cE(`e = c/A = ${fmt(e1, 3)} = sec(ψ/2)（ψ=${fmt(ps * 180 / Math.PI, 1)}°）`, Math.abs(e1 - e2) < 0.004 ? 'ok' : 'warn');
-    cAB(`A=${fmt(bigA(), 2)}, B=${fmt(bigB(), 2)}, c=${fmt(cf(), 2)} —— A²=2b(s+a)、B²=2b(s−a)、c²=4bs：b 只缩放`, '');
+    cE(`$e=\\sec(\\psi/2)=${fmt(e1, 3)}$　$\\psi=${fmt(ps * 180 / Math.PI, 1)}^\\circ$`, Math.abs(e1 - e2) < 0.004 ? 'ok' : 'warn');
+    cAB(`A=${fmt(bigA(), 2)}, B=${fmt(bigB(), 2)}, c=${fmt(cf(), 2)}`, '');
     B.hint('对勾函数是 y=b/x 的剪切像：两条渐近线被剪成 x=0 与 y=ax；勾底不是顶点 —— 顶点在角平分线上');
   };
 

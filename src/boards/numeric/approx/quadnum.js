@@ -1,35 +1,40 @@
 /* 图 逼3 · 数值积分：梯形与辛普森
    把 [0,1] 切成 n 段，用容易算面积的图形盖在曲线上：矩形、梯形，或每两段配一条抛物线。
    ∫₀¹ dx/(1+x²)=π/4 是已知真值，所以每一步的误差都能直接读出来。
-   梯形误差按 n⁻² 缩小，辛普森按 n⁻⁴ 缩小——段数翻倍，误差分别降到 1/4 与 1/16。 */
-import { Board, V, mk } from '../../../lib/board.js';
+   右栏直接比较 n 段与 2n 段的绝对误差。 */
+import { mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const f = x => 1 / (1 + x * x);
 const TRUE = Math.PI / 4;
 const MODES = ['矩形（左端）', '矩形（中点）', '梯形', '辛普森'];
 
 export function createBoard(root) {
-  const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const W = 550, H = 325;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('quadrature-notes');
   const st = { mode: 2, n: 4 };
-  const cN = B.chipM('分段数'), cI = B.chipM('近似值'), cE = B.chipM('误差'), cJ = B.chipM('判读');
+  const cN = B.readout('分段数'), cH = B.readout('步长'), cJ = B.chipM('判读');
 
-  const m = B.mapFit(-0.05, 1.05, -0.05, 1.1, [56, 52, 600, 292], 18);
+  B.sideFormula('积分真值')('$\\displaystyle I=\\int_0^1\\frac{dx}{1+x^2}=\\frac{\\pi}{4}$，$I\\approx 0.785398$');
+  const cI = B.sideFormula('本次近似'), compare = B.sideFormula('段数翻倍');
+
+  const m = B.mapFit(-0.05, 1.05, -0.05, 1.1, [52, 22, 465, 261], 18);
 
   const est = (mode, n) => {
-    const nu = mode === 3 ? Math.max(2, n - (n % 2)) : n;
-    const h = 1 / nu;
-    if (mode === 0) { let s = 0; for (let i = 0; i < nu; i++) s += f(i * h); return s * h; }
-    if (mode === 1) { let s = 0; for (let i = 0; i < nu; i++) s += f((i + .5) * h); return s * h; }
-    if (mode === 2) { let s = (f(0) + f(1)) / 2; for (let i = 1; i < nu; i++) s += f(i * h); return s * h; }
+    const h = 1 / n;
+    if (mode === 0) { let s = 0; for (let i = 0; i < n; i++) s += f(i * h); return s * h; }
+    if (mode === 1) { let s = 0; for (let i = 0; i < n; i++) s += f((i + .5) * h); return s * h; }
+    if (mode === 2) { let s = (f(0) + f(1)) / 2; for (let i = 1; i < n; i++) s += f(i * h); return s * h; }
     let s = f(0) + f(1);
-    for (let i = 1; i < nu; i++) s += (i % 2 ? 4 : 2) * f(i * h);
+    for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(i * h);
     return s * h / 3;
   };
 
   B.renderFn = () => {
     const nu = st.mode === 3 ? Math.max(2, st.n - (st.n % 2)) : st.n;
-    const h = 1 / nu, I = est(st.mode, st.n), err = Math.abs(I - TRUE);
+    const h = 1 / nu, I = est(st.mode, nu), err = Math.abs(I - TRUE);
+    B.setLegend([['blue', '被积函数'], st.mode === 3 ? ['green', '插值抛物线'] : ['gold', st.mode === 2 ? '梯形' : '矩形']]);
     B.grid({ ...m, sx: .25, sy: .25, lx: .25, ly: .25 });
 
     // 近似图形的填色
@@ -45,9 +50,6 @@ export function createBoard(root) {
         B.dyn.appendChild(mk('polygon', { points: pts, ...barFill, 'fill-opacity': .18 }, B.dyn));
       }
     }
-
-    // 曲线本身
-    B.plot(f, m, { stroke: '#5cadff', 'stroke-width': 2.4 });
 
     // 辛普森：每两段配一条抛物线，画出它与坐标轴围成的区域
     if (st.mode === 3) {
@@ -73,28 +75,22 @@ export function createBoard(root) {
       B.dyn.appendChild(mk('line', { x1: m.px(x), y1: m.py(0), x2: m.px(x), y2: m.py(f(x)), stroke: '#8fa3bd', 'stroke-width': .9, 'stroke-opacity': .55 }, B.dyn));
     }
 
-    // 右栏
-    B.textM(V(690, 84), `$\\displaystyle\\int_0^1\\frac{dx}{1+x^2}=\\frac{\\pi}{4}$`, { 'font-size': 15, fill: '#5cadff', 'text-anchor': 'start' });
-    B.textM(V(690, 118), `$=${TRUE.toFixed(6)}$`, { 'font-size': 13, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(690, 164), `$I=${I.toFixed(6)}$`, { 'font-size': 15, fill: '#ffd166', 'text-anchor': 'start' });
-    // 误差写成 a×10^{-k}，指数形式在右栏会被画布右缘截掉
-    const ex = v => v === 0 ? '0' : `${(v / Math.pow(10, Math.floor(Math.log10(Math.abs(v))))).toFixed(2)}\\times10^{${Math.floor(Math.log10(Math.abs(v)))}}`;
-    B.textM(V(672, 198), `$|I-\\dfrac{\\pi}{4}|=${ex(err)}$`, { 'font-size': 11, fill: '#ff7b8a', 'text-anchor': 'start' });
-    const half = Math.max(1, Math.floor(st.n / 2));
-    const e2 = Math.abs(est(st.mode, half) - TRUE), e1 = Math.abs(est(st.mode, st.n) - TRUE);
-    const ord = e1 > 1e-15 && e2 > 1e-15 ? Math.log2(e2 / e1) : NaN;
-    B.textM(V(690, 240), '段数翻倍', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(690, 264), isFinite(ord) ? `误差降到 $1/${Math.pow(2, Math.round(ord))}$` : '误差已到机器精度', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(690, 302), st.mode === 2 ? '阶数约为 $2$' : st.mode === 3 ? '阶数约为 $4$' : '阶数约为 $1$', { 'font-size': 12, fill: '#c084fc', 'text-anchor': 'start' });
-
-    cN(`$${nu}$`);
-    cI(`$${I.toFixed(6)}$`);
-    cE(`$${err.toExponential(2)}$`);
-    cJ(err < 1e-6 ? '已经贴到小数点后六位，再分段只剩机器舍入的起伏'
-      : st.mode === 0 ? '矩形每段都取左端高，曲线下降，所以总是高估'
-        : st.mode === 1 ? '中点高恰好穿过曲线，误差正负相消，比左端点好得多'
-          : st.mode === 2 ? '每个小梯形把曲线夹在斜边两侧，误差成对抵消'
-            : '每两段配一条抛物线，曲线更平的地方几乎完全重合');
+    B.plot(f, m, { stroke: '#5cadff', 'stroke-width': 2.4, dom: x => x >= 0 && x <= 1, anchors: [0, 1] });
+    const finerError = Math.abs(est(st.mode, 2 * nu) - TRUE);
+    const [mantissa, exponent] = err.toExponential(2).split('e');
+    const errorTex = err === 0 ? '0' : `${mantissa}\\times 10^{${Number(exponent)}}`;
+    cI(`${MODES[st.mode]}，$I_{${nu}}\\approx ${I.toFixed(6)}$。绝对误差约为 $${errorTex}$。`);
+    const reduction = finerError < Number.EPSILON ? '加倍后的误差已接近浮点精度。'
+      : `$${nu}\\to ${2 * nu}$ 段，实测误差约为原来的 $1/${(err / finerError).toFixed(2)}$。`;
+    compare(reduction + `该公式通常为${['一', '二', '二', '四'][st.mode]}阶。`);
+    cN(nu === st.n ? `$${nu}$` : `选 $${st.n}$ 段，实际用 $${nu}$ 段（须为偶数）`);
+    cH(`$h=${nu === 1 ? '1' : `\\tfrac{1}{${nu}}`}$`);
+    cJ([
+      '函数在积分区间上递减，左端点矩形的面积和高于真值。',
+      '每段取中点函数值作为矩形的高。',
+      '相邻端点用直线连接，梯形面积之和给出近似值。',
+      '每两段用一条经过三个节点的抛物线近似。',
+    ][st.mode]);
   };
 
   const pre = [];
@@ -104,7 +100,7 @@ export function createBoard(root) {
 
   B.slider('分段数 n', 1, 12, 1, st.n, v => { st.n = v; B.render(); }, 'n');
 
-  B.hint('段数加倍，梯形误差落到四分之一，辛普森落到十六分之一');
+  B.hint('切换求积方法，比较相同分段数下的面积与绝对误差。');
   B.render();
   return B;
 }

@@ -3,14 +3,16 @@
    垂直于极轴、与极点相距 a 的直线：ρcosθ=a。
    平行于极轴、与极点相距 b 的直线：ρsinθ=b。
    拖动 P 沿当前直线滑动，橙色弧读极角，虚线是极点到直线的垂线段。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['blue', '极轴'], ['gold', '直线及位置向量']]);
   const st = { mode: 'ang', alpha: 45, a: 1.5, b: 1, t: 2, py: 1.2, px: 1.2, grid: true, labs: true };
   const m = B.isoFit(-3.6, 3.6, -2.9, 2.9, [44, 30, 780, 390], 10);
-  const cE = B.chipM('方程'), cC = B.chipM('直角坐标方程'), cP = B.chipM('点 P'), cJ = B.chipM('判读');
+  const cE = B.readout('方程'), cC = B.readout('直角坐标方程'), cP = B.readout('点 P'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const al = () => st.alpha * Math.PI / 180;
 

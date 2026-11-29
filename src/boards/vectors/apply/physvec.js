@@ -2,11 +2,13 @@
    一个力 F 与 x 轴正方向成 θ 角，沿两个互相垂直的方向拆开：
    Fₓ=|F|cosθ，F_y=|F|sinθ，两支分力的箭头首尾相接仍回到 F 的终点。
    两个滑块分别调合力的大小与方向，蓝色、绿色分力与虚线矩形随之变形。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '水平分力'], ['green', '竖直分力'], ['gold', '合力']]);
   const st = { mag: 5, deg: 30, grid: true, labs: true };
   const PRE = [
     { nm: '① 30°', mag: 5, deg: 30 },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 90°', mag: 5, deg: 90 },
   ];
   const m = B.isoFit(-6.8, 6.8, -1.9, 6.7, [40, 30, 640, 380], 10);
-  const cX = B.chipM('水平分力'), cY = B.chipM('竖直分力'), cF = B.chipM('合力'), cJ = B.chipM('判读');
+  const cX = B.readout('水平分力'), cY = B.readout('竖直分力'), cF = B.readout('合力'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

@@ -27,8 +27,9 @@ export function createBoard(root) {
       verdict('构型接近退化', 'warn');
     }
   });
+  B.chipRow.classList.add('four-notes');
   statuses = ['X', 'Y', 'Z'].map(label => B.chip(label));
-  verdict = B.chip('Pascal 线 p');
+  verdict = B.chipM('Pascal 线 p');
   B.render();
   return B;
 }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body,#plot{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:serif}</style></head>
+<body><div id="plot"></div><script>
+let plot, library, generation = 0;
+const parentStatus = (status,id) => parent.postMessage({channel:'geometry-g2-result',status,id}, '*');
+function loadLibrary() {
+  if (!library) library = new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/g2plot/2.4.35/g2plot.min.js';
+    script.onload = () => window.G2Plot ? resolve(window.G2Plot) : reject(new Error('G2Plot'));
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+  return library;
+}
+window.addEventListener('message', async event => {
+  if (event.source !== parent || event.data?.channel !== 'geometry-g2-render') return;
+  const {type,options,colors,light,id} = event.data;
+  const current = ++generation;
+  try {
+    const lib = await loadLibrary();
+    if (current !== generation) return;
+    if (plot) plot.destroy();
+    const container = document.getElementById('plot');
+    container.replaceChildren();
+    document.body.style.background = colors.paper;
+    const theme = {styleSheet:{brandColor:colors.series[0],paletteQualitative10:colors.series,
+      backgroundColor:colors.paper,axisLabelFillColor:colors.ink,legendTextFillColor:colors.ink,
+      textColor:colors.ink,axisGridBorderColor:colors.line}};
+    for (const annotation of options.annotations || []) {
+      if (annotation.type === 'line' && !annotation.style?.stroke) {
+        annotation.style = {...annotation.style, stroke: colors.series[6]};
+        if (annotation.text) annotation.text.style = {fill: colors.series[6]};
+      }
+    }
+    if (!light) theme.defaultColor = colors.series[0];
+    if (type === 'Facet') {
+      // 使用 G2Plot 导出的 G2 分面接口，让两个子图共用数轴范围。
+      plot = new lib.G2.Chart({container,autoFit:true,height:container.clientHeight,padding:[32,18,38,38],theme});
+      plot.data(options.data);
+      plot.scale('册数',{min:0,max:30,sync:true});
+      plot.facet('rect',{fields:options.fields,eachView(view){
+        view.interval().position('日期*册数').color('班级',colors.series);
+      }});
+    } else {
+      plot = new lib[type](container,{...options,theme,autoFit:true,animation:false,locale:'zh-CN'});
+    }
+    plot.render();
+    parentStatus('ready',id);
+  } catch {
+    if (current === generation) parentStatus('failed',id);
+  }
+});
+</script></body></html>
+

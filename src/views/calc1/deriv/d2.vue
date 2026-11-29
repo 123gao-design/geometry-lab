@@ -27,7 +27,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createChainLab" />
-      <div class="cap">图 微2b · <b>链式法则</b>：左边是内层 <Katex tex="u=g(x)" />，右边是外层 <Katex tex="y=f(u)" />，两处各画一条切线读斜率。横轴每走 <Katex tex="1" />，<Katex tex="u" /> 走 <Katex tex="g'(x_0)" />；<Katex tex="u" /> 再每走 <Katex tex="1" />，<Katex tex="y" /> 走 <Katex tex="f'(u_0)" />。两段倍数相乘，就是 <Katex tex="y" /> 对 <Katex tex="x" /> 的变化率，右栏的差值核对该乘积。</div>
+      <div class="cap">图 微2b · <b>链式法则</b>：左边是内层 <Katex tex="u=g(x)" />，右边是外层 <Katex tex="y=f(u)" />，两处各画一条切线读斜率。在选定点附近，内层的瞬时变化率是 <Katex tex="g'(x_0)" />，外层的瞬时变化率是 <Katex tex="f'(u_0)" />。两段倍数相乘，就是 <Katex tex="y" /> 对 <Katex tex="x" /> 的变化率，图下用中心差分核对该乘积。</div>
     </div>
 
     <h3 class="sec" id="d2-chain">链式法则</h3>

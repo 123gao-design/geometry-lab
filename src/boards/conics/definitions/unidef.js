@@ -22,7 +22,7 @@ export function createBoard(root) {
   const cands = t => [0, 1].map(side => ({ side, p: pointAt(t, side) })).filter(o => visible(o.p));
   const curP = () => pointAt(st.t, st.side);
 
-  const cType = B.chip('曲线类型'), cRatio = B.chip('|PF| / |PQ|'), cD = B.chip('焦点到准线');
+  const cType = B.chip('曲线类型'), cRatio = B.readout('|PF| / |PQ|'), cD = B.readout('焦点到准线');
   // 轴向近顶点始终可见。远支顶点进入视窗后才允许把手切换过去。
   const fixP = () => {
     if (visible(curP())) return;
@@ -50,7 +50,7 @@ export function createBoard(root) {
   B.renderFn = () => {
     const P = curP(), Q = V(LX, P.y);
     drawPlot(() => {
-      B.seg(V(20, F.y), V(W - 20, F.y), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+      B.arrow(V(20, F.y), V(W - 20, F.y), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
       B.seg(V(LX, 44), V(LX, H - 32), { stroke: plotInk.guide, 'stroke-width': 1.7, 'stroke-dasharray': '7 6' });
       for (const path of [...traceSide(0), ...traceSide(1)])
         if (path.length > 1) mk('polyline', { points: path.join(' '), fill: 'none', stroke: plotInk.teal, 'stroke-width': 3.2 }, B.dyn);

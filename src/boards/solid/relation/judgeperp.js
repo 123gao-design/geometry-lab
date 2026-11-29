@@ -1,17 +1,19 @@
 /* 图 位1c · 线面垂直的判定（平面与直线的图示）
    平面 α 内画两条相交于 P 的直线 m、n，直线 l 过 P 且同时垂直于两者，两处直角标记各画一个。
    两条直线「相交」这个条件用 P 点标出来，漏掉它判定定理就不成立。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, rightMark3, orbit } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, rightMark3, orbit } from '../../../lib/solid3d.js';
 
 export function createBoard(root) {
   const W = 800, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['green', '直线$m$'], ['violet', '直线$n$'], ['gold', '垂线$l$']]);
   const cam = makeCam({ cx: 400, cy: 203, s: 96, yaw: 0.85, pitch: 0.55, cz: 0.75 });
-  const cA = B.chipM('条件'), cB = B.chipM('垂直'), cC = B.chipM('结论'), cD = B.chipM('判读');
+  const cA = B.formula('条件'), cB = B.readout('垂直'), cC = B.chipM('结论'), cD = B.chipM('判读');
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     cam.cz = 0.75;
     const P = v3(0, 0, 0);
 

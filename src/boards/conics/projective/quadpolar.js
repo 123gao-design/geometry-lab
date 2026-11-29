@@ -19,7 +19,7 @@ export function createBoard(root) {
   B.btn('外点构造', () => reset(initial, [2.3, 2.78]));
   B.btn('中心构造', () => reset(V(frame.cx, frame.cy), [2.3, 2.78]));
   B.toggleBtn('叠加公式极线', show, value => { show = value; B.render(); });
-  const status = B.chip('对角点'), check = B.chip('构造线 QR');
+  const status = B.readout('对角点'), check = B.readout('构造线 QR');
 
   B.renderFn = () => {
     drawEllipse(B, frame);

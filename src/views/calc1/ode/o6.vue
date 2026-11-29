@@ -28,7 +28,7 @@
     <p style="text-align:center"><Katex display tex="L\frac{\mathrm{d}I}{\mathrm{d}t}+RI=E,\qquad I(0)=0" /></p>
     <p>两边同除 <Katex tex="L" />，这是标准形的一阶线性方程，<Katex tex="P=R/L" />、<Katex tex="Q=E/L" />。解为</p>
     <p style="text-align:center"><Katex display tex="I=\frac{E}{R}\left(1-\mathrm{e}^{-Rt/L}\right)" /></p>
-    <p>开关合上瞬间 <Katex tex="I=0" />，电流不能突变，这是电感的基本性质；随后电流按指数规律逼近稳态值 <Katex tex="E/R" />。<Katex tex="R/L" /> 越大，爬升越慢，时间常数 <Katex tex="L/R" /> 也就越长。把 <Katex tex="R/L" /> 换成 <Katex tex="1/\tau" />，这条式子与方3 预设 ① 的 <Katex tex="y=1+C\mathrm{e}^{-x}" /> 完全同形，只是符号换了一套。</p>
+    <p>开关合上瞬间 <Katex tex="I=0" />，电流不能突变，这是电感的基本性质；随后电流按指数规律逼近稳态值 <Katex tex="E/R" />。<Katex tex="R/L" /> 越大，时间常数 <Katex tex="L/R" /> 越短，电流越快接近稳态值。把 <Katex tex="R/L" /> 换成 <Katex tex="1/\tau" />，这条式子与方3 预设 ① 的 <Katex tex="y=1+C\mathrm{e}^{-x}" /> 完全同形，只是符号换了一套。</p>
     <p>稳态部分 <Katex tex="E/R" /> 是方程的一个特解，暂态部分 <Katex tex="-\dfrac{E}{R}\mathrm{e}^{-Rt/L}" /> 是齐次解配出来的项。三类现象的解都能拆成「稳态 + 暂态」，这一结构在本模块反复出现，解决的是同一件事：给定初始条件，看它怎样被方程拉向长期行为。</p>
 
     <div class="note warn tip">

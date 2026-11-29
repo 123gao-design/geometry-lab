@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createFundGroup" />
-      <div class="cap">图 不2 · <b>基本群与绕数</b>：圆周上画一条从基点出发又回到基点的闭环路。看点：① 绕数 <Katex tex="n" /> 一层层加，路绕着圆心越绕越多，起点与终点始终只隔一条接缝；② 换成顺时针，绕数取负，群的逆元素就是倒着走的那条路；③ 把 <Katex tex="n" /> 调到零，路缩成贴着基点的小圈，能直接收成一点，那是单位元。</div>
+      <div class="cap">图 不2 · <b>基本群与绕数</b>。左图跟踪圆周上的点，右图把走过的角度按圈数连续记录。把进度从 <Katex tex="0" /> 推到 <Katex tex="1" />，比较起点、终点和提升的净变化。</div>
     </div>
 
     <h3 class="sec" id="v2-homotopy">同伦与闭环路</h3>

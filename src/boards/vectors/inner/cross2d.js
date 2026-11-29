@@ -2,11 +2,13 @@
    a=(x₁,y₁)、b=(x₂,y₂) 张成平行四边形，面积 = |a||b|sinθ = |x₁y₂−x₂y₁|。
    x₁y₂−x₂y₁ 的符号记录从 a 转到 b 的方向：逆时针为正、顺时针为负，共线为零。
    拖动两支箭头的终点：面积色块随夹角变化，颜色随旋转方向在蓝、橙之间翻转。 */
-import { Board, V, fmt, mk, arcPts, angDiff } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt, mk, arcPts, angDiff } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$\\vec a$'], ['orange', '$\\vec b$']]);
   const st = { ax: 2.6, ay: 0.7, bx: 0.4, by: 2.4, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般位置', a: [2.6, 0.7], b: [0.4, 2.4] },
@@ -14,7 +16,7 @@ export function createBoard(root) {
     { nm: '③ 共线', a: [2.4, 1.2], b: [1.2, 0.6] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cA = B.chipM('有向面积'), cB = B.chipM('面积'), cC = B.chipM('夹角'), cD = B.chipM('判读');
+  const cA = B.readout('有向面积'), cB = B.readout('面积'), cC = B.readout('夹角'), cD = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

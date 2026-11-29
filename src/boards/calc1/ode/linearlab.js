@@ -1,8 +1,10 @@
 /* 图 方3 · 一阶线性方程机：齐次解 + 一个特解
    y'+P(x)y=Q(x) 的通解 = 齐次通解 Ce^(−∫P) + 一个特解。
    三条曲线并排：紫线是齐次解，橙线是特解，蓝线是两者相加的通解。
-   版面：坐标系 46..610 × 58..382，右栏 636 起。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+ */
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
+import { probeView } from '../probe-view.js';
 
 const F = [
   {
@@ -23,34 +25,33 @@ const F = [
 ];
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  const integratingFactor = B.sideFormula('积分因子');
+  const solutionParts = B.sideFormula('齐次解与特解');
   const st = { k: 0, C: 1.2, x0: 1.2 };
-  const cY = B.chipM('通解在 x₀'), cH = B.chipM('齐次解'), cP = B.chipM('特解'), cJ = B.chipM('判读');
+  const cY = B.readout('通解在 $x_0$'), cH = B.readout('齐次解'), cP = B.readout('特解'), cJ = B.chipM('判读');
+
+  B.setLegend([['blue', '通解'], ['violet', '齐次解', 'dashed'], ['orange', '特解', 'dashed']]);
 
   B.renderFn = () => {
     const S = F[st.k], C = st.C, x0 = st.x0;
-    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [46, 58, 564, 300], 14);
-    B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 1, xt: S.xt, yt: S.yt });
-    B.plot(x => S.hom(x, C), m, { stroke: '#c084fc', 'stroke-width': 1.8, 'stroke-dasharray': '6 4', pad: 8 });
-    B.plot(S.par, m, { stroke: '#ff9e4a', 'stroke-width': 1.8, 'stroke-dasharray': '6 4', pad: 8 });
-    B.plot(x => S.y(x, C), m, { stroke: '#5cadff', 'stroke-width': 2.4, anchors: [x0], pad: 8 });
     const yv = S.y(x0, C), yh = S.hom(x0, C), yp = S.par(x0);
-    B.dot(V(m.px(x0), m.py(yv)), 5.3, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
+    const m = probeView(B, S.xr, S.yr, x0, [yv, yh, yp], { xt: S.xt, yt: S.yt });
+    B.plot(x => S.hom(x, C), m, { stroke: '#c084fc', 'stroke-width': 1.8, 'stroke-dasharray': '6 4' });
+    B.plot(S.par, m, { stroke: '#ff9e4a', 'stroke-width': 1.8, 'stroke-dasharray': '6 4' });
+    B.plot(x => S.y(x, C), m, { stroke: '#5cadff', 'stroke-width': 2.4, anchors: [x0] });
+    B.dot(V(m.px(x0), m.py(yv)), 5.3, { fill: '#ffd166' });
     B.seg(V(m.px(x0), m.py(0)), V(m.px(x0), m.py(yv)), { stroke: '#ffd166', 'stroke-width': 1.1, 'stroke-dasharray': '3 4' });
 
-    B.textM(V(636, 84), '通解 = 齐次解 + 特解', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 122), `$y'+P(x)y=Q(x)$`, { size: 12, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(636, 158), `$P=${S.P},\\ Q=${S.Q}$`, { size: 12, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(636, 196), `$\\mu=${S.mu}$`, { size: 12, color: '#c084fc', anchor: 'start' });
-    B.tex(V(636, 236), S.sol, { size: 12.5, color: '#5cadff', anchor: 'start', w: 240 });
-    B.textM(V(636, 278), '紫：齐次　橙：特解　蓝：相加', { 'font-size': 11.5, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 318), `$x_0=${fmt(x0, 2)}$`, { size: 12, color: '#93a1b5', anchor: 'start' });
+    integratingFactor(S.mu);
+    solutionParts(S.sol);
 
     cY(Number.isFinite(yv) ? `$=${fmt(yv, 3)}$` : '无定义');
     cH(Number.isFinite(yh) ? `$=${fmt(yh, 3)}$` : '无定义');
     cP(Number.isFinite(yp) ? `$=${fmt(yp, 3)}$` : '无定义');
-    cJ('拖 $C$：紫线随之换一条，蓝线跟着平移同样的量 —— 这就是「齐次通解加一个特解」');
+    cJ('固定 $x_0$ 后改变 $C$，蓝线与紫线的高度差始终等于该处的特解值。');
   };
 
   const bts = F.map((S, i) => B.btnM(S.t, () => {

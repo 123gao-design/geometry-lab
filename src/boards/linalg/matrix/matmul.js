@@ -1,93 +1,79 @@
-/* 图 矩2 · 矩阵乘法与转置
-   C=AB 的第 (i,j) 个元素是「A 的第 i 行」与「B 的第 j 列」逐项相乘再相加。
-   拖 k 轴扫过四个元素：被选中的行、列各染一色，落点在 C 里被框出来。
-   下方同时算出 BA——同一对矩阵换个顺序，结果通常不同，所以 AB≠BA。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+/* 图 矩2 · 从一个结果格读出左矩阵的行与右矩阵的列。 */
+import { V } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { drawMatrix } from './matrix-grid.js';
 
-const CW = 54, CH = 42;
+const EXAMPLES = [
+  { name: '① 一般', a: [[2, 1], [-1, 3]], b: [[1, 4], [2, 1]] },
+  { name: '② 可交换', a: [[1, 1], [0, 1]], b: [[1, 2], [0, 1]] },
+  { name: '③ 单位阵', a: [[2, 1], [-1, 3]], b: [[1, 0], [0, 1]] },
+];
+
+const transpose = m => m[0].map((_, j) => m.map(row => row[j]));
+const multiply = (a, b) => a.map(row => b[0].map((_, j) => row.reduce((s, x, k) => s + x * b[k][j], 0)));
+const matrixTex = m => `$\\begin{bmatrix}${m.map(row => row.join('&')).join('\\\\')}\\end{bmatrix}$`;
+const factor = n => n < 0 ? `(${n})` : String(n);
 
 export function createBoard(root) {
-  const W = 860, H = 440;
-  const B = new Board(root, W, H);
-  const st = { k: 0, mode: 0 };
-  const SET = [
-    { A: [[2, 1], [-1, 3]], B: [[1, 4], [2, 1]] },
-    { A: [[1, 1], [0, 1]], B: [[1, 2], [0, 1]] },
-    { A: [[2, 1], [-1, 3]], B: [[1, 0], [0, 1]] },
-  ];
+  const B = new SidebarChapterBoard(root, 528, 181);
+  B.chipRow.classList.add('paired-notes');
+  const st = { mode: 0, k: 0, transposed: false };
+  const rule = B.sideFormula('行乘列'), product = B.sideFormula('高亮元素的计算'), order = B.formula('乘积的转置');
+  const forward = B.readout('正序 $AB$'), reverse = B.readout('换序 $BA$'), judge = B.chipM('换序判读');
+  B.setLegend([['blue', '左矩阵的行'], ['orange', '右矩阵的列'], ['green', '乘积中的元素']]);
 
-  const chipK = B.chipM('当前元素'), chipV = B.chipM('乘积之和'), chipC = B.chipM('$AB\\ne BA$'), chipJ = B.chipM('判读');
-
-  const mul = (X, Y) => {
-    const R = [[0, 0], [0, 0]];
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) R[i][j] = X[i][0] * Y[0][j] + X[i][1] * Y[1][j];
-    return R;
-  };
-
-  const grid = (x0, y0, M, color, tag, hi) => {
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      const x = x0 + j * CW, y = y0 + i * CH;
-      B.dyn.appendChild(mk('rect', { x, y, width: CW, height: CH, fill: color, 'fill-opacity': .07, stroke: color, 'stroke-width': 1, 'stroke-opacity': .35 }, B.dyn));
-      B.text(V(x + CW / 2, y + CH / 2 + 5), fmt(M[i][j], 1), { 'font-size': 14, fill: '#aebdd2' });
-      if (hi && hi(i, j)) {
-        B.dyn.appendChild(mk('rect', { x, y, width: CW, height: CH, fill: color, 'fill-opacity': .22, stroke: color, 'stroke-width': 1.8, 'stroke-opacity': .95 }, B.dyn));
-      }
-    }
-    const x1 = x0 + 2 * CW, y1 = y0, y2 = y0 + 2 * CH;
-    [[x0 - 9, 1], [x1 + 9, -1]].forEach(([x, s]) => {
-      B.seg(V(x, y1 - 5), V(x, y2 + 5), { stroke: color, 'stroke-width': 1.5, 'stroke-opacity': .7 });
-      B.seg(V(x, y1 - 5), V(x + s * 8, y1 - 5), { stroke: color, 'stroke-width': 1.5, 'stroke-opacity': .7 });
-      B.seg(V(x, y2 + 5), V(x + s * 8, y2 + 5), { stroke: color, 'stroke-width': 1.5, 'stroke-opacity': .7 });
-    });
-    B.textM(V(x0 + CW, y1 - 20), tag, { 'font-size': 15, fill: color });
-  };
+  // k 始终指向原乘积 AB 的一格；取转置后，同一格从 (i,j) 移到 (j,i)。
+  function pickResult(row, col) {
+    scan.value = st.transposed ? col * 2 + row : row * 2 + col;
+    scan.dispatchEvent(new Event('input'));
+  }
 
   B.renderFn = () => {
-    const { A, B: Bx } = SET[st.mode];
-    const C = mul(A, Bx), BA = mul(Bx, A);
+    const { a, b } = EXAMPLES[st.mode];
+    const ab = multiply(a, b), ba = multiply(b, a);
     const i = Math.floor(st.k / 2), j = st.k % 2;
+    const t = st.transposed;
+    const row = t ? j : i, col = t ? i : j;
+    const left = t ? transpose(b) : a, right = t ? transpose(a) : b;
+    const leftName = t ? 'B^T' : 'A', rightName = t ? 'A^T' : 'B';
+    const result = t ? transpose(ab) : ab;
+    const cij = `c_{${i + 1}${j + 1}}`;
+    const target = t ? `(C^T)_{${row + 1}${col + 1}}` : cij;
 
-    grid(60, 118, A, '#5cadff', '$A$', (r, c) => r === i);
-    B.textM(V(196, 140), '$\\times$', { 'font-size': 18, fill: '#aebdd2' });
-    grid(222, 118, Bx, '#ff9e4a', '$B$', (r, c) => c === j);
-    B.textM(V(360, 140), '$=$', { 'font-size': 18, fill: '#aebdd2' });
-    grid(386, 118, C, '#4ade80', '$C=AB$', (r, c) => r === i && c === j);
+    drawMatrix(B, { cx: 76, title: `$${leftName}$`, entries: left, tone: 'blue', active: r => r === row,
+      caption: `第 $${row + 1}$ 行` });
+    drawMatrix(B, { cx: 264, title: `$${rightName}$`, entries: right, tone: 'orange', active: (_, c) => c === col,
+      caption: `第 $${col + 1}$ 列`, captionCol: col });
+    drawMatrix(B, { cx: 452, title: t ? '$C^T$' : '$C$', entries: result, tone: 'green',
+      active: (r, c) => r === row && c === col, caption: `$${target}$`, captionCol: col, select: pickResult });
+    B.tex(V(170, 92), '$\\times$', { anchor: 'mid', size: 21, w: 40 });
+    B.tex(V(358, 92), '$=$', { anchor: 'mid', size: 21, w: 40 });
 
-    // 算式
-    const X = 560;
-    B.textM(V(X, 72), `$c_{${i + 1}${j + 1}}=a_{${i + 1}1}b_{1${j + 1}}+a_{${i + 1}2}b_{2${j + 1}}$`, { 'font-size': 13.5, fill: '#c084fc', 'text-anchor': 'start' });
-    B.textM(V(X, 104), `$=${fmt(A[i][0], 1)}\\times${fmt(Bx[0][j], 1)}+${fmt(A[i][1], 1)}\\times${fmt(Bx[1][j], 1)}$`, { 'font-size': 13, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 142), `$c_{${i + 1}${j + 1}}=${fmt(C[i][j], 2)}$`, { 'font-size': 16, fill: '#4ade80', 'text-anchor': 'start' });
-    B.textM(V(X, 186), '乘法规则', { 'font-size': 12, fill: '#aebdd2', 'text-anchor': 'start' });
-    B.textM(V(X, 210), '行乘列，逐项相加', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 232), '$A$ 的列数 = $B$ 的行数', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 268), '$(AB)^{T}=B^{T}A^{T}$', { 'font-size': 12.5, fill: '#ffd166', 'text-anchor': 'start' });
-
-    // 下方：同一对矩阵换个顺序乘
-    const Y = 292;
-    grid(120, Y, BA, '#c084fc', '$BA$', null);
-    const same = C.every((r, ii) => r.every((v, jj) => Math.abs(v - BA[ii][jj]) < 1e-9));
-    B.textM(V(300, Y + 44), same ? '与 $AB$ 相同：这对矩阵可交换' : '与 $AB$ 不同：乘法不满足交换律', { 'font-size': 12.5, fill: same ? '#4ade80' : '#ff7b8a', 'text-anchor': 'start' });
-
-    chipK(`$c_{${i + 1}${j + 1}}$`);
-    chipV(`$${fmt(A[i][0], 1)}\\times${fmt(Bx[0][j], 1)}+${fmt(A[i][1], 1)}\\times${fmt(Bx[1][j], 1)}=${fmt(C[i][j], 2)}$`);
-    chipC(`${fmt(C[0][0], 1)} 对 ${fmt(BA[0][0], 1)}`, same ? 'ok' : 'warn');
-    chipJ(same ? '这一对矩阵恰好可交换：AB=BA，但可交换是特例不是通例'
-      : st.mode === 0 ? '拖 k 扫过四个元素：每次取 A 的一行、B 的一列，结果落在交叉处'
-        : '这对矩阵的可交换性是巧合之外的特例；一般情形下换个顺序答案就变');
+    rule(`取 $${leftName}$ 的第 $${row + 1}$ 行与 $${rightName}$ 的第 $${col + 1}$ 列，对应元素相乘后求和。`
+      + (t ? '' : `$${cij}=a_{${i + 1}1}b_{1${j + 1}}+a_{${i + 1}2}b_{2${j + 1}}$`));
+    const terms = left[row].map((v, k) => `${factor(v)}\\times${factor(right[k][col])}`);
+    product(`$${target}=${terms[0]}+${terms[1]}=${result[row][col]}$`);
+    order(t ? `$(AB)^T=B^T A^T$。原来的 $${cij}$ 移到第 $${row + 1}$ 行、第 $${col + 1}$ 列，值仍为 $${ab[i][j]}$。`
+      : '$(AB)^T=B^T A^T$。打开“看转置”，观察同一元素在转置后的位置。');
+    forward(matrixTex(ab));
+    reverse(matrixTex(ba));
+    judge([
+      `比较同一位置，$(AB)_{${i + 1}${j + 1}}=${ab[i][j]}$，$(BA)_{${i + 1}${j + 1}}=${ba[i][j]}$，所以 $AB\\ne BA$。`,
+      '这两个剪切矩阵相乘，上三角的两个剪切量相加。交换次序仍得到相同的矩阵。',
+      '$B$ 是单位矩阵，左乘或右乘都保留 $A$，因此 $AB=BA=A$。',
+    ][st.mode]);
   };
 
-  const btns = [
-    B.btn('① 一般', () => { st.mode = 0; sync(); }),
-    B.btn('② 可交换', () => { st.mode = 1; sync(); }),
-    B.btn('③ 单位阵', () => { st.mode = 2; sync(); }),
-  ];
-  const sync = () => { btns.forEach((b, i) => b.classList.toggle('on', st.mode === i)); B.render(); };
-  sync();
-
-  B.slider('扫描 k', 0, 3, 1, st.k, v => { st.k = v; B.render(); }, 'k');
-
-  B.hint('拖 k 扫过四个元素：A 的一行乘 B 的一列，结果落在交叉处');
+  const buttons = EXAMPLES.map(({ name }, index) => B.btn(name, () => {
+    st.mode = index;
+    buttons.forEach((button, k) => button.classList.toggle('on', k === index));
+    B.render();
+  }));
+  buttons[0].classList.add('on');
+  const scan = B.slider('观察元素', 0, 3, 1, st.k, k => { st.k = k; B.render(); }, 'k',
+    (_, k) => `观察 $c_{${Math.floor(k / 2) + 1}${k % 2 + 1}}$`);
+  B.toggleBtn('看转置', false, on => { st.transposed = on; B.render(); });
+  B.hint('点选结果矩阵中的一格，或移动滑块，观察这一格由哪一行、哪一列算出。');
   B.render();
   return B;
 }

@@ -4,19 +4,20 @@
    右栏：六档曲线 —— 心形线与圆 / 蚶线 / 双纽线 / 阿基米德螺线 / 对数螺线 / 双曲螺线；
          每档各有比例尺、标题与探针读数，底部状态栏只列当前档。
    坐标：极点在面板中心；左栏 a=1 单位=112 px，右栏比例尺见 MODES[].s。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 const MODES = [
-  { k: 'heart', t: '① 心形圆', s: 74, rmax: 2, title: '$\\rho=1+\\cos\\theta$（心形线）与 $\\rho=\\frac12\\cos\\theta$（圆）', rings: [0.5, 1, 1.5] },
-  { k: 'lima', t: '② 蚶线', s: 50, rmax: 3, title: '$\\rho=1+2\\cos\\theta$（蚶线，内环由负径画出）', rings: [1, 2, 3] },
-  { k: 'lem', t: '③ 双纽线', s: 118, rmax: 1, title: '$\\rho^2=a^2\\cos2\\theta$（双纽线）', rings: [0.5, 1] },
-  { k: 'arch', t: '④ 阿基米德', s: 74, rmax: 2, title: '$\\rho=\\theta/2\\pi$（阿基米德螺线，两圈）', rings: [1, 2] },
-  { k: 'log', t: '⑤ 对数', s: 47, rmax: 3.1, title: '$\\rho=e^{0.18\\theta}$（对数螺线）', rings: [1, 2, 3] },
-  { k: 'hyp', t: '⑥ 双曲', s: 62, rmax: 2.5, title: '$\\rho=0.3/\\theta$（双曲螺线）', rings: [1, 2] },
+  { k: 'heart', key: ['blue', '心形线'], t: '① 心形圆', s: 74, rmax: 2, title: '$\\rho=1+\\cos\\theta$（心形线）与 $\\rho=\\frac12\\cos\\theta$（圆）', rings: [0.5, 1, 1.5] },
+  { k: 'lima', key: ['blue', '蚶线外环'], t: '② 蚶线', s: 50, rmax: 3, title: '$\\rho=1+2\\cos\\theta$（蚶线，内环由负径画出）', rings: [1, 2, 3] },
+  { k: 'lem', key: ['violet', '双纽线'], t: '③ 双纽线', s: 118, rmax: 1, title: '$\\rho^2=a^2\\cos2\\theta$（双纽线）', rings: [0.5, 1] },
+  { k: 'arch', key: ['gold', '阿基米德螺线'], t: '④ 阿基米德', s: 74, rmax: 2, title: '$\\rho=\\theta/2\\pi$（阿基米德螺线，两圈）', rings: [1, 2] },
+  { k: 'log', key: ['green', '对数螺线'], t: '⑤ 对数', s: 47, rmax: 3.1, title: '$\\rho=e^{0.18\\theta}$（对数螺线）', rings: [1, 2, 3] },
+  { k: 'hyp', key: ['violet', '双曲螺线'], t: '⑥ 双曲', s: 62, rmax: 2.5, title: '$\\rho=0.3/\\theta$（双曲螺线）', rings: [1, 2] },
 ];
 
 export function createBoard(root) {
-  const B = new Board(root, 860, 520);
+  const B = new CoordinateBoard(root, 860, 452);
   const st = { deg: 60, phi: 0, n: 2, showNeg: true, mode: 0, labs: true };
   const LC = V(210, 236), RC = V(650, 236);
   const S1 = 112;
@@ -74,13 +75,13 @@ export function createBoard(root) {
   };
   // ext = 半轴长度（单位数）：右栏按各档最大极径给，坐标轴与射线都不会短于曲线
   const grid = (c, s, rings, ext = 1.3) => {
-    B.seg(V(c.x - ext * s, c.y), V(c.x + ext * s, c.y), { stroke: 'rgba(147,161,181,.5)', 'stroke-width': 1 });
-    B.seg(V(c.x, c.y - ext * s), V(c.x, c.y + ext * s), { stroke: 'rgba(147,161,181,.3)', 'stroke-width': 1 });
-    for (const r of rings) mk('circle', { cx: c.x, cy: c.y, r: r * s, fill: 'none', stroke: 'rgba(147,161,181,.24)', 'stroke-width': 1 }, B.dyn);
+    B.arrow(V(c.x - ext * s, c.y), V(c.x + ext * s, c.y), { head: 6, wide: 3, stroke: '#93a1b5', 'stroke-opacity': .5, 'stroke-width': 1 });
+    B.arrow(V(c.x, c.y + ext * s), V(c.x, c.y - ext * s), { head: 6, wide: 3, stroke: '#93a1b5', 'stroke-opacity': .3, 'stroke-width': 1 });
+    for (const r of rings) mk('circle', { cx: c.x, cy: c.y, r: r * s, fill: 'none', stroke: '#93a1b5', 'stroke-opacity': .24, 'stroke-width': 1 }, B.dyn);
     for (let k = 0; k < 12; k++) {
       const t = k * Math.PI / 6;
       B.seg(c, V(c.x + ext * 0.97 * s * Math.cos(t), c.y - ext * 0.97 * s * Math.sin(t)),
-        { stroke: 'rgba(147,161,181,.13)', 'stroke-width': 1 });
+        { stroke: '#93a1b5', 'stroke-opacity': .13, 'stroke-width': 1 });
     }
     B.dot(c, 2.6, { fill: '#93a1b5' });
     if (st.labs) B.textM(V(c.x - 9, c.y + 14), '$O$', { 'font-size': 11, fill: '#93a1b5', 'text-anchor': 'end' });
@@ -116,7 +117,7 @@ export function createBoard(root) {
       }
       mk('path', {
         d: 'M' + LC.x.toFixed(1) + ' ' + LC.y.toFixed(1) + pts.map(p => 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('') + 'Z',
-        fill: sign > 0 ? 'rgba(92,173,255,.10)' : 'rgba(255,123,138,.10)', stroke: 'none',
+        fill: col, 'fill-opacity': .1, stroke: 'none',
       }, B.dyn);
       mk('polyline', { points: pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' '), fill: 'none', stroke: col, 'stroke-width': 2 }, B.dyn);
     }
@@ -152,13 +153,13 @@ export function createBoard(root) {
         const t = 2 * Math.PI * i / 120;
         heart.push(P(RC, M.s, 1 + Math.cos(t), t));
       }
-      mk('path', { d: 'M' + heart.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L') + 'Z', fill: 'rgba(92,173,255,.10)', stroke: '#5cadff', 'stroke-width': 2 }, B.dyn);
+      mk('path', { d: 'M' + heart.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L') + 'Z', fill: '#5cadff', 'fill-opacity': .10, stroke: '#5cadff', 'stroke-width': 2 }, B.dyn);
       const circ = [];
       for (let i = 0; i <= 60; i++) {
         const t = -Math.PI / 2 + Math.PI * i / 60;
         circ.push(P(RC, M.s, 0.5 * Math.cos(t), t));
       }
-      mk('path', { d: 'M' + circ.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L') + 'Z', fill: 'rgba(103,232,249,.14)', stroke: '#67e8f9', 'stroke-width': 2 }, B.dyn);
+      mk('path', { d: 'M' + circ.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L') + 'Z', fill: '#67e8f9', 'fill-opacity': .14, stroke: '#67e8f9', 'stroke-width': 2 }, B.dyn);
       [[2 * Math.PI / 3, 'P_1', 16], [4 * Math.PI / 3, 'P_2', -10]].forEach(([t, nm, dy], i) => {
         const p = P(RC, M.s, 1 + Math.cos(t), t);
         B.dot(p, 4, { fill: '#ff7b8a' });
@@ -170,8 +171,8 @@ export function createBoard(root) {
     } else if (M.k === 'lima') {
       // 蚶线 ρ = 1 + 2cosθ：正径外环、负径内环，按符号分段画
       for (let seg = 0; seg < 2; seg++) {
-        const a0 = seg ? 2 * Math.PI / 3 : 4 * Math.PI / 3;
-        const a1 = a0 + 2 * Math.PI / 3;
+        const a0 = seg ? 2 * Math.PI / 3 : -2 * Math.PI / 3;
+        const a1 = seg ? 4 * Math.PI / 3 : 2 * Math.PI / 3;
         const sign = seg ? -1 : 1;
         if (sign < 0 && !st.showNeg) continue;
         const pts = [];
@@ -180,10 +181,10 @@ export function createBoard(root) {
           pts.push(P(RC, M.s, 1 + 2 * Math.cos(t), t));
         }
         const col = sign > 0 ? '#5cadff' : '#ff7b8a';
-        mk('path', { d: 'M' + RC.x.toFixed(1) + ' ' + RC.y.toFixed(1) + pts.map(p => 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('') + 'Z', fill: sign > 0 ? 'rgba(92,173,255,.10)' : 'rgba(255,123,138,.12)', stroke: col, 'stroke-width': 2 }, B.dyn);
+        mk('path', { d: 'M' + RC.x.toFixed(1) + ' ' + RC.y.toFixed(1) + pts.map(p => 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('') + 'Z', fill: col, 'fill-opacity': sign > 0 ? .1 : .12, stroke: col, 'stroke-width': 2 }, B.dyn);
       }
       lab(P(RC, M.s, 2.6, 0), '$r>0$', '#5cadff', 12);
-      if (st.showNeg) lab(P(RC, M.s, 0.9, Math.PI), '$r<0$', '#ff7b8a', 11);
+      if (st.showNeg) lab(P(RC, M.s, -0.9, Math.PI), '$r<0$', '#ff7b8a', 11);
     } else if (M.k === 'lem') {
       [[-Math.PI / 4, Math.PI / 4], [3 * Math.PI / 4, 5 * Math.PI / 4]].forEach(([b0, b1]) => {
         const pts = [];
@@ -191,7 +192,7 @@ export function createBoard(root) {
           const t = b0 + (b1 - b0) * i / 50;
           pts.push(P(RC, M.s, Math.sqrt(Math.max(0, Math.cos(2 * t))), t));
         }
-        mk('path', { d: 'M' + RC.x.toFixed(1) + ' ' + RC.y.toFixed(1) + pts.map(p => 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('') + 'Z', fill: 'rgba(192,132,252,.10)', stroke: '#c084fc', 'stroke-width': 2 }, B.dyn);
+        mk('path', { d: 'M' + RC.x.toFixed(1) + ' ' + RC.y.toFixed(1) + pts.map(p => 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('') + 'Z', fill: '#c084fc', 'fill-opacity': .10, stroke: '#c084fc', 'stroke-width': 2 }, B.dyn);
       });
       lab(V(RC.x + M.s * 0.55, RC.y - M.s * 0.42), '$r>0$', '#c084fc', 12);
     } else if (M.k === 'arch') {
@@ -221,6 +222,7 @@ export function createBoard(root) {
     }
   };
 
+  const angleValue = B.readout('极角'), roseValue = B.readout('玫瑰线极径'), otherValues = B.readout('对照曲线');
   B.renderFn = () => {
     drawRose();
     drawRight();
@@ -231,7 +233,7 @@ export function createBoard(root) {
     // 射线：右栏伸到该档最大极径之外，探针点始终落在这条虚线上
     [[LC, S1, 1.22], [RC, M.s, M.rmax * 1.03]].forEach(([c, s, len]) => {
       B.seg(c, V(c.x + s * len * Math.cos(t), c.y - s * len * Math.sin(t)),
-        { stroke: 'rgba(255,158,74,.55)', 'stroke-width': 1.2, 'stroke-dasharray': '5 4' });
+        { stroke: '#ff9e4a', 'stroke-opacity': .55, 'stroke-width': 1.2, 'stroke-dasharray': '5 4' });
     });
     const r1 = Math.cos(st.n * (t - phi));
     B.dot(P(LC, S1, r1, t), 4.5, { fill: r1 >= 0 ? '#5cadff' : '#ff7b8a' });
@@ -277,15 +279,16 @@ export function createBoard(root) {
     }
     dots.forEach(d => B.dot(P(RC, M.s, d.r, t), d.size, { fill: d.col }));
 
-    // 底部状态栏
-    mk('rect', { x: 40, y: 452, width: 780, height: 30, rx: 15, fill: 'rgba(147,161,181,.10)', stroke: 'rgba(147,161,181,.22)' }, B.dyn);
-    B.textM(V(62, 471), `极角 $\\theta=${st.deg}^\\circ$`, { 'font-size': 12, fill: '#93a1b5', 'text-anchor': 'start' });
-    B.textM(V(232, 471), `玫瑰 $\\rho_1=${fmt(r1, 2)}$`, { 'font-size': 12, fill: r1 >= 0 ? '#5cadff' : '#ff7b8a', 'text-anchor': 'start' });
-    let x = 420;
-    texts.forEach(tx => {
-      B.textM(V(x, 471), tx.s, { 'font-size': 12, fill: tx.c, 'text-anchor': 'start' });
-      x += 240;
-    });
+    angleValue('$\\theta=' + st.deg + '^\\circ$');
+    roseValue('$\\rho_1=' + fmt(r1, 2) + '$');
+    otherValues(texts.map(tx => tx.s).join('，'));
+    const keys = [['blue', '玫瑰线正径']];
+    if (st.showNeg && st.n % 2 === 0) keys.push(['red', '玫瑰线负径']);
+    keys.push(M.key);
+    if (M.k === 'heart') keys.push(['mint', '圆']);
+    if (M.k === 'lima' && st.showNeg) keys.push(['red', '蚶线内环']);
+    keys.push(['orange', '当前方向', 'dashed']);
+    B.setLegend(keys);
   };
   B.render();
   B.hintM('左栏换 $n$ 与旋转角看玫瑰家族，点 ▶ 扫掠或拖橙色把手转 $\\theta$；右栏六档曲线各自读极径');

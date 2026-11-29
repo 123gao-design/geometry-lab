@@ -2,17 +2,19 @@
    平面 α 内画一条直线 a，平面外画一条与 a 平行的直线 b，两端用虚线把 b 连回 a，
    「b 不在平面内」「b ∥ a」两个条件同时看得见，结论 b ∥ α 才有依据。
    不用正方体，换成一块平面加几条直线，判定定理的每个条件各占一处。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit } from '../../../lib/solid3d.js';
 
 export function createBoard(root) {
   const W = 800, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '平面$\\alpha$'], ['green', '平面内的$a$'], ['gold', '平面外的$b$']]);
   const cam = makeCam({ cx: 400, cy: 203, s: 96, yaw: 0.85, pitch: 0.55, cz: 0.7 });
-  const cA = B.chipM('条件'), cB = B.chipM('平面'), cC = B.chipM('位置'), cD = B.chipM('结论');
+  const cA = B.formula('条件'), cB = B.readout('平面'), cC = B.chipM('位置'), cD = B.chipM('结论');
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     cam.cz = 0.7;
 
     // 平面 α

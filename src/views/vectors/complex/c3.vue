@@ -5,7 +5,7 @@
     :toc="[{ id: 'c3-mod', t: '模的性质' }, { id: 'c3-conj', t: '共轭的性质' }, { id: 'c3-dist', t: '模的几何意义' }, { id: 'c3-pit', t: '模与平方、三角不等式' }]">
     <div class="note good">复数 <Katex tex="z=a+b\mathrm{i}" /> 的模是 <Katex tex="|z|=\sqrt{a^2+b^2}" />，共轭是 <Katex tex="\bar z=a-b\mathrm{i}" />。两者之间最基本的一条是 <Katex tex="z\bar z=a^2+b^2=|z|^2" />：一个复数乘它的共轭，虚部抵消，得到的正是模的平方。所有模的化简都可以从这条出发。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createComplexIdent" />
+      <BoardMount class="vector-board" :factory="createComplexIdent" />
       <div class="cap">图 复3 · <b>模与共轭的性质</b>：金色箭头是 <Katex tex="z_1z_2" />，紫色虚线是它的共轭（把金点翻过实轴），绿色圆环是先各自共轭再相乘得到的 <Katex tex="\bar z_1\bar z_2" />。看点：① 档取一对共轭复数相乘，积的虚部为零，紫箭头与金箭头重合落在实轴上；② 档乘 <Katex tex="\mathrm{i}" />，积转到虚轴正方向；③ 档两支都随意拖，绿环始终扣在紫箭头的终点上。</div>
     </div>
 

@@ -3,15 +3,17 @@
    ① 相交弦：P 在圆内，两条过 P 的弦 AB、CD，PA·PB=PC·PD=R²−OP²；
    ② 切割线：P 在圆外，割线交圆于 A、B，切线切于 T，PA·PB=PT²=OP²−R²；
    ③ 两切线：P 在圆外，两条切线长 PT₁=PT₂，且 OP 平分夹角，同时 PA·PB=PT₁²。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '圆周'], ['blue', '圆心', 'point']]);
   const R = 3;
   const st = { mode: 0, px: 0.8, py: 0.5, phi: 1.1, grid: true, labs: true };
   const m = B.isoFit(-4.6, 4.6, -3.2, 3.2, [44, 30, 760, 390], 10);
-  const cF = B.chipM('圆幂式'), cR = B.chipM('读数'), cJ = B.chipM('判读');
+  const cF = B.readout('圆幂式'), cR = B.readout('读数'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const pt = p => V(m.px(p.x), m.py(p.y));
   const inter = (Q, u) => {
@@ -146,6 +148,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   B.handle({
+    showLabel: false,
     color: '#ff7b8a', r: 7, label: 'P', lo: [10, -10],
     get: () => pt(V(st.px, st.py)),
     set: p => {

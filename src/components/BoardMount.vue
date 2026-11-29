@@ -4,6 +4,7 @@
 // id 可选：作为实验参数进 URL 的命名空间（默认 b1/b2…，多画板页建议显式命名以便链接可读）。
 import { ref, onMounted, onUnmounted } from 'vue';
 const props = defineProps({
+  legend: { type: Array, default: () => [] },
   factory: { type: Function, required: true },
   id: { type: String, default: '' },
 });
@@ -12,6 +13,7 @@ let board = null;
 onMounted(() => {
   board = props.factory(host.value);
   if (!board) return;
+  if (props.legend.length) board.setLegend?.(props.legend);
   if (props.id) {
     board.qid = props.id;
     board.refreshLabels && board.refreshLabels(); // 板号换了：按新板号重读拖过的文字位置并重画一次

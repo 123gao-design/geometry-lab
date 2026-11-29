@@ -2,20 +2,23 @@
    圆心 C(x0,y0)、半径 r 的圆：x=x0+r cosθ，y=y0+r sinθ。
    参数 θ 是圆心角：从 C 出发平行于 x 轴的正方向量起，逆时针为正。
    拖动 P 沿圆周走，圆心 C 固定，半径由滑块控制；θ 与半径同看。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['blue', '半径', 'dashed'], ['orange', '圆心角'], ['gold', '圆周']]);
   const st = { r: 1.5, deg: 60, grid: true, labs: true };
   const m = B.isoFit(-3.6, 3.6, -2.9, 2.9, [44, 30, 780, 390], 10);
-  const cE = B.chipM('参数方程'), cN = B.chipM('普通方程'), cT = B.chipM('圆心角'), cJ = B.chipM('判读');
+  const cE = B.readout('参数方程'), cN = B.readout('普通方程'), cT = B.readout('圆心角'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const C = V(1, 1);
   const th = () => st.deg * Math.PI / 180;
   const P = () => V(C.x + st.r * Math.cos(th()), C.y + st.r * Math.sin(th()));
 
   B.renderFn = () => {
+    btns.forEach((btn, i) => btn.classList.toggle('on', PRE[i].deg === st.deg % 360));
     B.grid({ ...m, grid: st.grid, labs: st.labs, sx: 1, sy: 1 });
     const c = V(m.px(C.x), m.py(C.y));
     const N = 96;
@@ -56,12 +59,11 @@ export function createBoard(root) {
   const PRE = [
     { nm: '① 0°', deg: 0 }, { nm: '② 90°', deg: 90 }, { nm: '③ 180°', deg: 180 },
   ];
-  const btns = PRE.map((o, i) => B.btn(o.nm, () => {
+  const btns = PRE.map(o => B.btn(o.nm, () => {
     st.deg = o.deg;
     sA.sync(st.deg);
-    btns.forEach((b2, j) => b2.classList.toggle('on', j === i));
     B.render();
-  }, { on: i === 0 }));
+  }));
 
   B.slider('r', 0.5, 2.5, 0.1, st.r, v => { st.r = v; B.render(); }, 'pcr');
   const sA = B.slider('θ (°)', 0, 360, 5, st.deg, v => { st.deg = v; B.render(); }, 'pct');
@@ -73,7 +75,7 @@ export function createBoard(root) {
       const dx = (p.x - m.px(C.x)) / m.s, dy = (m.py(C.y) - p.y) / m.s;
       let d = Math.atan2(dy, dx) * 180 / Math.PI;
       if (d < 0) d += 360;
-      st.deg = Math.round(d) % 360;
+      st.deg = Math.round(d / 5) * 5 % 360;
       sA.sync(st.deg);
     },
   });

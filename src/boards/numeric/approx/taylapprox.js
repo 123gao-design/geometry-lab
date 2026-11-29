@@ -2,7 +2,8 @@
    以 0 为中心把 cos x 展开成 n 阶麦克劳林多项式 Pₙ，上图画 f 与 Pₙ，下图画两者的差。
    差曲线被紫线 |x|^{n+1}/(n+1)! 压住——这就是拉格朗日余项给出的上界。
    每加两项，贴合区间就向外扩一段；离 0 越远，同一阶的多项式越不顶用。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const f = Math.cos;
 const fact = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
@@ -13,16 +14,18 @@ const P = (x, n) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const W = 820, H = 376;
+  const B = new GroupedChapterBoard(root, W, H);
+  const keys = [['blue', '$\\cos x$'], ['gold', '$P_n(x)$'], ['red', '误差 $|\\cos x-P_n(x)|$']];
   const st = { n: 2, showBound: true };
-  const cN = B.chipM('阶数 $n$'), cA = B.chipM('$P_n(2)$'), cF = B.chipM('$\\cos 2$'), cB = B.chipM('余项上界 $x=2$'), cJ = B.chipM('判读');
+  const cN = B.readout('阶数 $n$'), cA = B.readout('$P_n(2)$'), cF = B.readout('$\\cos 2$'), cB = B.readout('余项上界 $x=2$'), cJ = B.chipM('判读');
 
   const mT = B.mapFit(-4.3, 4.3, -2.3, 2.3, [70, 48, 660, 166], 12);
   const mB = B.mapFit(-4.3, 4.3, 0, 1.9, [70, 244, 660, 104], 10);
 
   B.renderFn = () => {
     const n = st.n;
+    B.setLegend(st.showBound ? [...keys, ['violet', '上界 $|x|^{n+1}/(n+1)!$', 'dashed']] : keys);
     B.grid({ ...mT, sx: 1, sy: 1, lx: 1, ly: 1 });
     B.plot(f, mT, { stroke: '#5cadff', 'stroke-width': 2.2 });
     B.plot(x => P(x, n), mT, { stroke: '#ffd166', 'stroke-width': 2.2 });
@@ -40,16 +43,11 @@ export function createBoard(root) {
     B.dyn.appendChild(mk('line', { x1: mT.px(x0), y1: mT.py(mT.Y0), x2: mT.px(x0), y2: mB.py(0), stroke: '#8fa3bd', 'stroke-width': 1, 'stroke-dasharray': '4 5', 'stroke-opacity': .6 }, B.dyn));
     B.dot(V(mT.px(x0), mT.py(yf)), 5, { fill: '#5cadff' });
     B.dot(V(mT.px(x0), mT.py(yp)), 5, { fill: '#ffd166' });
-    B.dot(V(mB.px(x0), mB.py(e(x0))), 4.5, { fill: '#ff7b8a' });
+    B.dot(V(mB.px(x0), mB.py(e(x0))), 5, { fill: '#ff7b8a' });
 
     // 面板标题
     B.textM(V(80, 62), '曲线与多项式', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
     B.textM(V(80, 258), '差的绝对值', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(730, 62), '$\\cos x$', { 'font-size': 15, fill: '#5cadff', 'text-anchor': 'start' });
-    B.textM(V(730, 86), `$P_{${n}}(x)$`, { 'font-size': 15, fill: '#ffd166', 'text-anchor': 'start' });
-    B.textM(V(80, 376), '$|\\cos x-P_n(x)|$：曲线与多项式之差', { 'font-size': 12, fill: '#ff7b8a', 'text-anchor': 'start' });
-    B.textM(V(470, 376), '$|x|^{n+1}/(n+1)!$：余项上界', { 'font-size': 12, fill: '#c084fc', 'text-anchor': 'start' });
-
     const bb = Math.pow(2, n + 1) / fact(n + 1);
     cN(`$${n}$`);
     cA(`$${yp.toFixed(4)}$`);

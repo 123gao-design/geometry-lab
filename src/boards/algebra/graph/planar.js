@@ -1,44 +1,34 @@
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { AlgebraBoard, edge, label, math, ring, tones } from '../algebra-board.js';
 
-/* 平面图与欧拉公式：V − E + F = 2。
-   四面体的平面图画法与正 n 边形的扇形三角剖分，两种给法算出同一个 2。 */
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { n: 5 };
-  const cV = B.chipM('V');
-  const cE = B.chipM('E');
-  const cF = B.chipM('F');
-
+  const B = new AlgebraBoard(root);
+  let n = 5;
+  const vertices = B.readout('顶点数 $V$', 'blue'), edges = B.readout('边数 $E$', 'violet'), faces = B.readout('面数 $F$', 'gold');
+  const check = B.chipM('欧拉公式');
+  B.setLegend([['blue', '多边形边界'], ['violet', '剖分对角线', 'dashed'], ['gold', '外部面 $F_0$']]);
   B.renderFn = () => {
-    const N = st.n;
-    const cx = 410, cy = 230, R = 150;
-    const pos = i => V(cx + R * Math.sin(2 * Math.PI * i / N), cy - R * Math.cos(2 * Math.PI * i / N));
-    B.textM(V(410, 30), `正 ${N} 边形的扇形三角剖分：V = ${N}，E = ${2 * N - 3}，F = ${N - 1}`, { 'font-size': 15, fill: '#8fa3bd' });
-    for (let i = 1; i < N - 1; i++) {
-      const P = [pos(0), pos(i), pos(i + 1)];
-      const hue = ['rgba(92,173,255,.10)', 'rgba(192,132,252,.10)', 'rgba(74,222,128,.10)', 'rgba(255,209,102,.10)', 'rgba(255,158,74,.10)', 'rgba(103,232,249,.10)'];
-      mk('polygon', { points: P.map(p => `${p.x},${p.y}`).join(' '), fill: hue[(i - 1) % hue.length], stroke: 'none' }, B.dyn);
+    const pts = ring(n, 133);
+    for (let i = 1; i < n - 1; i++) {
+      const tri = [pts[0], pts[i], pts[i + 1]];
+      mk('polygon', { points: tri.map(p => p.x + ',' + p.y).join(' '), fill: B.wash(tones[i % tones.length], .12) }, B.dyn);
+      label(B, V(tri.reduce((s, p) => s + p.x, 0) / 3, tri.reduce((s, p) => s + p.y, 0) / 3), 'F_' + i, 'ink', 14);
+      if (i > 1) edge(B, pts[0], pts[i], 'violet', 1.6, true);
     }
-    for (let i = 0; i < N; i++) {
-      B.seg(pos(i), pos((i + 1) % N), { stroke: '#5cadff', 'stroke-width': 2.2 });
-      if (i > 0 && i < N - 2) B.seg(pos(0), pos(i + 1), { stroke: 'rgba(92,173,255,.55)', 'stroke-width': 1.4 });
-    }
-    for (let i = 0; i < N; i++) {
-      B.dot(pos(i), 15, { fill: 'rgba(92,173,255,.16)', stroke: '#5cadff', 'stroke-width': 1.6 });
-      B.text(V(pos(i).x, pos(i).y + 5), `${i + 1}`, { 'font-size': 11, fill: '#5cadff', 'text-anchor': 'middle' });
-    }
-    const Vn = N, En = 2 * N - 3, Fn = N - 1;
-    B.tex(V(410, 404), `V − E + F = ${Vn} − ${En} + ${Fn} = 2`, { size: 15, color: '#ffd166', anchor: 'mid', w: 420 });
-    B.tex(V(410, 434), '外部无界区域也算一个面；平面连通图的欧拉公式恒成立', { size: 12, color: '#8fa3bd', anchor: 'mid', w: 620 });
-
-    cV(`${Vn}`);
-    cE(`${En}`);
-    cF(`${Fn}`);
+    pts.forEach((p, i) => edge(B, p, pts[(i + 1) % n]));
+    const outside = ring(n, 149);
+    pts.forEach((p, i) => {
+      B.dot(p, i === 0 ? 5 : 3, { fill: B.diagramColors.blue });
+      label(B, outside[i], i + 1, 'blue', 13);
+    });
+    label(B, V(419, 253), 'F_0', 'gold', 17);
+    vertices(math(n));
+    edges(math(2 * n - 3));
+    faces(math(n - 1));
+    check(`$V-E+F=${n}-${2 * n - 3}+${n - 1}=2$。内部有 $${n - 2}$ 个三角面，外部另算一面`);
   };
-
-  B.slider('边数 n', 4, 8, 1, st.n, v => { st.n = v; B.render(); });
-  B.hint('加一个顶点与两条边，V 增 1、E 增 2、F 增 1，差值始终是 2');
+  B.slider('边数 n', 4, 8, 1, n, v => { n = v; B.render(); });
+  B.hintM('从同一顶点引出全部对角线。边数每增加一条，面数也增加一个。');
   B.render();
   return B;
 }

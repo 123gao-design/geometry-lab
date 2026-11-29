@@ -18,7 +18,7 @@ export function createBoard(root) {
   const tg = () => MODES[st.mode].K;
   const k1 = () => Math.tan(st.th);
 
-  const cM = B.chip('模式'), cK1 = B.chip('k₁（过 A）'), cK2 = B.chip('k₂（过 B）'), cProd = B.chip('k₁·k₂ vs 目标');
+  const cM = B.chip('模式'), cK1 = B.readout('k₁（过 A）'), cK2 = B.readout('k₂（过 B）'), cProd = B.readout('k₁·k₂ vs 目标');
   const btns = {};
   const setMode = m => {
     st.mode = m; st.pts = [];
@@ -45,8 +45,8 @@ export function createBoard(root) {
   B.renderFn = () => {
     const K = tg(), b = MODES[st.mode].b;
     // 轴
-    B.seg(V(20, Cy), V(W - 20, Cy), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(430, 20), V(430, H - 20), { stroke: plotInk.axis, 'stroke-width': 1 });
+    B.arrow(V(20, Cy), V(W - 20, Cy), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(430, H - 20), V(430, 20), { stroke: plotInk.axis, 'stroke-width': 1, head: 7, wide: 3 });
     // 参考曲线（虚，验证轨迹用）
     const ref = [];
     if (st.mode === 'c') { for (let t = -Math.PI; t <= Math.PI + 1e-9; t += 0.04) ref.push(`${(430 + aa * Math.cos(t)).toFixed(1)},${(Cy + aa * Math.sin(t)).toFixed(1)}`); }
@@ -103,7 +103,7 @@ export function createBoard(root) {
     cProd(`${fmt(prod, 3)} vs ${fmt(K, 3)}`, Math.abs(prod - K) < 1e-6 ? 'ok' : 'warn');
     B.hint(st.mode === 'h'
       ? '双曲线模式：留意 k₁ 越过 ±b/a 时两线短暂平行 —— 那两个方向正是渐近线方向，P 从一支跳到另一支'
-      : '拖动蓝线：橙线被"斜率乘积定值"拽住，交点 P 扫出整条曲线 —— 交轨法让第三定义的每一点都能被亲手构造出来');
+      : '拖动紫色光点旋转蓝线：橙线被"斜率乘积定值"拽住，交点 P 扫出整条曲线 —— 交轨法让第三定义的每一点都能被亲手构造出来');
   };
 
   const step = () => { if (st.run) B.render(); B.raf(step); };
@@ -114,7 +114,7 @@ export function createBoard(root) {
       st.pts = [];   // 手动拖动时只看当前交点
       B.render();
     },
-    color: plotInk.blue, r: 7, label: '拖我', lo: [9, -11],
+    color: plotInk.violet, label: '转动割线的控制点', showLabel: false,
   });
 
   B.render();

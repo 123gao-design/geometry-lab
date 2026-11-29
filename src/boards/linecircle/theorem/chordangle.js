@@ -3,15 +3,17 @@
    过 O 作 AB 的垂线，垂足 M 即弦中点（垂径定理）；AM=MB=√(R²−h²)，OM=h。
    P 沿大弧拖动：圆周角 ∠APB 恒等于它所对的圆心角 ∠AOB 的一半。
    h=0 时 AB 为直径，∠APB=90°。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['blue', '垂径', 'dashed'], ['orange', '弦 $AB$']]);
   const R = 3;
   const st = { h: 1.6, pa: 1.5 * Math.PI, grid: true, labs: true };
   const m = B.isoFit(-3.7, 3.7, -3.0, 3.0, [44, 30, 760, 390], 10);
-  const cH = B.chipM('垂径定理'), cC = B.chipM('圆心角'), cI = B.chipM('圆周角'), cJ = B.chipM('判读');
+  const cH = B.readout('垂径定理'), cC = B.readout('圆心角'), cI = B.readout('圆周角'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const deg = rad => rad * 180 / Math.PI;
   const pt = p => V(m.px(p.x), m.py(p.y));
@@ -121,6 +123,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   B.handle({
+    showLabel: false,
     color: '#7ee787', r: 7, label: 'P', lo: [9, -9],
     get: () => V(m.px(R * Math.cos(st.pa)), m.py(R * Math.sin(st.pa))),
     set: p => {

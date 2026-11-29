@@ -21,7 +21,7 @@ export function createBoard(root) {
     x = Math.round((p.x-170)/scale*20)/20;
     y = Math.round((195-p.y)/scale*20)/20;
   }, color: ink.rose});
-  const shape = board.chip('解集'), distances = board.chip('到焦点 − 到直线'), verdict = board.chip('检验');
+  const shape = board.chip('解集'), distances = board.readout('到焦点 − 到直线'), verdict = board.chip('检验');
   board.renderFn = () => {
     const P = pos(x,y), F = pos(2,0), Q = pos(0,y);
     board.seg(pos(-2.6,0),pos(8.5,0),lineStyle(ink.axis,1));

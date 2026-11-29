@@ -2,7 +2,8 @@
    袋中 N 个球里有 M 个红球，从中一次抽出 n 个（不放回），红球个数 X 的分布列是
    C(M,k)C(N−M,n−k)/C(N,n)。三个滑块改 N、M、n，柱高随之改写。
    与二项分布的区别只在「不放回」：抽走一个红球，剩下的红球比例就变了。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const comb = (n, k) => {
   if (k < 0 || k > n || n < 0) return 0;
@@ -13,9 +14,10 @@ const comb = (n, k) => {
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['violet', '概率分布'], ['gold', '所选概率']]);
   const st = { N: 10, M: 4, n: 4, k: 2 };
-  const cK = B.chipM('P(X=k)'), cR = B.chipM('可能取值'), cS = B.chipM('分布列和'), cJ = B.chipM('判读');
+  const cK = B.readout('P(X=k)'), cR = B.readout('可能取值'), cS = B.readout('分布列和'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const N = st.N, M = Math.min(st.M, N - 1), n = Math.min(st.n, N);
@@ -39,7 +41,7 @@ export function createBoard(root) {
 
     B.dyn.appendChild(mk('rect', {
       x: 64, y: 52, width: 724, height: 330, rx: 12,
-      fill: 'rgba(139,163,189,.04)', stroke: '#3f5f8f', 'stroke-width': 1,
+      fill: B.wash('guide', .04), stroke: '#3f5f8f', 'stroke-width': 1,
     }, B.dyn));
     B.textM(V(84, 76), `$${N}$ 个球中 ${M} 个红球，抽出 ${n} 个`, { 'font-size': 12.5, fill: '#8fa3bd', 'text-anchor': 'start' });
     B.textM(V(770, 76), `$P(X=k)=\\dfrac{\\binom{M}{k}\\binom{N-M}{n-k}}{\\binom{N}{n}}$`, { 'font-size': 13, fill: '#67e8f9', 'text-anchor': 'end' });

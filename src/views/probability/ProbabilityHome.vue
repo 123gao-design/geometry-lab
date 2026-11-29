@@ -3,7 +3,7 @@
     <div class="chapter-head">
       <h1>概率与统计</h1>
       <p class="sub">概率从样本空间讲起：事件取交、并、对立，概率随运算拆开；条件概率把样本空间缩到已知事件之内，乘出全概率，再倒推出后验。独立性把乘法化简为直接相乘，重复试验给出二项分布。后半程把结果映射成随机变量，写分布列、算期望与方差，再看抽样、回归与检验。</p>
-      <div class="readall">学习进度：已读 {{ totalRead() }} / 18 章</div>
+      <div class="readall">学习进度：已读 {{ totalRead() }} / {{ totalChapters }} 章</div>
     </div>
 
     <h3 class="sec">子专题一 · 随机事件与概率<span class="prog">已读 {{ cnt(gs) }}/{{ gs.length }}</span></h3>
@@ -92,11 +92,13 @@ const ts = [
   { to: '/probability/t1', t: '抽样方法与频率分布直方图', d: '简单随机、分层与系统抽样；直方图的纵轴是频率除以组距，面积之和恒为 $1$。' },
   { to: '/probability/t2', t: '样本的数字特征', d: '平均数用上每一个数，中位数只看位置；$s^2=\\frac{1}{n}\\sum(x_i-\\bar x)^2$。' },
   { to: '/probability/t3', t: '一元线性回归', d: '最小二乘取残差平方和最小的直线，过样本中心点，$\\hat b=\\frac{\\sum(x_i-\\bar x)(y_i-\\bar y)}{\\sum(x_i-\\bar x)^2}$。' },
+  { to: '/probability/t4', t: '统计图鉴与选图', d: '用同一份样本比较柱形图、箱线图、散点图等图型，按趋势、分布、构成和目标选择画法。' },
 ];
 const js = [
   { to: '/probability/j1', t: '假设检验的基本思想与两类错误', d: '小概率原理反着用；$\\alpha$ 是弃真、$\\beta$ 是取伪，样本量固定时此消彼长。' },
   { to: '/probability/j2', t: '独立性检验', d: '列联表算 $\\chi^2=\\frac{n(ad-bc)^2}{(a+b)(c+d)(a+c)(b+d)}$，与 3.841、6.635 比较。' },
   { to: '/probability/j3', t: '正态分布下的均值检验', d: '$\\bar X\\sim N(\\mu,\\sigma^2/n)$，标准化后与 $\\pm1.96$ 比较，p 值越小越不像来自 $H_0$。' },
 ];
+const totalChapters = [gs, cs, rs, ns, ts, js].reduce((n, group) => n + group.length, 0);
 const cnt = arr => arr.filter(c => READ.set.has(c.to)).length;const totalRead = () => [...READ.set].filter(p => p.startsWith('/probability/')).length;
 </script>

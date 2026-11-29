@@ -2,8 +2,10 @@
    曲线上取定点 P(x₀, f(x₀))，再取动点 Q(x₀+h, f(x₀+h))；PQ 是割线，斜率即差商。
    把 h 拖小，割线绕 P 转，最后贴到金色切线上——斜率收向 f′(x₀)。
    右栏逐行列出 f(x₀+h)、f(x₀)、差商、f′(x₀) 与两者之差。
-   版面：左坐标系 46..596 × 58..382，右栏文字 620 起；h 与 x₀ 两枚滑块。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+ */
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
+import { probeView } from '../probe-view.js';
 
 const F = [
   { t: '① $y=x^2$', f: x => x * x, df: x => 2 * x, name: 'y=x^2' },
@@ -12,20 +14,23 @@ const F = [
 ];
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 634, H = 373;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('compact-calculus-notes');
+  const sampleValues = B.sideFormula('两个函数值');
+  const secantSlope = B.sideFormula('割线的斜率');
+  const tangentSlope = B.sideFormula('切线的斜率');
   const st = { k: 0, x0: 1.2, h: 0.9 };
-  const cK = B.chipM('差商'), cD = B.chipM('导数'), cE = B.chipM('还差'), cJ = B.chipM('判读');
+  const cK = B.readout('差商'), cD = B.readout('导数'), cE = B.readout('还差'), cJ = B.chipM('判读');
+
+  B.setLegend([['blue', '函数'], ['orange', '割线'], ['gold', '切线', 'dashed']]);
 
   B.renderFn = () => {
     const S = F[st.k], x0 = st.x0, h = st.h;
-    const m = B.mapFit(-0.4, 3.25, -1.4, 10.8, [46, 58, 550, 300], 14);
-    B.grid({ ...m, sx: 1, sy: 2, lx: 1, ly: 2, xt: [1, 2, 3], yt: [2, 4, 6, 8, 10] });
-
-    // 曲线：1/x 只画右支
-    B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 2.2, anchors: [x0, x0 + h], x0: -0.45, x1: 3.3, dom: x => st.k !== 2 || x > 0.12 });
-
     const y0 = S.f(x0), y1 = S.f(x0 + h);
+    const m = probeView(B, [-0.4, 3.3], [-1.8, 10.8], x0 + h, [y0, y1], { xt: [1, 2, 3] });
+    B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 2.2, anchors: [x0, x0 + h], dom: x => st.k !== 2 || x > 0.12 });
+
     const k = (y1 - y0) / h, kt = S.df(x0);
     const P = V(m.px(x0), m.py(y0)), Q = V(m.px(x0 + h), m.py(y1));
 
@@ -45,29 +50,18 @@ export function createBoard(root) {
     // 增量的直角三角：横 h、纵 Δy
     B.seg(V(m.px(x0), m.py(y0)), V(m.px(x0 + h), m.py(y0)), { stroke: '#ff9e4a', 'stroke-width': 1.1, 'stroke-dasharray': '3 4', 'stroke-opacity': .8 });
     B.seg(V(m.px(x0 + h), m.py(y0)), Q, { stroke: '#ff9e4a', 'stroke-width': 1.1, 'stroke-dasharray': '3 4', 'stroke-opacity': .8 });
-    B.tex(V(m.px(x0 + h / 2), m.py(y0) + 16), `$h=${fmt(h, 2)}$`, { size: 11.5, anchor: 'mid', color: '#a06226' });
-    B.tex(V(Q.x + 12, (P.y + Q.y) / 2 + 6), `$\\Delta y$`, { size: 12, anchor: 'start', color: '#a06226' });
+    B.tex(V(m.px(x0 + h / 2), m.py(y0) + 16), `$h=${fmt(h, 2)}$`, { size: 11.5, anchor: 'mid', color: '#ff9e4a' });
+    B.tex(V(Q.x + 12, (P.y + Q.y) / 2 + 6), `$\\Delta y$`, { size: 12, anchor: 'start', color: '#ff9e4a' });
 
-    B.dot(P, 5.2, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.4 });
-    B.dot(Q, 5, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(P, 5.2, { fill: '#ffd166' });
+    B.dot(Q, 5, { fill: '#ff9e4a' });
     B.tex(V(P.x - 10, P.y - 10), '$P$', { size: 12.5, anchor: 'end', color: '#ffd166' });
     B.tex(V(Q.x + 9, Q.y - 12), '$Q$', { size: 12.5, anchor: 'start', color: '#ff9e4a' });
 
     // 右栏
-    B.textM(V(622, 88), '割线斜率随 h 变化', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    const rows = [
-      ['$f(x_0+h)$', fmt(y1, 4), '#93a1b5'],
-      ['$f(x_0)$', fmt(y0, 4), '#93a1b5'],
-      ['差商 $k$', fmt(k, 4), '#ff9e4a'],
-      ['$f\'(x_0)$', fmt(kt, 4), '#ffd166'],
-      ['$k-f\'(x_0)$', fmt(k - kt, 4), '#4ade80'],
-    ];
-    rows.forEach((r, i) => {
-      B.tex(V(622, 124 + i * 30), r[0], { size: 12.5, color: r[2], anchor: 'start' });
-      B.textM(V(858, 124 + i * 30), r[1], { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'end' });
-    });
-    B.tex(V(622, 300), `$k=\\dfrac{f(x_0+h)-f(x_0)}{h}$`, { size: 13, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(622, 350), `$h\\to0$ 时 $k\\to f'(x_0)$`, { size: 13, color: '#ffd166', anchor: 'start' });
+    sampleValues(`$f(x_0)=${fmt(y0,3)}$，$f(x_0+h)=${fmt(y1,3)}$`);
+    secantSlope(`$k=\\dfrac{f(x_0+h)-f(x_0)}{h}$`);
+    tangentSlope(`$h\\to0$ 时 $k\\to f'(x_0)$`);
 
     cK(`$=\\dfrac{${fmt(y1, 3)}-${fmt(y0, 3)}}{${fmt(h, 2)}}=${fmt(k, 4)}$`);
     cD(`$=${fmt(kt, 4)}$`);

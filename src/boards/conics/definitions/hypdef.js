@@ -11,7 +11,7 @@ export function createBoard(root) {
   const pt = (s, t) => V(st.cx + s * st.a / Math.cos(t), st.cy + bOf() * Math.tan(t));
   const F1 = () => V(st.cx - st.c, st.cy), F2 = () => V(st.cx + st.c, st.cy);
 
-  const cDif = B.chipM('$|PF_1|-|PF_2|$'), cPar = B.chip('参数'), cE = B.chip('离心率');
+  const cDif = B.readout('$|PF_1|-|PF_2|$'), cPar = B.readout('参数'), cE = B.readout('离心率');
 
   const syncSliders = () => {
     if (+sA.value !== st.a) { sA.value = st.a; sA.dispatchEvent(new Event('input')); }
@@ -29,8 +29,8 @@ export function createBoard(root) {
   B.renderFn = () => {
     const { cx, cy, a, c } = st, b = bOf(), f1 = F1(), f2 = F2(), P = pt(st.s, st.t);
     // 坐标轴
-    B.seg(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
-    B.seg(V(cx, 18), V(cx, H - 18), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
+    B.arrow(V(cx, H - 18), V(cx, 18), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     // 渐近线 y = ±(b/a)(x − cx)
     for (const dir of [V(a, b), V(a, -b)])
       B.inf(V(cx, cy), V(cx + dir.x, cy + dir.y), { stroke: plotInk.rule, 'stroke-width': 1.4, 'stroke-dasharray': '7 6' });

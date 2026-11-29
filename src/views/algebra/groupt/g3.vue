@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createNormal" />
-      <div class="cap">图 群3 · <b>正规子群的判定</b>：<Katex tex="S_3" /> 取两个子群，左右两列逐行对照陪集。看点：① <Katex tex="H=\langle(12)\rangle" /> 时两列对不上，红叉标出；② 换成 <Katex tex="A_3" />，两列逐行相等，判为正规；③ 正规时商群阶为 2，非正规时商集没有群结构。</div>
+      <div class="cap">图 群3 · <b>正规子群的判定</b>。每一行使用同一个代表元 <Katex tex="g" />，左列计算 <Katex tex="gH" />，右列计算 <Katex tex="Hg" />。切换子群，检查六行是否全都相等。</div>
     </div>
 
     <h3 class="sec" id="g3-norm">正规的三种写法</h3>
@@ -18,7 +18,7 @@
     <h3 class="sec" id="g3-quot">商群的运算</h3>
     <p>商群的元素是陪集，运算是「代表元相乘，再取所在的块」。定义要成立，必须先确认结果与代表元的选择无关；正规性正好保证这一点。</p>
     <p>商群把每块压成一个元素，原来群里的信息被抹去一部分，剩下的正是「模掉 <Katex tex="H" />」之后的结构。仿射变换商掉平移群得到线性变换群，就是这种压缩。</p>
-    <p>画板上正规的 <Katex tex="A_3" /> 给出阶 2 的商群。非正规时左右陪集对不上，两块的乘积取决于顺序，运算无法定义。</p>
+    <p>画板上正规的 <Katex tex="A_3" /> 给出阶 2 的商群。非正规时左右陪集对不上，陪集乘积取决于所选代表元，运算无法定义。</p>
 
     <h3 class="sec" id="g3-kernel">核为什么正规</h3>
     <p>设 <Katex tex="\varphi\colon G\to G'" /> 是群同态，<Katex tex="h\in\ker\varphi" />。则 <Katex tex="\varphi(ghg^{-1})=\varphi(g)e'\varphi(g)^{-1}=e'" />，所以共轭后的元素仍在核里。核对共轭封闭，因此正规。</p>

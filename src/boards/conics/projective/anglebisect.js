@@ -12,7 +12,7 @@ export function createBoard(root) {
   }));
   B.btn('等腰三角形', () => { points = [V(360, 105), V(170, 320), V(550, 320)]; B.render(); }, { pri: true });
   B.btn('一般三角形', () => { points = [...initial]; B.render(); });
-  const ratio = B.chip('距离比 AB / AC'), check = B.chip('(B,C;D,E)'), location = B.chip('E 的位置');
+  const ratio = B.readout('距离比 AB / AC'), check = B.readout('(B,C;D,E)'), location = B.chip('E 的位置');
   B.renderFn = () => {
     const [A, Bp, C] = points;
     const AB = sub(Bp, A), AC = sub(C, A);

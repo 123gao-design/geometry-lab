@@ -2,8 +2,9 @@
    单位正方体上三档，坐标轴从顶点 A 出发：
    ① 点到平面的距离（两向量叉乘得法向量）② 两条直线所成角（方向向量点积）
    ③ 直线与平面所成角（方向向量与法向量，取正弦）。结果一律由向量公式算出后读在徽章上。 */
-import { Board } from '../../../lib/board.js';
-import { v3, sub3, mul3, dot3, cross3, len3, makeCam, Scene, arrow3, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, sub3, mul3, dot3, cross3, len3, makeCam, arrow3, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
 
 const V = {
   A: v3(0, 0, 0), B: v3(1, 0, 0), C: v3(1, 1, 0), D: v3(0, 1, 0),
@@ -18,12 +19,13 @@ const EDGES = [
 
 export function createBoard(root) {
   const W = 820, H = 500;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
+  B.setLegend([['red', '$x$轴'], ['mint', '$y$轴'], ['gold', '$z$轴']]);
   const cam = makeCam({ cx: 408, cy: 214, s: 148, cz: 0.5 });
   const st = { mode: 0 };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
   const vec = p => `$(${fz(p.x)},\\ ${fz(p.y)},\\ ${fz(p.z)})$`;
-  const cA = B.chipM('向量一'), cB = B.chipM('向量二'), cC = B.chipM('结果'), cD = B.chipM('判读');
+  const cA = B.readout('向量一'), cB = B.readout('向量二'), cC = B.readout('结果'), cD = B.chipM('判读');
 
   // 三档共用的数据
   const uAB = sub3(V.B, V.A1);                 // A₁B
@@ -39,7 +41,7 @@ export function createBoard(root) {
   const sinLine = Math.abs(dot3(uAB, nz)) / (len3(uAB) * len3(nz));
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     cam.cz = 0.5;
 
     for (const [a, b] of EDGES) cs.line(V[a], V[b], { stroke: '#8fa3bd', w: 1.1, op: 0.5 });

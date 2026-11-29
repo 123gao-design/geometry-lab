@@ -2,15 +2,17 @@
    圆 O 半径 R=3，A、B、C 是圆上三点（手柄贴着圆周走），D 可在平面上任意拖动。
    圆内接四边形对角互补：∠A+∠C=180°、∠B+∠D=180°；外角等于内对角。
    D 被拖离圆周时两个和同时偏离 180°，拖回圆周（过 A、B、C 的圆）时和复原。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '参照圆'], ['orange', '四边形']]);
   const R = 3;
   const st = { a: 110 * Math.PI / 180, b: 190 * Math.PI / 180, c: 300 * Math.PI / 180, dx: R * Math.cos(40 * Math.PI / 180), dy: R * Math.sin(40 * Math.PI / 180), grid: true, labs: true };
   const m = B.isoFit(-4.3, 4.3, -3.3, 3.3, [44, 30, 760, 390], 10);
-  const cA = B.chipM('对角 A 与 C'), cB = B.chipM('对角 B 与 D'), cE = B.chipM('外角'), cJ = B.chipM('判读');
+  const cA = B.readout('对角 A 与 C'), cB = B.readout('对角 B 与 D'), cE = B.readout('外角'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const deg = rad => rad * 180 / Math.PI;
   const pt = p => V(m.px(p.x), m.py(p.y));
@@ -102,6 +104,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   const cirHandle = (key, color, label) => B.handle({
+    showLabel: false,
     color, r: 7, label, lo: [10, -10],
     get: () => pt(P(st[key])),
     set: p => { st[key] = norm(Math.atan2((m.py(0) - p.y) / m.s, (p.x - m.px(0)) / m.s)); },
@@ -110,6 +113,7 @@ export function createBoard(root) {
   cirHandle('b', '#7ee787', 'B');
   cirHandle('c', '#5cadff', 'C');
   B.handle({
+    showLabel: false,
     color: '#c084fc', r: 7.5, label: 'D', lo: [10, -10],
     get: () => pt(V(st.dx, st.dy)),
     set: p => {

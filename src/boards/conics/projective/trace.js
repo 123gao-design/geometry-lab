@@ -44,7 +44,7 @@ export function createBoard(root) {
   B.btn('圆心', () => { stop(); trail = []; P = origin; B.render(); });
   B.btn('复位', () => { stop(); trail = []; angle = .18; P = toCanvas(frame, [.7, .15, 1]); B.render(); });
   B.toggleBtn('显示理论极线', show, v => { show = v; B.render(); });
-  const read = B.chipM("$(U,V;P,P')$"), scale = B.chipM("$d d'/r^2$"), state = B.chip('当前构造');
+  const read = B.readout("$(U,V;P,P')$"), scale = B.readout("$d d'/r^2$"), state = B.chip('当前构造');
 
   function geometry() {
     const [x, y] = toLocal(frame, P), u = Math.cos(angle), v = Math.sin(angle);

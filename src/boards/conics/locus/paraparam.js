@@ -17,7 +17,7 @@ export function createBoard(root) {
   const E = () => V(P().x, C.y);            // 轴上落点 x = 2pt²
   const G = () => V(C.x, P().y);            // 时钟读数 y = 2pt
 
-  const cP = B.chipM('$P=(2pt^2,\\ 2pt)$'), cV = B.chip('消参验证'), cGal = B.chip('伽利略落点');
+  const cP = B.readout('$P=(2pt^2,\\ 2pt)$'), cV = B.chip('消参验证'), cGal = B.readout('伽利略落点');
   B.toggleBtn('▶ 走时间 t', true, on => { st.run = on; });
   const sT = B.slider('t（时间）', -1.35, 1.35, 0.01, st.t, v => { st.t = clampT(v); B.render(); });
   B.slider('p（焦距）', 80, 150, 1, st.p, v => { st.p = v; st.t = clampT(st.t); B.render(); });
@@ -25,8 +25,8 @@ export function createBoard(root) {
   B.renderFn = () => {
     const p = P(), e = E(), g = G();
     // 轴（水平 = 对称轴；竖直 = 顶点切线，兼作「时钟」）
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(C.x, 20), V(C.x, H - 20), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 20), V(C.x, 20), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     B.text(V(C.x + 10, 36), '时钟 y = 2pt（匀速）', { fill: plotInk.green, 'font-size': 11 });
     B.textM(V(C.x + 196, C.y - 12), '位移 $x = 2pt^2$（平方）', { fill: plotInk.copper, 'font-size': 11 });
     // 抛物线 y² = 2px

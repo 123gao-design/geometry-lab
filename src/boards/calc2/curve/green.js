@@ -4,7 +4,8 @@
    三个预设：① 圆域 + 旋转场 F=(−y,x)，两边都等于 2πR²；
    ② 正方形域 + 同一个场，两边都等于 8a²（区域形状不影响公式）；
    ③ 圆域 + 保守场 F=(y,x)，Q_x−P_y=0，两边同时为零。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const P = [
   { n: '① 圆域 · 旋转场', F: (x, y) => [-y, x], curl: () => 2 },
@@ -13,12 +14,13 @@ const P = [
 ];
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.sideFormula("格林公式")("$\\oint_L P\\,dx+Q\\,dy$ $=\\iint_D(Q_x-P_y)\\,dA$");
+  B.setLegend([["blue", "积分区域与向量场"], ["green", "正向边界"]]);
   const st = { k: 0, s: 1.3 };
-  const cS = B.chipM('区域面积'), cL = B.chipM('环流 $\\oint_L$'), cD = B.chipM('二重积分 $\\iint_D$'), cJ = B.chipM('判读');
-  const mL = B.isoFit(-2.15, 2.15, -2.15, 2.15, [26, 18, 424, 404], 16);
-  const mR = B.mapFit(0, 2.6, 0, 21, [512, 58, 286, 306], 20);
+  const cS = B.readout('区域面积', 'green'), cL = B.readout('环流 $\\oint_L$', 'blue'), cD = B.readout('二重积分 $\\iint_D$', 'orange'), cJ = B.chipM('判读');
+  const mL = B.isoFit(-2.15, 2.15, -2.15, 2.15, B.leftPlot, 18);
+  const mR = B.mapFit(0, 2.6, 0, 28, B.rightPlot, 18);
 
   const isCircle = () => st.k !== 1;
   const area = () => isCircle() ? Math.PI * st.s ** 2 : 4 * st.s ** 2;
@@ -65,22 +67,22 @@ export function createBoard(root) {
     B.tex(V(mL.px(s) + 14, mL.py(0)), 'L', { size: 13, color: '#4ade80', w: 18 });
 
     // 右栏：两条等高柱
-    B.grid({ ...mR, sx: 0.5, sy: 2, lx: 0.5, ly: 2, axLab: '项', ayLab: '值' });
-    const v1 = circ(), v2 = dbl(), top = Math.max(v1, v2, 1e-6);
+    B.grid({ ...mR, sx: 0.5, sy: 4, lx: 0.5, ly: 4, xt: [], axLab: '项', ayLab: '值' });
+    const v1 = circ(), v2 = dbl();
     const bw = 54;
     const bar = (cx, v, c, lab) => {
       mk('rect', { x: mR.px(cx) - bw / 2, y: mR.py(v), width: bw, height: Math.max(1, mR.py(0) - mR.py(v)), fill: c, 'fill-opacity': .75, stroke: c, 'stroke-width': 1.2 }, B.dyn);
       B.tex(V(mR.px(cx), mR.py(v) - 14), `$${fmt(v, 2)}$`, { size: 12, color: c, w: 84, anchor: 'mid' });
       B.tex(V(mR.px(cx), mR.py(0) + 16), lab, { size: 11, color: c, w: 110, anchor: 'mid' });
     };
-    bar(0.75, v1, '#5cadff', '环流 $\\oint_L$');
-    bar(1.75, v2, '#ff9e4a', '二重积分 $\\iint_D$');
+    bar(0.75, v1, '#5cadff', '环流 $\\oint_L$', 'blue');
+    bar(1.75, v2, '#ff9e4a', '二重积分 $\\iint_D$', 'orange');
 
     cS(`$${fmt(area(), 3)}$`);
     cL(`$${fmt(v1, 3)}$`);
     cD(`$${fmt(v2, 3)}$`, Math.abs(v1 - v2) < 1e-9 ? 'ok' : 'warn');
     if (st.k === 2) cJ('$Q_x-P_y=1-1=0$：边界上的环流为零，与「保守场绕闭合回路不做功」一致', 'ok');
-    else cJ('边界是逆时针的正向；换成顺时针，两边同时变号，等式仍然成立');
+    else cJ('边界沿逆时针方向时，环流等于旋度的面积分。若沿顺时针方向计算环流，所得数值取相反数。');
   };
 
   const bts = P.map((S, i) => B.btnM(S.n, () => { st.k = i; bts.forEach((b, j) => b.classList.toggle('on', j === i)); B.render(); }, { on: i === 0 }));

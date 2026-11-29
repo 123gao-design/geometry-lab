@@ -1,16 +1,18 @@
 /* 图 迭1 · 二分法
    f(x)=x³−x−1 在 [1,2] 两端异号，取中点算 f 的符号，把不含根的那一半扔掉。
    每折一次区间长度减半，所以 n 步之后误差一定不超过 (b−a)/2ⁿ 的一半，与函数形状无关。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const f = x => x * x * x - x - 1;
 const ROOT = 1.324717957244746;
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '保留区间'], ['orange', '区间端点'], ['violet', '中点', 'point']]);
   const st = { a: 1, b: 2, n: 0, k: 3, hist: [] };
-  const cI = B.chipM('当前区间'), cM = B.chipM('中点'), cB = B.chipM('误差上界'), cJ = B.chipM('判读');
+  const cI = B.readout('当前区间'), cM = B.readout('中点'), cB = B.readout('误差上界'), cJ = B.chipM('判读');
 
   const m = B.mapFit(0.7, 2.3, -2.4, 5.6, [46, 56, 500, 300], 20);
 
@@ -50,7 +52,7 @@ export function createBoard(root) {
     // 端点竖线（画在轴上方，避免压住刻度数字）
     [[a, 'a'], [b, 'b']].forEach(([x, t]) => {
       B.dyn.appendChild(mk('line', { x1: m.px(x), y1: m.py(0) - 26, x2: m.px(x), y2: m.py(0) - 2, stroke: '#ff9e4a', 'stroke-width': 2.2 }, B.dyn));
-      B.textM(V(m.px(x), m.py(0) - 36), `$${t}$`, { 'font-size': 12.5, fill: '#ff9e4a' });
+      B.textM(V(m.px(x), m.py(0) - 36), t, { 'font-size': 12.5, fill: '#ff9e4a' });
     });
 
     // 中点
@@ -62,7 +64,7 @@ export function createBoard(root) {
     // 右栏：迭代表
     B.textM(V(596, 86), '第 $n$ 步后的区间', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
     ['n', 'a', 'b', '中点'].forEach((t, i) => {
-      B.textM(V([600, 650, 710, 766][i], 116), `$${t}$`, { 'font-size': 11.5, fill: '#5c6a80', 'text-anchor': i === 0 ? 'start' : 'middle' });
+      B.textM(V([600, 650, 710, 766][i], 116), t, { 'font-size': 11.5, fill: '#5c6a80', 'text-anchor': i === 0 ? 'start' : 'middle' });
     });
     st.hist.slice(-7).forEach((r, i) => {
       const y = 140 + i * 24;

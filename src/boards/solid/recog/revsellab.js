@@ -2,19 +2,20 @@
    四档：① 圆柱 ② 圆锥 ③ 圆台 ④ 球。
    曲面用一圈细窄条铺成并带透明，轴与母线虚线辅助；拖动画面旋转视角，r / h / r₂ 三个滑块实时改形。
    ④ 球的经纬线可以切成虚线，看清球心与半径。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, circle3, add3 } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit, circle3, add3 } from '../../../lib/solid3d.js';
 
 const N = 40;                     // 圆环分段数
 const X = v3(1, 0, 0), Y = v3(0, 1, 0);
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
   const cam = makeCam({ cx: 400, cy: 215, s: 90, cz: 1.0 });
   const st = { mode: 0, r: 1.2, h: 1.8, r2: 0.7, dash: false };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cA = B.chipM('半径'), cB = B.chipM('上底半径'), cC = B.chipM('高'), cD = B.chipM('母线'), cE = B.chipM('判读');
+  const cA = B.readout('半径'), cB = B.readout('上底半径'), cC = B.readout('高'), cD = B.readout('母线'), cE = B.chipM('判读');
 
   const ring = (z, rad) => circle3(v3(0, 0, z), X, Y, rad, N);
 
@@ -36,8 +37,13 @@ export function createBoard(root) {
   const disk = (cs, z, rad, col) =>
     cs.poly(ring(z, rad), { fill: col, op: 0.15, stroke: col, w: 1.3, lineOp: 0.85 });
 
+  const legends = [
+    [['gold', '底面'], ['orange', '母线']],
+    [['blue', '球面']],
+  ];
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    B.setLegend(legends[st.mode === 3 ? 1 : 0]);
+    const cs = new ChapterScene(B, cam);
     const { r, h, r2 } = st;
     const mode = st.mode;
     cam.cz = mode === 3 ? 0 : h / 2;

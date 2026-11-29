@@ -1,80 +1,47 @@
-/* 图 定4 · 中国剩余定理机
-   同余组 x ≡ a (mod m₁)、x ≡ b (mod m₂) 把 x 同时投影到两条刻度线上。
-   m₁、m₂ 互素时，m₁×m₂ 个「(余数, 余数)」组合各对应唯一的 x（0 ≤ x < m₁m₂），
-   交错表的每一格都能填满；不互素时有些格子空着，整体解回到一条模 lcm 的类。
-   三个滑块：m₁、m₂（3..6）、x（0..35）。 */
-import { Board, V, mk } from '../../../lib/board.js';
-
-const gcd = (x, y) => { while (y) { const t = x % y; x = y; y = t; } return x; };
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { box, gcd, integerSlider, label } from '../number-board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { m1: 3, m2: 5, x: 7 };
-
-  const c1 = B.chipM('$x\\bmod m_1$'), c2 = B.chipM('$x\\bmod m_2$'), cJ = B.chipM('判读');
-  const CW = 66, CH = 38, X0 = 72;
-
+  const B = new PairedPlotBoard(root), st = { m1: 3, m2: 5, x: 7 };
+  const r1 = B.readout('第一余数', 'blue'), r2 = B.readout('第二余数', 'violet');
+  const period = B.readout('解的周期', 'mint'), representative = B.readout('最小非负解', 'gold');
+  const equation = B.sideFormula('同余方程组'), judge = B.chipM('判读');
+  B.setLegend([['blue', '列余数 $r_1$'], ['violet', '行余数 $r_2$'], ['gold', '当前余数组合']]);
   B.renderFn = () => {
-    const { m1, m2 } = st;
-    const M = m1 * m2;
-    const x = ((st.x % M) + M) % M;
-    const r1 = x % m1, r2 = x % m2;
-    const cop = gcd(m1, m2) === 1;
-
-    // 两条刻度线
-    const line = (y, m, hit, color, label) => {
-      B.tex(V(X0 - 16, y + 14), label, { size: 12.5, color: '#93a1b5', w: 40, anchor: 'end' });
-      for (let k = 0; k < m; k++) {
-        const cx = X0 + k * CW;
-        const on = k === hit;
-        B.dyn.appendChild(mk('rect', { x: cx, y, width: CW - 6, height: 28, rx: 5, fill: color, 'fill-opacity': on ? .22 : .05, stroke: color, 'stroke-opacity': on ? .95 : .3, 'stroke-width': on ? 1.6 : 1 }, B.dyn));
-        B.tex(V(cx + (CW - 6) / 2, y + 14), `$${k}$`, { size: 12.5, color: on ? color : '#93a1b5', w: 26, anchor: 'mid' });
+    const { m1, m2, x } = st, a = x % m1, b = x % m2, lcm = m1 * m2 / gcd(m1, m2);
+    const [lx, ly, lw, lh] = B.leftPlot, [rx, ry, rw, rh] = B.rightPlot;
+    for (const [i, mod, residue, color] of [[1, m1, a, '#5cadff'], [2, m2, b, '#c084fc']]) {
+      const y = ly + lh / 2 + (i - 1.5) * 107, step = (lw - 16) / mod;
+      label(B, lx + lw / 2, y - 28, `$${x}\\bmod ${mod}=${residue}$`, color, 16, lw);
+      for (let k = 0; k < mod; k++) {
+        const left = lx + 8 + k * step, selected = k === residue;
+        box(B, left + 2, y - 3, step - 4, 35, color, selected);
+        label(B, left + step / 2, y + 14, `$${k}$`, selected ? color : '#93a1b5', 15, step);
       }
-    };
-    line(64, m1, r1, '#ffd166', '$m_1$');
-    line(114, m2, r2, '#c084fc', '$m_2$');
-
-    // 交错表：行是 r₂，列是 r₁，格内写唯一的 x
-    const GX = X0, GY = 188, cellW = 62, cellH = 34;
-    B.tex(V(GX + m1 * cellW / 2, GY - 14), '$x\\bmod m_1$', { size: 12, color: '#ffd166', w: 140, anchor: 'mid' });
-    B.tex(V(GX - 18, GY + m2 * cellH / 2), '$x\\bmod m_2$', { size: 12, color: '#c084fc', w: 60, anchor: 'end' });
-    const first = new Map();
-    for (let v = 0; v < M; v++) {
-      const key = (v % m1) + ',' + (v % m2);
-      if (!first.has(key)) first.set(key, v);
     }
-    for (let j = 0; j < m2; j++) for (let i = 0; i < m1; i++) {
-      const cx = GX + i * cellW, cy = GY + j * cellH;
-      const val = first.get(i + ',' + j);
-      const on = i === r1 && j === r2;
-      B.dyn.appendChild(mk('rect', {
-        x: cx, y: cy, width: cellW - 5, height: cellH - 5, rx: 5,
-        fill: on ? '#ff9e4a' : '#8fa3bd', 'fill-opacity': on ? .28 : .05,
-        stroke: on ? '#ff9e4a' : '#8fa3bd', 'stroke-opacity': on ? 1 : .25, 'stroke-width': on ? 1.8 : 1,
-      }, B.dyn));
-      B.tex(V(cx + (cellW - 5) / 2, cy + (cellH - 5) / 2), val === undefined ? '—' : `$${val}$`, { size: 12, color: on ? '#ff9e4a' : (val === undefined ? '#93a1b5' : '#aebdd2'), w: 30, anchor: 'mid' });
-    }
-
-    const RX = 500;
-    B.tex(V(RX, 62), `$x=${x}$`, { size: 17, color: '#ff9e4a', w: 200 });
-    B.tex(V(RX, 100), `$x\\equiv${r1}\\ (\\mathrm{mod}\\ ${m1})$`, { size: 14.5, color: '#ffd166', w: 240 });
-    B.tex(V(RX, 134), `$x\\equiv${r2}\\ (\\mathrm{mod}\\ ${m2})$`, { size: 14.5, color: '#c084fc', w: 240 });
-    B.tex(V(RX, 178), cop ? `$${m1}\\cdot${m2}=${M}$ 个组合，各有一解` : `$\\gcd(${m1},${m2})=${gcd(m1, m2)}>1$`, { size: 13, color: cop ? '#4ade80' : '#ff7b8a', w: 280 });
-    B.tex(V(RX, 214), cop ? `$x$ 在模 $${M}$ 内唯一` : `整体周期是 $\\operatorname{lcm}=${M / gcd(m1, m2)}$`, { size: 13, color: '#aebdd2', w: 280 });
-    B.tex(V(RX, 258), '格内数字：取得这对余数的最小非负 $x$', { size: 12, color: '#93a1b5', w: 290 });
-
-    B.tex(V(W / 2, 420), '两把刻度尺并行，交错的每一格都对应唯一一个 $x$；互素时全满，不互素时留空', { size: 12.5, color: '#93a1b5', w: 720, anchor: 'mid' });
-
-    c1(`$${r1}$`, '');
-    c2(`$${r2}$`, '');
-    cJ(cop ? '模数互素，组合唯一' : '模数不互素，解不唯一', cop ? 'ok' : 'warn');
+    const grid = Array.from({ length: m2 }, () => Array(m1).fill(null));
+    for (let k = 0; k < lcm; k++) grid[k % m2][k % m1] = k;
+    const step = Math.min(61, (rw - 24) / m1, (rh - 28) / m2);
+    const left = rx + (rw - m1 * step) / 2 + 8, top = ry + (rh - m2 * step) / 2 + 10;
+    for (let j = 0; j < m1; j++) label(B, left + (j + .5) * step, top - 11, `$${j}$`, '#5cadff', 13, step);
+    grid.forEach((row, i) => {
+      label(B, left - 12, top + (i + .5) * step, `$${i}$`, '#c084fc', 13, 24);
+      row.forEach((v, j) => {
+        const cellX = left + j * step, cellY = top + i * step, selected = i === b && j === a;
+        const color = selected ? '#ffd166' : v === null ? '#93a1b5' : '#67e8f9';
+        box(B, cellX + 2, cellY + 2, step - 4, step - 4, color, selected);
+        label(B, cellX + step / 2, cellY + step / 2, v === null ? '—' : `$${v}$`, color, 16, step);
+      });
+    });
+    B.plotTitles('同一个整数的两个余数', '每组余数对应的最小非负解');
+    r1(`$${a}$`); r2(`$${b}$`); period(`$${lcm}$`); representative(`$${x % lcm}$`);
+    equation(`$x\\equiv ${a}\\pmod{${m1}}$，$x\\equiv ${b}\\pmod{${m2}}$`);
+    judge(lcm === m1 * m2 ? `模数互素，每格都有解，模 $${lcm}$ 唯一` : `横线表示无解的组合。选中格的全部解为 $x=${x % lcm}+${lcm}t$，$t\\in\\mathbb Z$`);
   };
-
-  B.slider('模 m₁', 3, 6, 1, st.m1, s => { st.m1 = Math.round(s); B.render(); });
-  B.slider('模 m₂', 3, 6, 1, st.m2, s => { st.m2 = Math.round(s); B.render(); });
-  B.slider('x', 0, 35, 1, st.x, s => { st.x = Math.round(s); B.render(); });
-  B.hintM('拖动 $x$：两条刻度线上的落点一起走，交错表里对应的一格始终只有它一个');
+  integerSlider(B, '模 m₁', st, 'm1', 3, 6, 'm_1');
+  integerSlider(B, '模 m₂', st, 'm2', 3, 6, 'm_2');
+  integerSlider(B, 'x', st, 'x', 0, 35, 'x');
+  B.hintM('沿滑块逐步增加 $x$，观察高亮格何时第一次回到原位。');
   B.render();
   return B;
 }

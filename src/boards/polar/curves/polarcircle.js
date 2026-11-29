@@ -3,14 +3,16 @@
    圆心在 (a,0)、过极点：ρ=2a cosθ，直径 OA 的两端为极点与 A(2a,0)，P 在圆上时 ∠OPA=90°。
    圆心在 (0,a)、过极点：ρ=2a sinθ。
    P 沿圆周滑动，橙色弧读极角，徽章分别给出方程、圆心半径与点 P 的极坐标。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['gold', '圆周'], ['blue', '极轴']]);
   const st = { mode: 'cos', a: 1.5, phi: Math.PI / 2, grid: true, labs: true };
   const m = B.isoFit(-3.9, 3.9, -3.1, 3.1, [44, 30, 780, 390], 10);
-  const cE = B.chipM('方程'), cC = B.chipM('圆心与半径'), cP = B.chipM('点 P'), cJ = B.chipM('判读');
+  const cE = B.readout('方程'), cC = B.readout('圆心与半径'), cP = B.readout('点 P'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
 
   const geom = () => {

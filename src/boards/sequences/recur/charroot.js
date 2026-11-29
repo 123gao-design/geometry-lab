@@ -2,13 +2,13 @@
    二阶线性齐次递推 a_{n+2} = p a_{n+1} + q a_n。猜 a_n = r^n 代入，得特征方程 r² − pr − q = 0。
    两个根各给一个等比解，任何线性组合仍是解；常数由 a₁、a₂ 定出。
    左：蓝点是从递推逐项算出的 a_n，绿点是 C₁r₁ⁿ、紫点是 C₂r₂ⁿ —— 绿 + 紫 = 蓝。
-   右：从「猜解 → 代入 → 特征方程 → 叠加 → 定系数」的推导链。
-   局部坐标：图区 rect=[56,58,470,300]，右栏 x∈[552,840]。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+   右侧列出递推式与根，图下按根的类型展示通项与系数。 */
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const W = 562, H = 394;
+  const B = new ChapterBoard(root, W, H, { side: true });
   const st = { p: 1, q: 1, a1: 1, a2: 1, grid: true, labs: true };
   const PRE = [
     { nm: '① 斐波那契', p: 1, q: 1, a1: 1, a2: 1 },
@@ -21,6 +21,7 @@ export function createBoard(root) {
     const { p, q, a1, a2 } = st;
     const seq = [a1, a2];
     for (let k = 3; k <= 8; k++) seq.push(p * seq[k - 2] + q * seq[k - 3]);
+    if (q === 0) return { kind: p === 0 ? 'degenerate' : 'firstOrder', seq };
     const disc = p * p + 4 * q;
     if (disc > 1e-9) {
       const r1 = (p + Math.sqrt(disc)) / 2, r2 = (p - Math.sqrt(disc)) / 2;
@@ -37,11 +38,12 @@ export function createBoard(root) {
       return { kind: 'complex', seq, al, be, rho, th, A, B: Bc };
     }
     const r = p / 2;
-    if (Math.abs(r) < 1e-9) return { kind: 'degenerate', seq };
     return { kind: 'repeat', seq, r, C1: 2 * a1 / r - a2 / (r * r), C2: a2 / (r * r) - a1 / r };
   };
-  const cR = B.chipM('递推式'), cE = B.chipM('特征方程'), cRt = B.chipM('两根'), cJ = B.chipM('判读');
+  const cR = B.readout('递推式'), cE = B.readout('特征方程'), cRt = B.readout('特征根');
+  const substitution = B.formula('代入递推式'), general = B.formula('用初值定通项'), cJ = B.chipM('判读');
 
+  B.chipRow.classList.add('paired-notes');
   B.renderFn = () => {
     const md = model(), seq = md.seq;
     const comp1 = [], comp2 = [];
@@ -69,46 +71,21 @@ export function createBoard(root) {
     }
     // 实际项
     for (let n = 1; n <= 8; n++) B.dot(V(m.px(n), m.py(seq[n - 1])), 4.6, { fill: '#5cadff', stroke: '#0a0d14', 'stroke-width': 1.1 });
-    // 图例
-    B.tex(V(56, 392), '蓝：$a_n$', { size: 11.5, anchor: 'start', color: '#5cadff', w: 90 });
-    if (md.kind === 'complex') B.tex(V(150, 392), '紫圈：$\\pm\\rho^n\\sqrt{A^2+B^2}$', { size: 11.5, anchor: 'start', color: '#c084fc', w: 250 });
-    else {
-      B.tex(V(150, 392), '绿：$C_1r_1^n$', { size: 11.5, anchor: 'start', color: '#4ade80', w: 120 });
-      B.tex(V(272, 392), '紫：$C_2r_2^n$', { size: 11.5, anchor: 'start', color: '#c084fc', w: 130 });
-      B.tex(V(396, 392), '紫虚线：两分量相加', { size: 11, anchor: 'start', color: '#93a1b5', w: 240 });
-    }
-    // 标题
-    B.tex(V(56, 30), '特征根法：把 $r^n$ 代进去，递推式变成一元二次方程', { size: 14, anchor: 'start', w: 770 });
-    // 右侧推导链
-    const L = (y, s, o = {}) => B.tex(V(552, y), s, { size: o.size || 12.5, anchor: 'start', w: 288, color: o.color });
-    L(78, '设 $a_n=r^n$，代入递推式');
-    L(106, '$r^{n+2}=pr^{n+1}+qr^{n}$');
-    L(132, '约去 $r^n$（$r\\ne0$）');
-    L(160, '$r^2-pr-q=0$', { color: '#ffd166', size: 13.5 });
-    if (md.kind === 'distinct') {
-      L(196, `$r_1=${fmt(md.r1, 3)}$`);
-      L(222, `$r_2=${fmt(md.r2, 3)}$`);
-      L(258, '两个根各给一个等比解，');
-      L(284, '叠加仍是解：$a_n=C_1r_1^n+C_2r_2^n$', { size: 12 });
-      L(316, '由 $a_1,a_2$ 定出常数');
-      L(344, `$C_1=${fmt(md.C1, 3)},\\ \\ C_2=${fmt(md.C2, 3)}$`, { size: 12 });
-    } else if (md.kind === 'repeat') {
-      L(196, `$r_1=r_2=r=${fmt(md.r, 3)}$`);
-      L(222, '重根时 $r^n$ 只有一个解，', { size: 12 });
-      L(248, '第二解用 $n r^n$ 补上', { size: 12 });
-      L(280, '$a_n=(C_1+C_2n)r^n$', { size: 12.5 });
-      L(316, '由 $a_1,a_2$ 定出常数');
-      L(344, `$C_1=${fmt(md.C1, 3)},\\ \\ C_2=${fmt(md.C2, 3)}$`, { size: 12 });
+    const keys = [['blue', '$a_n$', 'point']];
+    if (md.kind === 'complex') keys.push(['violet', '振幅包络', 'ring']);
+    if (md.kind === 'distinct') keys.push(['green', '$C_1r_1^n$', 'point'], ['violet', '$C_2r_2^n$', 'point']);
+    if (md.kind === 'repeat') keys.push(['green', '$C_1r^n$', 'point'], ['violet', '$C_2nr^n$', 'point']);
+    B.setLegend(keys);
+    substitution('设 $a_n=r^n$，得到 $r^{n+2}=pr^{n+1}+qr^n$。当 $r\\ne0$ 时，两边除以 $r^n$ 即得特征方程。');
+    if (md.kind === 'distinct' || md.kind === 'repeat') {
+      const form = md.kind === 'distinct' ? '$a_n=C_1r_1^n+C_2r_2^n$' : '$a_n=(C_1+C_2n)r^n$';
+      general(form + '。代入前两项，得 $C_1=' + fmt(md.C1, 3) + '$，$C_2=' + fmt(md.C2, 3) + '$。');
     } else if (md.kind === 'complex') {
-      L(196, `$r=${fmt(md.al, 3)}\\pm${fmt(md.be, 3)}i$`);
-      L(222, `$\\rho=${fmt(md.rho, 3)},\\ \\theta=${fmt(md.th, 3)}$`, { size: 12 });
-      L(258, '共轭复根给出一对摆动解', { size: 12 });
-      L(284, '$a_n=\\rho^n(A\\cos n\\theta+B\\sin n\\theta)$', { size: 11.5 });
-      L(316, '由 $a_1,a_2$ 定出常数');
-      L(344, `$A=${fmt(md.A, 3)},\\ \\ B=${fmt(md.B, 3)}$`, { size: 12 });
+      general('$a_n=\\rho^n(A\\cos n\\theta+B\\sin n\\theta)$，其中 $\\rho=' + fmt(md.rho, 3) + '$，$\\theta=' + fmt(md.th, 3) + '$。由前两项得 $A=' + fmt(md.A, 3) + '$，$B=' + fmt(md.B, 3) + '$。');
+    } else if (md.kind === 'firstOrder') {
+      general('由 $q=0$ 得 $a_{n+2}=pa_{n+1}$，所以从第二项起 $a_n=a_2p^{n-2}$。首项单独取给定值。');
     } else {
-      L(196, '$r=0$：递推退化为 $a_{n+2}=0$', { size: 12 });
-      L(230, '从第 3 项起全部为 0', { size: 12 });
+      general('$p=q=0$，递推式给出 $a_3=a_4=\\cdots=0$，前两项取给定值。');
     }
     // 徽章
     const cf = (v, first) => {   // 系数：省略 1
@@ -122,19 +99,20 @@ export function createBoard(root) {
     if (st.q !== 0) parts.push(`${cf(st.q, parts.length === 0)}a_n`);
     cR(`$a_{n+2}=${parts.join('') || '0'}$`);
     const eqs = [];
-    if (st.p !== 0) eqs.push(`${cf(-st.p, true)}r`);
-    if (st.q !== 0) eqs.push(cn(-st.q, eqs.length === 0));
+    if (st.p !== 0) eqs.push(`${cf(-st.p, false)}r`);
+    if (st.q !== 0) eqs.push(cn(-st.q, false));
     cE(`$r^2${eqs.join('')}=0$`);
     if (md.kind === 'distinct') cRt(`$r_1=${fmt(md.r1, 3)},\\ r_2=${fmt(md.r2, 3)}$`);
     else if (md.kind === 'repeat') cRt(`$r_1=r_2=${fmt(md.r, 3)}$`);
     else if (md.kind === 'complex') cRt(`$r=${fmt(md.al, 3)}\\pm${fmt(md.be, 3)}i$`);
-    else cRt('$r=0$');
-    cJ(md.kind === 'distinct' ? '两个等比分量叠加；$|r_1|>|r_2|$ 时大根主导'
-      : md.kind === 'repeat' ? '重根：$nr^n$ 补成第二个解' : md.kind === 'complex' ? '共轭复根：在两条指数包络之间摆动' : '退化情形');
+    else if (md.kind === 'firstOrder') cRt('$r=0$，$r=' + st.p + '$');
+    else cRt('$r_1=r_2=0$');
+    cJ(md.kind === 'distinct' ? '两个等比分量叠加。绝对值较大的根若系数非零，其分量最终占主导。'
+      : md.kind === 'repeat' ? '重根：$nr^n$ 补成第二个解' : md.kind === 'complex' ? '共轭复根：在两条指数包络之间摆动' : md.kind === 'firstOrder' ? '从第二项起是等比型递推。' : '从第三项起各项均为零。');
   };
 
   const slP = B.slider('p =', -2, 4, 1, 1, v => { st.p = v; B.render(); }, 'p');
-  const slQ = B.slider('q =', -2, 3, 1, 1, v => { st.q = v; B.render(); }, 'q');
+  const slQ = B.slider('q =', -4, 3, 1, 1, v => { st.q = v; B.render(); }, 'q');
   const sl1 = B.slider('a₁ =', -3, 6, 1, 1, v => { st.a1 = v; B.render(); }, 'a1');
   const sl2 = B.slider('a₂ =', -3, 8, 1, 1, v => { st.a2 = v; B.render(); }, 'a2');
   const btns = PRE.map((p, i) => B.btn(p.nm, () => {

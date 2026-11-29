@@ -1,32 +1,42 @@
 /* 图 项1 · 展开式与通项
    (a+b)^n 是 n 个 (a+b) 相乘。每个括号里取 a 或 b，取到 k 个 b 的取法有 C(n,k) 种，
    所以含 a^(n−k)b^k 的项共 C(n,k) 个，这就是通项 T(k+1)=C(n,k)a^(n−k)b^k。
-   画布把 n 对括号并排画出：金色是每个括号里真正取走的那一个，前 k 个取 b、其余取 a。 */
-import { Board, V, mk } from '../../../lib/board.js';
+   画布把 n 对括号并排画出：前 k 个取 b 并以金色标出，其余取 a 并以蓝色标出。 */
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const W = 640, H = 322;
+  const B = new GroupedChapterBoard(root, W, H);
+  B.values.classList.add('single-reading-row');
+  const keys = [['blue', '取 $a$'], ['gold', '取 $b$']];
   const st = { n: 5, k: 2 };
-  const cT = B.chipM('通项'), cC = B.chipM('系数'), cJ = B.chipM('判读');
+  const cT = B.readout('通项', 'gold'), cC = B.readout('系数', 'blue'), cJ = B.chipM('判读');
 
   const CN = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
 
   B.renderFn = () => {
     const { n, k } = st;
     const C = CN(n, k);
+    B.setLegend(k === 0 ? [keys[0]] : k === n ? [keys[1]] : keys);
 
-    B.tex(V(410, 56), `$(a+b)^{${n}}$`, { size: 16, anchor: 'mid', color: '#e8eef7', w: 200 });
+    B.tex(V(W / 2, 56), `$(a+b)^{${n}}$`, { size: 16, anchor: 'mid', color: '#e8eef7', w: 200 });
 
-    const sp = 84, x0 = 410 - (n - 1) * sp / 2;
+    const sp = 84, x0 = W / 2 - (n - 1) * sp / 2;
     for (let i = 0; i < n; i++) {
       const x = x0 + i * sp, takeB = i < k;
-      B.text(V(x - 25, 176), '(', { fill: '#5c6a80', 'font-size': 34 });
-      B.text(V(x + 25, 176), ')', { fill: '#5c6a80', 'font-size': 34 });
+      // 每个括号从上方 a 框延伸到下方 b 框，表示同一因子的两种选择。
+      for (const side of [-1, 1]) {
+        const outer = x + side * 37, inner = x + side * 26;
+        mk('path', {
+          d: `M ${inner} 118 C ${outer} 133 ${outer} 189 ${inner} 204`,
+          fill: 'none', stroke: '#8fa3bd', 'stroke-width': 2.2, 'stroke-linecap': 'round',
+        }, B.dyn);
+      }
       const box = (y, on, color, ch) => {
         B.dyn.appendChild(mk('rect', {
           x: x - 20, y, width: 40, height: 32, rx: 8,
-          fill: on ? color : 'rgba(139,163,189,.05)', 'fill-opacity': on ? .22 : 1,
+          fill: on ? color : B.wash('guide', .05), 'fill-opacity': on ? .22 : 1,
           stroke: on ? color : '#3f5f8f', 'stroke-width': on ? 1.7 : 1,
         }, B.dyn));
         B.text(V(x, y + 23), ch, { fill: on ? color : '#5c6a80', 'font-size': 15, 'font-weight': on ? 700 : 400 });
@@ -35,8 +45,8 @@ export function createBoard(root) {
       box(166, takeB, '#ffd166', 'b');
     }
 
-    B.text(V(410, 250), `金色是每个括号里取走的那一个：${k} 个 b、${n - k} 个 a`, { fill: '#8fa3bd', 'font-size': 12.5 });
-    B.tex(V(410, 292), `$\\mathrm{C}_{${n}}^{${k}}=${C}$ 种取法，合并成一项`, { size: 14, anchor: 'mid', color: '#ffd166', w: 420 });
+    B.tex(V(W / 2, 245), `取 $${n - k}$ 个 $a$，取 $${k}$ 个 $b$`, { size: 14, anchor: 'mid' });
+    B.tex(V(W / 2, 292), `$\\mathrm{C}_{${n}}^{${k}}=${C}$ 种取法，合并成一项`, { size: 14, anchor: 'mid', color: '#ffd166', w: 420 });
 
     cT(`$T_{${k + 1}}=\\mathrm{C}_{${n}}^{${k}}a^{${n - k}}b^{${k}}=${C}a^{${n - k}}b^{${k}}$`);
     cC(`$\\mathrm{C}_{${n}}^{${k}}=${C}$`);

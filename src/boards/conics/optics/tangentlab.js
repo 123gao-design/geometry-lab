@@ -18,7 +18,7 @@ export function createBoard(root) {
     return V(st.vx + st.u * st.u / (2 * st.p), st.cy + st.u);
   };
 
-  const cEq = B.chip('切线方程（局部坐标）'), cK = B.chip('切线斜率 k'), cR = B.chip('焦半径'), cG = B.chip('梯度 ∇F(P)');
+  const cEq = B.readout('切线方程（局部坐标）'), cK = B.readout('切线斜率 k'), cR = B.readout('焦半径'), cG = B.readout('梯度 ∇F(P)');
 
   const sA = B.slider('a', 90, 200, 1, st.a, v => { st.a = v; B.render(); });
   const sB = B.slider('b', 50, 160, 1, st.b, v => { st.b = v; B.render(); });
@@ -50,7 +50,7 @@ export function createBoard(root) {
   B.renderFn = () => {
     const p = P(), u0 = p.x - (isP() ? st.vx : st.cx), v0 = p.y - st.cy;
     // 轴
-    B.seg(V(20, st.cy), V(W - 20, st.cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(20, st.cy), V(W - 20, st.cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     B.seg(V(isP() ? st.vx : st.cx, 16), V(isP() ? st.vx : st.cx, H - 16), { stroke: plotInk.axis, 'stroke-width': 1.5 });
     // 曲线
     if (isE()) {

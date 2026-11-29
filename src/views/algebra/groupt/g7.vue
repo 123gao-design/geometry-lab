@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createGAction" />
-      <div class="cap">图 群7 · <b>群作用与轨道</b>：左图是一个正方形与它的四顶点着色，八个按钮是正方形的全部对称变换；右图把十六种两色着色排成 <Katex tex="4\times4" />，金框圈出与当前着色同一轨道的成员。看点：① 依次按 <Katex tex="r" />、<Katex tex="s" />、<Katex tex="sr" />，左图的着色在换，右图的金框始终框住同一批卡片，一张也没出去；② 把编号拖到四顶点同色的两张，金框只剩自己一张，稳定子一栏跳到 <Katex tex="8" />；③ 随便挑一张，读数栏的「轨道 × 稳定子」恒等于 <Katex tex="8" />。</div>
+      <div class="cap">图 群7 · <b>群作用与轨道</b>。左图显示当前着色，右图标出它在十六种着色中的位置和所属轨道。依次施加对称变换，再核对轨道大小与稳定子阶的乘积。</div>
     </div>
 
     <h3 class="sec" id="g7-act">群作用的定义</h3>
@@ -37,7 +37,7 @@
     <div class="note warn tip">
       <div class="tip-t"><span class="tip-ic">💡</span>提示</div>
       <ul class="tip-list">
-        <li><strong>提示一：轨道-稳定子说的是同一点。</strong>轨道与稳定子必须对应同一个 <Katex tex="x" />。换到轨道上的另一点，两边都会变，但乘积不变。</li>
+        <li><strong>提示一：轨道-稳定子说的是同一点。</strong>轨道与稳定子必须对应同一个 <Katex tex="x" />。同一轨道内各点的稳定子互相共轭，因而阶相同。</li>
         <li><strong>提示二：稳定子是子群，轨道一般不是。</strong>轨道只是集合，通常没有群结构。把轨道当成商群来算，是概念上的错位。</li>
         <li><strong>提示三：伯恩赛德数的是轨道，不是不动点。</strong>公式里的不动点只是手段。最后除以群的阶，得到的才是「本质不同」的方案数。</li>
         <li><strong>提示四：群的阶要按整个对称群算。</strong>正方形的对称群有八个元素，四个旋转加四个反射。只数旋转时，两色染色的答案 <Katex tex="(16+2+4+2)/4" /> 恰好也等于 <Katex tex="6" />；换成三色，两者就分开，漏项立刻现形。</li>
@@ -53,3 +53,11 @@ import Katex from '../../../components/Katex.vue';
 import { createBoard as createGAction } from '../../../boards/algebra/groupt/gaction.js';
 import { AG_CHAPTERS } from './agnav.js';
 </script>
+
+<style scoped>
+/* 旋转与反射各占一排，列对齐相同的旋转指数。 */
+:deep(.board.grouped-chapter-board .chapter-presets) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+</style>

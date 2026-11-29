@@ -9,7 +9,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createPrime" />
-      <div class="cap">图 定1 · <b>素数与算术基本定理</b>：拖动「上界 n」，看 1 到 n 的整数按筛法染成金色与灰色。看点：① 金色格是素数，灰格是合数，它一定能被某个更小的素数整除；② 合数一旦在更小的素数处被划掉，此后就不会再是金色——这正是筛法能一次划到底的原因；③ 右栏把 n 本身拆成素因子连乘，指数为 1 的因子不写上标。</div>
+      <div class="cap">图 定1 · <b>素数与算术基本定理</b>。上界每经过一个素数，计数就增加一。右侧给出当前上界的质因数分解，<Katex tex="1" /> 在表中单独标记。</div>
     </div>
 
     <h3 class="sec" id="d1-sieve">素数与筛法</h3>
@@ -27,7 +27,7 @@
 
     <h3 class="sec" id="d1-dist">素数的分布</h3>
     <p>素数有无限多个。欧几里得的证明只用了唯一分解：假设素数只有 <Katex tex="p_1,\dots,p_k" /> 这有限个，考虑 <Katex tex="N=p_1p_2\cdots p_k+1" />。它大于 1，必有素因子；而这个素因子不能是任何 <Katex tex="p_i" />，因为 <Katex tex="N" /> 除以 <Katex tex="p_i" /> 余 1。于是得到一个新的素数，与假设矛盾。</p>
-    <p>素数虽无限，分布却很不均匀。小于 <Katex tex="x" /> 的素数个数记为 <Katex tex="\pi(x)" />，素数定理给出 <Katex tex="\pi(x)\sim x/\ln x" />：素数的平均间隔约为 <Katex tex="\ln x" />，随 <Katex tex="x" /> 缓慢增长。画板上把上界设为 60 时 <Katex tex="\pi(60)=17" />，密度约三成；到了上千，密度就不到两成了。</p>
+    <p>素数虽无限，分布却很不均匀。小于或等于 <Katex tex="x" /> 的素数个数记为 <Katex tex="\pi(x)" />，素数定理给出 <Katex tex="\pi(x)\sim x/\ln x" />：素数的平均间隔约为 <Katex tex="\ln x" />，随 <Katex tex="x" /> 缓慢增长。画板上把上界设为 60 时 <Katex tex="\pi(60)=17" />，密度约三成；到了上千，密度就不到两成了。</p>
     <p>相邻素数之间的间隔可以任意大：<Katex tex="n!+2,n!+3,\dots,n!+n" /> 是 <Katex tex="n-1" /> 个连续的合数，分别被 <Katex tex="2,3,\dots,n" /> 整除。另一方面，相差 2 的素数对（孪生素数）是否有无限多，至今仍是未解问题。可见分布规律与局部构造之间，还有很大的空白。</p>
 
     <h3 class="sec" id="d1-app">约数个数与约数和</h3>

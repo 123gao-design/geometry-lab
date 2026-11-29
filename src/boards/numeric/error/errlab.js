@@ -2,7 +2,8 @@
    真值取 π、√2、√7 之一，四舍五入（或直接截断）到小数点后 k 位得到近似值 x。
    数轴上这一段被放大成「末位的 1 个单位」：金色带是允许限 ±0.5 个末位单位，橙线是真值。
    真值落在金带以内，保留的每一位都可靠；跌出金带，末位就不可靠，有效数字比保留的位数少一位。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const PRE = [
   { n: 'π', t: '\\pi', v: Math.PI, dec: '3.1415926535' },
@@ -12,9 +13,10 @@ const PRE = [
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '近似值', 'point'], ['orange', '真值'], ['gold', '允许误差范围']]);
   const st = { p: 0, k: 4, mode: 0 };
-  const cE = B.chipM('绝对误差'), cR = B.chipM('相对误差'), cN = B.chipM('有效数字'), cJ = B.chipM('判读');
+  const cE = B.readout('绝对误差'), cR = B.readout('相对误差'), cN = B.readout('有效数字'), cJ = B.chipM('判读');
 
   const XA = 66, XB = 556, AY = 214, BW = 486;
   const sci = v => {

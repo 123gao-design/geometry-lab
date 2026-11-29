@@ -9,7 +9,7 @@ export function createBoard(root) {
   const st = { mode: 'e', compare: false, cx: 400, cy: 228, aE: 180, eE: 0.5, aH: 74, eH: 1.6 };
   const isE = () => st.mode === 'e';
 
-  const cE = B.chip('离心率 e'), cBA = B.chip('b / a'), cShape = B.chip('几何特征');
+  const cE = B.readout('离心率 e'), cBA = B.readout('b / a'), cShape = B.chip('几何特征');
   const sEE = B.slider('e（椭圆）', 0, 0.99, 0.01, st.eE, v => { st.eE = v; B.render(); });
   const sEH = B.slider('e（双曲线）', 1.05, 2.8, 0.01, st.eH, v => { st.eH = v; B.render(); });
   const compareSlider = B.slider('趋近 1 的 e', 0.9, 0.999, 0.001, 0.97, () => B.render());
@@ -61,8 +61,8 @@ export function createBoard(root) {
   B.renderFn = () => {
     if (st.compare) { drawComparison(); return; }
     const { cx, cy } = st;
-    B.seg(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
-    B.seg(V(cx, 18), V(cx, H - 18), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
+    B.arrow(V(cx, H - 18), V(cx, 18), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
 
     if (isE()) {
       const a = st.aE, e = st.eE, c = a * e, b = a * Math.sqrt(1 - e * e);

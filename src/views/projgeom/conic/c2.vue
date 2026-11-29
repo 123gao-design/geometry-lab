@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createClassify" />
-      <div class="cap">图 曲2 · <b>二次曲线的射影分类</b>：三种标准形切换，滑块改变开口。看点：① 椭圆的无穷远交点为零，抛物线只有一个切点，双曲线有两个；② 三种形状在射影意义下其实是同一条曲线，只是无穷远线的位置不同；③ 开口参数只改大小，不改分类。</div>
+      <div class="cap">图 曲2 · <b>二次曲线的射影分类</b>。切换曲线，比较齐次方程在 <Katex tex="z=0" /> 处的实解。双曲线的两个无穷远点分别对应两条渐近线的方向。</div>
     </div>
 
     <h3 class="sec" id="c2-rank">按矩阵秩分类</h3>

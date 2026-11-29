@@ -12,13 +12,13 @@ export function createBoard(root) {
   const P = () => V(st.cx + st.s * st.a / Math.cos(st.t), st.cy + bOf() * Math.tan(st.t));
   const F1 = () => V(st.cx - st.c, st.cy), F2 = () => V(st.cx + st.c, st.cy);
 
-  const cIn = B.chip('∠入射（对切线）'), cOut = B.chip('∠反射（对切线）'), cD = B.chip('反向延长线');
+  const cIn = B.readout('∠入射（对切线）'), cOut = B.readout('∠反射（对切线）'), cD = B.readout('反向延长线');
   B.toggleBtn('光脉冲', true, on => { st.run = on; });
 
   B.renderFn = () => {
     const { cx, cy, a, c } = st, b = bOf(), p = P(), f1 = F1(), f2 = F2();
     const near = st.s > 0 ? f2 : f1, far = st.s > 0 ? f1 : f2;
-    B.seg(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     // 渐近线 + 双支
     for (const dir of [V(a, b), V(a, -b)])
       B.inf(V(cx, cy), V(cx + dir.x, cy + dir.y), { stroke: plotInk.rule, 'stroke-width': 1.2, 'stroke-dasharray': '6 6' });

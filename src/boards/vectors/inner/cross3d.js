@@ -2,12 +2,13 @@
    平面内两支向量 a、b 张成平行四边形，a×b 垂直于这两支向量所在的平面，
    指向由右手定则给出；模 |a×b| = |a||b|sinθ 正是平行四边形的面积。
    拖动 a、b 的端点：两支共线时 a×b 缩为零向量，转向反过来时箭头翻到平面另一侧。 */
-import { Board } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
 import { v3, makeCam, Scene, orbit, view, arrow3, rightMark3, arc3, add3, mul3, unit3 } from '../../../lib/solid3d.js';
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$\\vec a$'], ['orange', '$\\vec b$'], ['gold', '$\\vec a\\times\\vec b$']]);
   const cam = makeCam({ cx: 400, cy: 250, s: 98, cz: 0.6, yaw: 0.85, pitch: 0.42 });
   const st = { ax: 1.3, ay: 0.3, bx: 0.3, by: 1.35 };
   const PRE = [
@@ -16,7 +17,7 @@ export function createBoard(root) {
     { nm: '③ 共线', a: [1.2, 0.6], b: [0.8, 0.4] },
   ];
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cA = B.chipM('向量积'), cB = B.chipM('面积'), cC = B.chipM('夹角'), cD = B.chipM('判读');
+  const cA = B.readout('向量积'), cB = B.readout('面积'), cC = B.readout('夹角'), cD = B.chipM('判读');
 
   const O = v3(0, 0, 0);
   const av = () => v3(st.ax, st.ay, 0);

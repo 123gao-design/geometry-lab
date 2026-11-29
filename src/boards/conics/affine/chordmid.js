@@ -30,7 +30,7 @@ export function createBoard(root) {
     return Math.sqrt(A_ * A_ * n.x * n.x + B_ * B_ * n.y * n.y); // 与方向平行的切线的法向偏移
   };
 
-  const cCircle = B.chip('圆（对照）'), cEll = B.chip('椭圆'), cAng = B.chip('夹角（弦方向 vs 中点直径）');
+  const cCircle = B.readout('圆（对照）'), cEll = B.readout('椭圆'), cAng = B.readout('夹角（弦方向 vs 中点直径）');
   B.slider('弦方向 α', 0, 180, 1, st.alpha, v => { st.alpha = v; st.trace = []; B.render(); });
   B.toggleBtn('显示对照圆', true, on => { st.showCircle = on; B.render(); });
   B.toggleBtn('▶ 扫描一条弦', false, on => {
@@ -41,8 +41,8 @@ export function createBoard(root) {
   B.renderFn = () => {
     const d = dir(), kChord = d.y / d.x;
     // 轴
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.2 });
-    B.seg(V(C.x, 20), V(C.x, H - 20), { stroke: plotInk.axis, 'stroke-width': 1.2 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.2, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 20), V(C.x, 20), { stroke: plotInk.axis, 'stroke-width': 1.2, head: 7, wide: 3 });
     // 椭圆 + 对照圆
     const epts = [], cpts = [];
     for (let t = -Math.PI; t <= Math.PI + 1e-9; t += 0.03) {

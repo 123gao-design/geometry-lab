@@ -2,11 +2,13 @@
    a=(x₁,y₁)、b=(x₂,y₂)，则 a·b=x₁x₂+y₁y₂，cosθ=(a·b)/(|a||b|)。
    拖动两支箭头的终点：点积的符号决定夹角是锐角、直角还是钝角。
    局部坐标：x∈[−4.6,4.6]，y∈[−3.4,3.4]，原点在画框中心。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$\\vec a$'], ['orange', '$\\vec b$']]);
   const st = { ax: 3, ay: 1, bx: 1, by: 2, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般夹角', a: [3, 1], b: [1, 2] },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 钝角', a: [2, 1], b: [-3, 1] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cD = B.chipM('点积'), cM = B.chipM('模长'), cA = B.chipM('夹角'), cJ = B.chipM('判读');
+  const cD = B.readout('点积'), cM = B.readout('模长'), cA = B.readout('夹角'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

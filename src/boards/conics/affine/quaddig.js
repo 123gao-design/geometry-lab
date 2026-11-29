@@ -7,7 +7,7 @@ export function createBoard(root) {
   const B = createConicLab(root, W, H);
   const O = V(430, 221), scale = 60;
   const st = { A: .5, B: .8, C: 1.2, D: 0, E: 0, F: -1 };
-  const type = B.chip('二次部分'), shift = B.chip('移轴'), axes = B.chip('主轴方向'), result = B.chip('实轨迹');
+  const type = B.readout('二次部分'), shift = B.readout('移轴'), axes = B.readout('主轴方向'), result = B.chip('实轨迹');
 
   const sliders = {};
   for (const [key, label, max] of [

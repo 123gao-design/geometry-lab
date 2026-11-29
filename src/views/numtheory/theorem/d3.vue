@@ -9,11 +9,11 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createFermat" />
-      <div class="cap">图 定3 · <b>费马小定理与欧拉定理</b>：表盘上是模 m 的各余数，从 1 出发反复乘 a，青色细线依次串起 1, a, a², … 的落点。看点：① 互素时这条轨道一定回到金色的 1，回不到 1 就说明 a 与 m 不互素；② 回到 1 的步数即阶，它总能整除右栏的 φ(m)；③ 把 m 换成素数，φ(m)=m−1，欧拉定理就退化成费马小定理。</div>
+      <div class="cap">图 定3 · <b>费马小定理与欧拉定理</b>。从 <Katex tex="1" /> 出发，每一步乘以 <Katex tex="a" /> 再取余。若能回到 <Katex tex="1" />，首次返回所需的步数就是 <Katex tex="a" /> 的阶。</div>
     </div>
 
     <h3 class="sec" id="d3-order">幂的循环与阶</h3>
-    <p>模 <Katex tex="m" /> 的余数只有 <Katex tex="m" /> 个，把它看成表盘上的 <Katex tex="m" /> 个格。从 1 出发，每乘一次 <Katex tex="a" /> 就跳到一格：<Katex tex="1,a,a^2,a^3,\dots" />。格子有限，序列迟早重复；一旦出现 <Katex tex="a^{i}\equiv a^{j}" />（<Katex tex="i<j" />），在两边同乘 <Katex tex="a" /> 的逆元就得到 <Katex tex="a^{j-i}\equiv1" />。</p>
+    <p>模 <Katex tex="m" /> 的余数只有 <Katex tex="m" /> 个，把它看成表盘上的 <Katex tex="m" /> 个格。从 1 出发，每乘一次 <Katex tex="a" /> 就跳到一格：<Katex tex="1,a,a^2,a^3,\dots" />。格子有限，序列迟早重复；一旦出现 <Katex tex="a^{i}\equiv a^{j}" />（<Katex tex="i<j" />），在两边同乘 <Katex tex="a^i" /> 的逆元就得到 <Katex tex="a^{j-i}\equiv1" />。</p>
     <p>这里用到了逆元，也就是 <Katex tex="\gcd(a,m)=1" /> 这个前提。不互素时逆元不存在，序列可能停在一个非 1 的数上反复兜圈，永远回不到 1。画板上把底数调成与 m 共享因子的数，青色轨道就会自己粘住，判读随之改口。</p>
     <p>回到 1 的最小步数就是阶，记作 <Katex tex="\operatorname{ord}_m(a)" />。此后序列以它为周期重复：<Katex tex="a^{k}\equiv1" /> 当且仅当阶整除 <Katex tex="k" />。这条判据把「幂等于 1」的问题化成了「整除」的问题，是后面所有降幂运算的基础。</p>
     <p>举一个例。<Katex tex="m=7" />，<Katex tex="a=3" />：<Katex tex="3,2,6,4,5,1" />，六步回到 1，阶为 6，正好等于 <Katex tex="\varphi(7)=6" />。换成 <Katex tex="a=2" />：<Katex tex="2,4,1" />，阶为 3，而 <Katex tex="\varphi(7)=6" />。可见阶不一定等于 <Katex tex="\varphi(m)" />，但一定整除它。</p>

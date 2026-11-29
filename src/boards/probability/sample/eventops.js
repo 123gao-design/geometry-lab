@@ -2,32 +2,34 @@
    Ω 里撒 170 个等可能的样本点，A、B 两个圆由两个半径与圆心距三个滑块开合、挪近。
    并事件取蓝点与橙点，交事件只取紫点，A 的对立事件取圆外全部。
    概率按点数占比读数，直接验证 P(A∪B)=P(A)+P(B)−P(A∩B)。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const W = 820, H = 320;
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '事件$A$'], ['orange', '事件$B$'], ['violet', '$A\\cap B$ 中的样本', 'point']]);
   const st = { mode: 0, rA: 96, rB: 96, d: 128 };
-  const cA = B.chipM('P(A)'), cB = B.chipM('P(B)'), cAB = B.chipM('P(A∩B)');
-  const cU = B.chipM('P(A∪B)'), cJ = B.chipM('判读');
+  const cA = B.readout('P(A)'), cB = B.readout('P(B)'), cAB = B.readout('P(A∩B)');
+  const cU = B.readout('P(A∪B)'), cJ = B.chipM('判读');
 
   // 样本点：17×10 的等距点阵，每个点算作 Ω 的一份等可能样本
   const pts = [];
-  for (let j = 0; j < 10; j++) for (let i = 0; i < 17; i++) pts.push(V(88 + i * 38, 66 + j * 27));
+  for (let j = 0; j < 10; j++) for (let i = 0; i < 17; i++) pts.push(V(88 + i * 38, 40 + j * 27));
   const N = pts.length;
   const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
   const f3 = v => v.toFixed(3);
 
   B.renderFn = () => {
-    const OA = V(335, 192), OB = V(335 + st.d, 192);
+    const OA = V(335, 166), OB = V(335 + st.d, 166);
     B.dyn.appendChild(mk('rect', {
-      x: 60, y: 52, width: 700, height: 280, rx: 10,
-      fill: 'rgba(139,163,189,.05)', stroke: '#3f5f8f', 'stroke-width': 1,
+      x: 60, y: 26, width: 700, height: 280, rx: 10,
+      fill: B.wash('guide', .05), stroke: '#3f5f8f', 'stroke-width': 1,
     }, B.dyn));
-    B.text(V(78, 74), 'Ω', { fill: '#8fa3bd', 'font-size': 14 });
+    B.text(V(78, 48), 'Ω', { fill: '#8fa3bd', 'font-size': 14 });
 
     // 两个事件的区域
-    [['#5cadff', OA, st.rA, 'rgba(92,173,255,.05)'], ['#ff9e4a', OB, st.rB, 'rgba(255,158,74,.07)']]
+    [['#5cadff', OA, st.rA, B.wash('blue', .05)], ['#ff9e4a', OB, st.rB, B.wash('orange', .07)]]
       .forEach(([c, O, r, bg]) => {
         B.dyn.appendChild(mk('circle', {
           cx: O.x, cy: O.y, r, fill: bg, stroke: c, 'stroke-width': 1.8, 'stroke-opacity': .9,

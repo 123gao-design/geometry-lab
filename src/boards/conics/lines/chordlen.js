@@ -9,18 +9,18 @@ export function createBoard(root) {
   const W = 860, H = 470;
   const B = createConicLab(root, W, H);
   const C = V(430, 245), a = 190, b = 112;
-  const st = { alpha: 38 * Math.PI / 180, P0: V(318, 150) };
+  const st = { alpha: 38 * Math.PI / 180, P0: V(318, 205) };
 
-  const dir = () => V(Math.cos(st.alpha), Math.sin(st.alpha));
-  const cV = B.chip('韦达（沿线参数）'), cL = B.chip('弦长'), cM = B.chip('中点与共轭');
+  const dir = () => V(Math.cos(st.alpha), -Math.sin(st.alpha));
+  const cV = B.readout('韦达（沿线参数）'), cL = B.readout('弦长'), cM = B.readout('中点与共轭');
 
   B.slider('直线倾角°', 0, 180, 1, 38, v => { st.alpha = v * Math.PI / 180; B.render(); });
 
   B.renderFn = () => {
     const d = dir(), aa = a * a, bb = b * b;
     // 轴与椭圆
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(C.x, 16), V(C.x, H - 16), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 16), V(C.x, 16), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     const pts = [];
     for (let t = -Math.PI; t <= Math.PI + 1e-9; t += 0.03)
       pts.push(`${(C.x + a * Math.cos(t)).toFixed(1)},${(C.y + b * Math.sin(t)).toFixed(1)}`);
@@ -52,29 +52,28 @@ export function createBoard(root) {
       const Lm = dist(p1, p2), Lf = s / A2;
       cL(`L(实测) = ${fmt(Lm, 1)} = √Δ/|A| = ${fmt(Lf, 1)} = √(1+k²)·|x₁−x₂|`, Math.abs(Lm - Lf) < 0.5 ? 'ok' : 'warn');
       // 中点与共轭：k_chord·k_OM = −b²/a²
-      const dvx = d.x, dvy = d.y;
-      if (Math.abs(dvx) < 0.02) {
-        cM(`竖直弦：M 在长轴上（k_OM = 0），|M| 最近 = 通径方向`, 'ok');
+      const mx = mid.x - C.x, my = C.y - mid.y;
+      if (Math.hypot(mx, my) < 1e-7) {
+        cM('$M=O$，中心弦的中点没有确定的 $OM$ 方向');
+      } else if (Math.abs(d.x) < 1e-10) {
+        cM('弦竖直，$OM$ 水平，$k_{OM}=0$');
+      } else if (Math.abs(d.y) < 1e-10) {
+        cM('弦水平，$k_{\\mathrm{chord}}=0$，$OM$ 竖直');
       } else {
-        const kc = dvy / dvx;
-        const kom = Math.abs(mid.x - C.x) < 0.5 ? Infinity : (mid.y - C.y) / (mid.x - C.x);
-        if (!isFinite(kom)) cM(`k_chord·k_OM = ${fmt(kc, 2)}·∞（M 在短轴上 → kc = ∞）`, Math.abs(Math.abs(st.alpha - Math.PI / 2) % Math.PI) < 0.03 ? 'ok' : '');
-        else {
-          const prod = kc * kom, ref = -bb / aa;
-          cM(`k_chord·k_OM = ${fmt(prod, 3)} ≈ −b²/a² = ${fmt(ref, 3)}`, Math.abs(prod - ref) < 0.02 ? 'ok' : 'warn');
-        }
+        const product = (-d.y / d.x) * (my / mx);
+        cM('$k_{\\mathrm{chord}}\\cdot k_{OM}=-\\dfrac{b^2}{a^2}\\approx ' + fmt(product, 3) + '$', 'ok');
       }
     } else {
       cL(D > -1e-9 ? 'Δ=0：相切，弦长退化为 0' : 'Δ<0：相离，无弦可量', D > -1e-9 ? 'ok' : 'warn');
       cM('把直线拖进椭圆再读中点', '');
     }
-    B.hintM('两条弦长公式是同一公式的两件外衣；中点 M 永远落在共轭直径上 —— $k_{chord}\\cdot k_{OM} = -b^2/a^2$');
+    B.hintM('拖动橙色光点平移直线。观察弦长和中点，再用倾角滑块比较水平弦、竖直弦。');
   };
 
   B.handle({
     get: () => st.P0,
     set: q => { st.P0 = V(q.x, q.y); },
-    color: plotInk.copper, r: 9, label: '拖我', lo: [12, -14],
+    color: plotInk.copper, label: '直线上的控制点', showLabel: false,
   });
 
   B.render();

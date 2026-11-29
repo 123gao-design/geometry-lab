@@ -1,18 +1,22 @@
 /* 图 积2 · 三维球截面与通过球心和截面圆心的轴截面。 */
-import { Board, V, mk } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, circle3 } from '../../../lib/solid3d.js';
+import { V, mk } from '../../../lib/board.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit, circle3 } from '../../../lib/solid3d.js';
 
 const N = 48;
 const X = v3(1, 0, 0), Y = v3(0, 1, 0);
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H, { preciseSliders: true });
+  const B = new GroupedChapterBoard(root, W, H);
+  const keys = [['blue', '球面'], ['violet', '截平面']];
   const cam = makeCam({ cx: 270, cy: 235, s: 72, cz: 0 });
   const st = { R: 1.4, h: 0.6, dash: false, showSection: true };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cA = B.chipM('球半径 $R$'), cB = B.chipM('距离 $d=|h|$'), cC = B.chipM('截面半径 $r$');
-  const cState = B.chipM('位置关系'), cD = B.chipM('球表面积'), cE = B.chipM('球体积');
+  B.values.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+  const cB = B.readout('距离 $d=|h|$'), cC = B.readout('截面半径 $r$');
+  const cState = B.chipM('位置关系'), cD = B.readout('球表面积'), cE = B.readout('球体积');
 
   function drawSection(R, h, r, intersects, tangent) {
     const x = 658, y = 238, s = 43, py = y - h * s;
@@ -44,11 +48,12 @@ export function createBoard(root) {
   }
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     const { R, h } = st;
     const d = Math.abs(h);
     const tangent = Math.abs(d - R) < 1e-7;
     const intersects = !tangent && d < R;
+    B.setLegend(intersects ? [...keys, ['gold', '截面圆']] : tangent ? [...keys, ['gold', '切点', 'point']] : keys);
     const rs = Math.sqrt(Math.max(0, R * R - d * d));
     cam.cx = st.showSection ? 270 : W / 2;
 
@@ -93,7 +98,6 @@ export function createBoard(root) {
     cC(intersects ? `$${fz(rs)}$` : tangent ? '0（切点）' : '—');
     cState(intersects ? d === 0 ? '相交 · 大圆' : '相交 · 圆' : tangent ? '相切 · 一个公共点' : '相离 · 无公共点',
       intersects || tangent ? 'ok' : '');
-    cA(`$${fz(R)}$`);
     cB(`$${fz(d)}$`);
     cD(`$${fz(4 * Math.PI * R * R)}$`);
     cE(`$${fz(4 * Math.PI * R * R * R / 3)}$`);

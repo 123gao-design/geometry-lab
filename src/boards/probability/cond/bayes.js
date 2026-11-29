@@ -2,13 +2,15 @@
    两个来源 A₁、A₂ 把 Ω 分成两块，各自以条件概率产生事件 B。
    P(B) 由两条路径相加（全概率），P(A₁|B) 则反过来，用 P(B) 作分母把先验改写成后验。
    右侧两根竖条比较 A₁ 的先验与后验，滑动三个概率看它如何被 B 的证据推向两边。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['gold', '先验概率'], ['violet', '后验概率']]);
   const st = { p1: .6, q1: .8, q2: .3 };
-  const cT = B.chipM('全概率'), cB2 = B.chipM('后验'), cJ = B.chipM('判读');
+  const cT = B.readout('全概率'), cB2 = B.readout('后验'), cJ = B.chipM('判读');
 
   const edge = (S, E, p, c) => B.dyn.appendChild(mk('line', {
     x1: S.x, y1: S.y, x2: E.x, y2: E.y, stroke: c, 'stroke-width': 1.2 + 4 * p, 'stroke-opacity': .85,

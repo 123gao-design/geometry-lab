@@ -1,13 +1,14 @@
 /* 图 等3 · 倒序相加机
    左：n 列，每列下方是 a_k（蓝），上方是 a_{n+1−k}（橙）—— 正序与倒序并排放置；
    同一列的上下两段高度之和恒为 a_1+a_n，所以所有列等高。
-   右：两式相加得 2S_n = n(a_1+a_n)，除以 2 即求和公式。
-   局部坐标：柱区 x∈[50,650]、基线 y=380；右侧推导栏 x∈[660,845]。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+   右：两式相加得 2S_n = n(a_1+a_n)，除以 2 即求和公式。 */
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 480;
-  const B = new Board(root, W, H);
+  const W = 690, H = 418;
+  const B = new ChapterBoard(root, W, H, { proof: true });
+  B.setLegend([['blue', '正序项'], ['orange', '倒序项'], ['gold', '配对和', 'dashed']]);
   const st = { a1: 1, d: 1, n: 6, k: 2 };
   const PRE = [
     { nm: '① 从 1 起', a1: 1, d: 1 },
@@ -15,7 +16,12 @@ export function createBoard(root) {
     { nm: '③ 大首项', a1: 5, d: 1 },
   ];
   const val = k => st.a1 + (k - 1) * st.d;
-  const cK = B.chipM('配对列'), cT = B.chipM('两列总和'), cS = B.chipM('前 n 项和');
+  const cK = B.readout('配对列'), cT = B.readout('两列总和'), cS = B.readout('前 n 项和');
+
+  B.sideFormula('正序相加')('$S_n=a_1+a_2+\\cdots+a_n$');
+  B.sideFormula('倒序排列')('$S_n=a_n+a_{n-1}+\\cdots+a_1$');
+  B.sideFormula('逐列相加')('$2S_n=n(a_1+a_n)$');
+  B.sideFormula('两边同除以二')('$S_n=\\dfrac{n(a_1+a_n)}{2}$');
 
   B.renderFn = () => {
     const n = st.n, k = st.k;
@@ -41,15 +47,6 @@ export function createBoard(root) {
     // 等高线：每一列的总高度
     B.seg(V(X0, yB - s * sc), V(X0 + BW, yB - s * sc), { stroke: '#ffd166', 'stroke-width': 1.4, 'stroke-dasharray': '6 5' });
     B.tex(V(X0 + 4, yB - s * sc - 16), '$a_1+a_n$', { size: 12, anchor: 'start', color: '#ffd166', w: 110 });
-    // 右侧推导
-    B.seg(V(656, 70), V(656, 400), { stroke: '#2b4260', 'stroke-width': 1 });
-    B.tex(V(666, 92), '正序相加', { size: 12, anchor: 'start', color: '#93a1b5', w: 170 });
-    B.tex(V(666, 118), '$S_n=a_1+a_2+\dots+a_n$', { size: 12.5, anchor: 'start', w: 180 });
-    B.tex(V(666, 172), '倒序再写一遍', { size: 12, anchor: 'start', color: '#93a1b5', w: 170 });
-    B.tex(V(666, 198), '$S_n=a_n+a_{n-1}+\dots+a_1$', { size: 12.5, anchor: 'start', w: 180 });
-    B.tex(V(666, 252), '两式逐列相加', { size: 12, anchor: 'start', color: '#93a1b5', w: 170 });
-    B.tex(V(666, 286), '$2S_n=n(a_1+a_n)$', { size: 13.5, anchor: 'start', color: '#ffd166', w: 180 });
-    B.tex(V(666, 348), '$S_n=\\dfrac{n(a_1+a_n)}{2}$', { size: 14, anchor: 'start', color: '#ffd166', w: 180 });
     // 标题
     B.tex(V(50, 30), '同一列上下拼起来，高度都是 $a_1+a_n$', { size: 14.5, anchor: 'start', w: 600 });
     // 徽章

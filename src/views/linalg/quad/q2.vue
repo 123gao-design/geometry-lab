@@ -8,7 +8,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createStdForm" />
-      <div class="cap">图 型2 · <b>转轴化标准形</b>：蓝色曲线不变，金色 <Katex tex="x'" /> 轴与青色 <Katex tex="y'" /> 轴是新坐标系，橙色小弧标出转轴角 <Katex tex="\theta" />，金青两色圆点是半轴端点。看点：无论怎么拖 <Katex tex="a,b,c" />，两根新轴总与曲线的对称轴重合，而 <Katex tex="\theta" /> 随交叉项增大而增大；切到「轴已对齐」档，<Katex tex="\theta=0" />、方程本来就没有交叉项；切到「圆」档，两条轴等长，<Katex tex="\theta" /> 不再唯一。</div>
+      <div class="cap">图 型2 · <b>转轴化标准形</b>。新轴沿两条特征方向，弧线标出转轴角。对照右栏方程，观察交叉项怎样消失。切换到圆，任取一组正交坐标轴都能得到相同的标准形。</div>
     </div>
 
     <h3 class="sec" id="q2-rot">转轴公式</h3>
@@ -18,8 +18,8 @@
     <p>去掉交叉项后 <Katex tex="a'" /> 与 <Katex tex="c'" /> 正好是两个特征值。这一点不必重算：转轴不改变二次型的取值集合，而在特征基下它已经是 <Katex tex="\lambda_1x'^2+\lambda_2y'^2" />，两种做法给出同一组系数。</p>
 
     <h3 class="sec" id="q2-angle">转多少度</h3>
-    <p><Katex tex="\tan2\theta=\dfrac{b}{a-c}" /> 给出两个相差 <Katex tex="90^\circ" /> 的解，对应两条互相垂直的轴——选哪一根当 <Katex tex="x'" /> 只影响 <Katex tex="\lambda_1,\lambda_2" /> 的排列，不改变曲线。约定取 <Katex tex="\theta\in(-45^\circ,45^\circ]" /> 的那一个，图 型2 里的橙色小弧就落在这个范围内。</p>
-    <p>两个特殊情形要单独处理：<Katex tex="b=0" /> 时 <Katex tex="\tan2\theta=0" />，取 <Katex tex="\theta=0" />，轴本来就在坐标轴上；<Katex tex="a=c" /> 时右端分母为零，公式失效，但此时交叉项 <Katex tex="b\sin2\theta" /> 只需 <Katex tex="\theta=45^\circ" /> 就能消掉（若 <Katex tex="b\ne0" />）。图 型2 用 <Katex tex="\theta" /> 的反正切按案例逐个算，不直接套公式。</p>
+    <p>令交叉项系数为零，得到两条互相垂直的主轴。本图把较大特征值的方向选作 <Katex tex="x'" /> 轴，并取向右的单位向量表示它。若该方向竖直，则取向上。橙色弧线表示按这个约定选取的有向角。</p>
+    <p>当 <Katex tex="a=c" /> 且 <Katex tex="b\ne0" /> 时，交叉项的系数为 <Katex tex="b\cos 2\theta" />，取 <Katex tex="\theta=\pm45^\circ" /> 即可消去它。当 <Katex tex="a=c" /> 且 <Katex tex="b=0" /> 时，两特征值相等，任何转轴角都能保留对角形。</p>
     <p>几何上 <Katex tex="\theta" /> 就是特征方向与 <Katex tex="x" /> 轴的夹角。这说明「求转轴角」与「求特征向量」是同一件事——转过 <Katex tex="\theta" /> 之后，两根新轴各自成了一个特征方向，而沿特征方向自变量之间没有交叉项。</p>
 
     <h3 class="sec" id="q2-half">标准形与半轴</h3>

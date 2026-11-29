@@ -2,13 +2,15 @@
    把分布列画成挂在横梁上的四块重物，重物的重量就是概率。
    横梁在期望 E(X) 处支起一个支点：支点左右两侧的「重量 × 力臂」恰好相等，整条梁才平衡。
    期望就是分布的重心 —— 加权平均，权重是概率。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '概率权重'], ['gold', '期望支点']]);
   const st = { w1: 3, w2: 2, w3: 1, w4: 1 };
-  const cE = B.chipM('E(X)'), cS = B.chipM('分布列和'), cJ = B.chipM('判读');
+  const cE = B.readout('E(X)'), cS = B.readout('分布列和'), cJ = B.chipM('判读');
 
   const f3 = v => v.toFixed(3);
 
@@ -24,7 +26,7 @@ export function createBoard(root) {
     // 横梁
     B.dyn.appendChild(mk('rect', {
       x: 96, y: Y - 7, width: 660, height: 14, rx: 4,
-      fill: 'rgba(139,163,189,.12)', stroke: '#aebdd2', 'stroke-width': 1.2,
+      fill: B.wash('guide', .12), stroke: '#aebdd2', 'stroke-width': 1.2,
     }, B.dyn));
     B.text(V(112, 64), '概率就是压在横梁上的重量', { fill: '#5c6a80', 'font-size': 11.5, 'text-anchor': 'start' });
 

@@ -1,26 +1,25 @@
 /* 图 面3 · 空间位置关系机
    三档：① 两平面（法向角可调，读平行/重合/相交与二面角）；② 直线与平面（读直线在面内、平行、垂直、斜交与线面角）；
    ③ 两直线（平行、相交、异面三种关系，异面时画出公垂线段）。判定一律走数量积与向量积，读数与图形同屏。 */
-import { Board } from '../../../lib/board.js';
-import { v3, add3, sub3, mul3, len3, dot3, cross3, unit3, makeCam, Scene, arrow3, arc3, rightMark3, orbit, planePoly } from '../../../lib/solid3d.js';
+import { SpaceBoard, SpaceScene } from '../space-board.js';
+import { v3, add3, sub3, mul3, len3, dot3, cross3, unit3, arc3, rightMark3, orbit, planePoly } from '../../../lib/solid3d.js';
 
 const L = 3.2;
 
 export function createBoard(root) {
-  const W = 820, H = 500;
-  const B = new Board(root, W, H);
-  const cam = makeCam({ cx: 410, cy: 248, s: 64 });
+  const B = new SpaceBoard(root);
+  const cam = B.camera;
   const st = { m: 0, a1: 24, a2: 118, c2: 0.6, th: 62, ph: 40, be: 34, ps: 55, b1: 34, b2: 142, z2: 1.3 };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cRel = B.chipM('位置关系'), cN = B.chipM('方向 / 法向量'), cV = B.chipM('夹角或距离'), cJ = B.chipM('判读');
+  B.chipRow.classList.add('paired-notes');
+  const cRel = B.chipM('位置关系'), cN = B.sideFormula('方向 / 法向量'), cV = B.readout('夹角或距离'), cJ = B.chipM('判读');
+  const construction = B.sideFormula('判据');
+  const legends = [
+    [['blue', '第一平面'], ['green', '第二平面'], ['gold', '交线（相交时）']],
+    [['blue', '平面'], ['gold', '直线']],
+    [['gold', '第一直线'], ['blue', '第二直线']],
+  ];
 
-  const axis = (cs, to, col, lab) => {
-    cs.line(mul3(to, -0.34), to, { stroke: col, w: 1.1, op: 0.8 });
-    arrow3(cs, v3(0, 0, 0), to, { stroke: col, w: 1.9 });
-    const q0 = cs.P(v3(0, 0, 0)), q1 = cs.P(to);
-    const dx = q1.x - q0.x, dy = q1.y - q0.y, l = Math.hypot(dx, dy) || 1;
-    cs.label(to, lab, { dx: dx / l * 18, dy: dy / l * 18 + 4, size: 13, fill: col });
-  };
   const deg = v => v * Math.PI / 180;
   const dirOf = (th, ph) => v3(Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th));
   // 两条直线（P1 沿 s1、P2 沿 s2）的最近点与距离
@@ -36,11 +35,8 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
-    cam.cz = 0;
-    axis(cs, v3(L, 0, 0), '#ff7b8a', 'x');
-    axis(cs, v3(0, L, 0), '#67e8f9', 'y');
-    axis(cs, v3(0, 0, L), '#ffd166', 'z');
+    const cs = new SpaceScene(B, cam);
+    cs.axes(L);
     cs.label(v3(0, 0, 0), 'O', { dx: -13, dy: 14, size: 13, fill: '#8fa3bd' });
 
     if (st.m === 0) {
@@ -54,10 +50,10 @@ export function createBoard(root) {
       const l1 = len3(n1), l2 = len3(n2), dl = len3(cross3(n1, n2));
       const sinA = dl / (l1 * l2);
       cN(`$(${fz(n1.x)},\\ ${fz(n1.y)},\\ ${fz(n1.z)})$ 与 $(${fz(n2.x)},\\ ${fz(n2.y)},\\ ${fz(n2.z)})$`);
-      if (sinA < 0.03) {
+      if (sinA < 1e-9) {
         const lam = dot3(n1, n2) / (l1 * l1);
         const c2n = c2 / lam;
-        const same = Math.abs(c2n - c1) < 0.08;
+        const same = Math.abs(c2n - c1) < 1e-9;
         cRel(same ? '两平面重合' : '两平面平行');
         cV(same ? '—' : `$d=\\frac{|c_1-c_2'|}{|n_1|}=${fz(Math.abs(c1 - c2n) / l1)}$`);
         cJ(same ? '法向量成比例，常数项也一样，两张平面是同一张' : '法向量成比例但常数项不同，两平面平行且无公共点');
@@ -87,18 +83,19 @@ export function createBoard(root) {
       const dn = dot3(s, nn);
       const off = dpl - dot3(nn, P0);
       cN(`$\\vec s=(${fz(s.x)},\\ ${fz(s.y)},\\ ${fz(s.z)})$`);
-      if (Math.abs(dn) < 0.03) {
-        const inPlane = Math.abs(off) < 0.05;
+      if (Math.abs(dn) < 1e-9) {
+        const inPlane = Math.abs(off) < 1e-9;
         cRel(inPlane ? '直线在平面内' : '直线与平面平行');
         cV(`$\\vec s\\cdot\\vec n=${fz(dn)}$`);
         cJ(inPlane ? 's⊥n 且 P₀ 在平面上，整条直线落在平面内' : 's⊥n 而 P₀ 不在平面上，直线与平面无公共点');
       } else {
         const t = off / dn;
         const Q = add3(P0, mul3(s, t));
+        if (Math.abs(t) > 3.3) cs.line(P0, Q, { stroke: '#ffd166', w: 2 });
         cs.dot(Q, 5, { fill: '#4ade80' });
         cs.label(Q, 'Q', { dx: 14, dy: -8, size: 13, fill: '#4ade80' });
         const ang = Math.asin(Math.min(1, Math.abs(dn))) * 180 / Math.PI;
-        if (Math.abs(dn) > 0.997) {
+        if (Math.abs(dn) > 1 - 1e-9) {
           cRel('直线与平面垂直');
           const e1 = unit3(sub3(poly[0], poly[1]));
           rightMark3(cs, Q, add3(Q, s), add3(Q, e1), 0.18, { stroke: '#c084fc' });
@@ -107,7 +104,7 @@ export function createBoard(root) {
         } else {
           cRel('直线与平面斜交');
           const sp = unit3(sub3(s, mul3(nn, dn)));
-          cs.path([Q, add3(Q, mul3(sp, 1.5))], { stroke: '#c084fc', w: 1.3, op: 0.85 });
+          cs.path([Q, add3(Q, mul3(sp, 1.5))], { stroke: '#c084fc', w: 1.3, op: 0.85, dash: '4 4' });
           arc3(cs, Q, add3(Q, mul3(s, 1.5)), add3(Q, mul3(sp, 1.5)), 0.75, { stroke: '#ffd166', op: 0.95 });
           cV(`$\\arcsin|\\vec s\\cdot\\vec n|=${fz(ang)}^\\circ$`);
           cJ('紫色虚线是 s 在平面内的投影，紫金两线夹角即线面角');
@@ -125,13 +122,15 @@ export function createBoard(root) {
       cs.label(P1, 'P₁', { dx: -26, dy: -8, size: 13, fill: '#ff9e4a' });
       cs.label(P2, 'P₂', { dx: 16, dy: -8, size: 13, fill: '#67e8f9' });
       const cl = closest(P1, s1, P2, s2);
+      cs.line(P1, cl.Q1, { stroke: '#ffd166', w: 2 });
+      cs.line(P2, cl.Q2, { stroke: '#5cadff', w: 2 });
       const sinA = len3(cross3(s1, s2));
       cN(`$\\vec s_1=(${fz(s1.x)},\\ ${fz(s1.y)},\\ ${fz(s1.z)})$`);
-      if (sinA < 0.03) {
-        cRel('两直线平行（或重合）');
+      if (sinA < 1e-9) {
+        cRel(cl.dist < 1e-9 ? '两直线重合' : '两直线平行');
         cV(`$|\\vec s_1\\times\\vec s_2|=${fz(sinA)}$`);
         cJ('方向向量共线；再观察是否有公共点，有则重合');
-      } else if (cl.dist < 0.06) {
+      } else if (cl.dist < 1e-9) {
         cRel('两直线相交');
         cs.dot(cl.Q1, 5, { fill: '#4ade80' });
         cs.label(cl.Q1, 'Q', { dx: 14, dy: -8, size: 13, fill: '#4ade80' });
@@ -149,6 +148,12 @@ export function createBoard(root) {
         cJ('紫色段是公垂线段，它的长度即两异面直线的距离');
       }
     }
+    construction([
+      '比较两个法向量。若平行，再检查一个平面上的点是否也在另一个平面上。',
+      '计算 $\\vec s\\cdot\\vec n$。若为零，再将直线上一点代入平面方程。',
+      '先比较方向，再用最短距离判断两条直线是否有公共点。',
+    ][st.m]);
+    B.setLegend(legends[st.m]);
     cs.flush();
   };
 
@@ -174,9 +179,9 @@ export function createBoard(root) {
     btns.forEach((x, j) => x.classList.toggle('on', j === i));
     layout(i); B.render();
   };
-  B.btn('重置视角', () => { cam.yaw = Math.PI / 4; cam.pitch = 0.36; B.render(); });
 
   layout(0);
+  B.resetView();
   orbit(B, cam, () => B.render());
   B.hint('拖动画面旋转，从不同方向看平面与直线的相对位置');
   B.render();

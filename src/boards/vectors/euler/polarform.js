@@ -2,11 +2,13 @@
    复数 z 还可以用模 r 与辐角 θ 表示：z=r(cosθ+i sinθ)。
    横坐标是 r cosθ、纵坐标是 r sinθ，俯角 θ 从实轴正方向逆时针量起。
    拖动 Z 同时改 r 与 θ，虚线圆标出模，橙色弧标出辐角。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['gold', '复数 $z$'], ['orange', '辐角']]);
   const st = { r: 2, deg: 60, grid: true, labs: true };
   const PRE = [
     { nm: '① 60°', r: 2, deg: 60 },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 300°', r: 1.8, deg: 300 },
   ];
   const m = B.isoFit(-3.4, 3.4, -2.9, 2.9, [40, 34, 620, 380], 10);
-  const cT = B.chipM('三角形式'), cR = B.chipM('模与辐角'), cC = B.chipM('坐标'), cJ = B.chipM('判读');
+  const cT = B.readout('三角形式'), cR = B.readout('模与辐角'), cC = B.readout('坐标'), cJ = B.chipM('判读');
 
   const zt = (a, b) => Math.abs(b) < 1e-9 ? fmt(a, 2)
     : `${fmt(a, 2)}${b < 0 ? '-' : '+'}${fmt(Math.abs(b), 2)}\\mathrm{i}`;

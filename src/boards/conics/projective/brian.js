@@ -35,8 +35,8 @@ export function createBoard(root) {
       limiting.length ? `${limiting.join('、')} 取切点极限` : '',
     ].filter(Boolean).join(' · '));
   });
-  verdict = B.chip('Brianchon 点 B');
-  corners = B.chip('切线顶点');
+  verdict = B.chipM('Brianchon 点 B');
+  corners = B.readout('切线顶点');
   B.render();
   return B;
 }

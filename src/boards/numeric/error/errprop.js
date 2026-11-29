@@ -2,7 +2,8 @@
    输入 x₀ 带着误差 Δx，经过 y=f(x) 之后输出误差由斜率放大：|Δy|≈|f'(x₀)|·Δx。
    蓝色竖带是输入的误差范围，右侧红条是它被函数放大（或压缩）后落到 y 轴上的范围。
    各函数形状不同，同样的输入误差换来的输出误差可以差得很远。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const PRE = [
   { n: 'x²', t: 'x^2', f: x => x * x, df: x => 2 * x, xv: [0.2, 3.2], yv: [-1, 9.5], C: () => 2 },
@@ -13,9 +14,10 @@ const PRE = [
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '输入误差'], ['orange', '切线', 'dashed'], ['red', '输出范围']]);
   const st = { p: 0, x0: 1.6, h: 0.1 };
-  const cX = B.chipM('输入误差'), cY = B.chipM('输出误差'), cC = B.chipM('条件数'), cJ = B.chipM('判读');
+  const cX = B.readout('输入误差'), cY = B.readout('输出误差'), cC = B.readout('条件数'), cJ = B.chipM('判读');
   let cur = null;
 
   B.renderFn = () => {

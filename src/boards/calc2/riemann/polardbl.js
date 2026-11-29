@@ -2,7 +2,8 @@
    圆形区域用极坐标写最省事：面积元不是 dr dθ，而是 r dr dθ —— 离极点越远，
    同一段 dθ 扫过的弧越长。橙色小格是 (r,θ) 附近的一块，两条边长分别是 Δr 与 rΔθ。
    三个预设：① 圆 r≤2cosθ　② 半圆环　③ 心形线 r≤1+cosθ。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const P = [
   { n: '① $r\\le2\\cos\\theta$', rmax: t => 2 * Math.cos(t), t0: -Math.PI / 2, t1: Math.PI / 2, area: Math.PI },
@@ -11,11 +12,14 @@ const P = [
 ];
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  B.sideFormula("极坐标面积元")("$dA=r\\,dr\\,d\\theta$");
+  B.setLegend([["blue", "积分区域"], ["orange", "扇环小格"], ["gold", "取样位置", "point"]]);
   const st = { k: 0, r: 1.15, th: 35 };
-  const cR = B.chipM('$r$'), cXY = B.chipM('直角坐标'), cA = B.chipM('小格面积'), cJ = B.chipM('判读');
-  const m = B.isoFit(-2.15, 2.15, -2.15, 2.15, [46, 20, 400, 366], 16);
+  const cR = B.readout('$r$'), cXY = B.readout('直角坐标'), cA = B.readout('小格面积'), cJ = B.chipM('判读');
+  const m = B.isoFit(-2.7, 2.7, -2.7, 2.7, [32, 22, 581, 336], 17);
 
   const polar = (r, t) => V(m.px(r * Math.cos(t)), m.py(r * Math.sin(t)));
   const cellPts = (r0, t0, dr, dt) => {
@@ -59,7 +63,7 @@ export function createBoard(root) {
     const cps = cellPts(st.r, th, dr, dt);
     B.dyn.appendChild(mk('polygon', { points: cps.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), fill: '#ff9e4a', 'fill-opacity': .4, stroke: '#ff9e4a', 'stroke-width': 1.4 }, null));
     const P0 = polar(st.r, th);
-    B.dot(P0, 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
+    B.dot(P0, 5, { fill: '#ffd166' });
     B.seg(polar(0, th), P0, { stroke: '#ffd166', 'stroke-width': 1.3, 'stroke-opacity': .8 });
     B.tex(polar(0.55 * st.r, th), '$r$', { size: 12, color: '#ffd166', w: 24 });
 

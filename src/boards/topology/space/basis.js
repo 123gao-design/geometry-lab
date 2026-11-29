@@ -4,17 +4,19 @@
    A 里任一点都落在某颗蓝球里，这就是「基生成拓扑」的可视版。
    再按「子空间」一张：取一条直线 Y，球与 Y 的交是一段区间，
    Y 中的相对开集正由这些交生成。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { TopologyBoard } from '../topology-board.js';
+import { V, mk } from '../../../lib/board.js';
 
-const POLY = [[250, 66], [566, 66], [566, 200], [430, 200], [430, 362], [250, 362]];
+const POLY = [[68, 38], [384, 38], [384, 172], [248, 172], [248, 334], [68, 334]];
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { r: 26, sub: false, y: 250 };
+  const W = 456, H = 378;
+  const B = new TopologyBoard(root, W, H);
+  const st = { r: 26, sub: false };
 
-  const cN = B.chipM('基球'), cJ = B.chipM('判读');
+  const cN = B.readout('图中计数', 'mint'), cJ = B.chipM('判读');
 
+  const rule = B.sideFormula('构造'), radius = B.readout('球半径', 'gold');
   function inPoly(x, y) {
     let ins = false;
     for (let i = 0, j = POLY.length - 1; i < POLY.length; j = i++) {
@@ -23,33 +25,36 @@ export function createBoard(root) {
     }
     return ins;
   }
-  // 整颗球都在 A 里：圆周上取 24 个样点逐个查
-  function ballIn(cx, cy, r) {
-    if (!inPoly(cx, cy)) return false;
-    for (let k = 0; k < 24; k++) {
-      const a = k * Math.PI / 12;
-      if (!inPoly(cx + r * Math.cos(a), cy + r * Math.sin(a))) return false;
-    }
-    return true;
+  // 开球与多边形相切时，切点不属于球。
+  function ballIn(x, y, r) {
+    return POLY.every(([ax, ay], i) => {
+      const [bx, by] = POLY[(i + 1) % POLY.length];
+      const dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(x - ax - t * dx, y - ay - t * dy) >= r;
+    });
   }
 
   B.renderFn = () => {
+    radius(`$${st.r}$`);
+    rule(st.sub ? '$U_Y=U\\cap Y$' : '$A=\\bigcup_{B\\subseteq A}B$（取全部基球）');
+    B.setLegend(st.sub ? [['blue', '开球 $U$'], ['gold', '子空间 $Y$'], ['green', '相对开区间']]
+      : [['blue', '开集 $A$'], ['mint', '完全包含的球'], ['guide', '跨界的球', 'dashed']]);
     if (!st.sub) {
       // A 的轮廓
       mk('polygon', {
         points: POLY.map(p => p.join(',')).join(' '),
         fill: '#5cadff', 'fill-opacity': .09, stroke: '#5cadff', 'stroke-width': 1.8,
       }, B.dyn);
-      B.tex(V(272, 88), '$A$', { size: 16, color: '#5cadff', w: 30 });
+      B.tex(V(74, 20), '$A$', { size: 16, color: '#5cadff', w: 30 });
 
       // 网格点上的基球
       let full = 0, tot = 0;
-      for (let x = 260; x <= 560; x += 44) {
-        for (let y = 80; y <= 360; y += 44) {
+      for (let x = 78; x <= 378; x += 44) {
+        for (let y = 52; y <= 332; y += 44) {
+          if (!inPoly(x, y)) continue;
           tot++;
           const ok = ballIn(x, y, st.r);
-          const hit = inPoly(x, y);
-          if (!hit) continue;
           if (ok) full++;
           mk('circle', {
             cx: x, cy: y, r: st.r,
@@ -61,30 +66,30 @@ export function createBoard(root) {
           if (ok) B.dot(V(x, y), 2.4, { fill: '#67e8f9' });
         }
       }
-      B.tex(V(W / 2, H - 88), '蓝球整颗落在 $A$ 里，虚球跨出了边界', { size: 12.5, color: '#8fa3bd', w: 460, anchor: 'mid' });
-      cN(`$${full}$ / ${tot}`, full > 0 ? 'ok' : 'warn');
-      cJ('$A$ 内每点都落进一颗蓝球', 'ok');
+      cN(`$${full}/${tot}$`, full > 0 ? 'ok' : 'warn');
+      cJ('计数给出样本中完全包含于 $A$ 的球数与候选球数', 'ok');
     } else {
       // 子空间视角：Y 是一条直线，球与它的交是开区间
-      const y0 = st.y;
-      B.seg(V(60, y0), V(760, y0), { stroke: '#ffd166', 'stroke-width': 2.2 });
-      B.tex(V(766, y0 - 14), '$Y$', { size: 14, color: '#ffd166', w: 30 });
-      const cy = y0 - 34;
+      const y0 = H / 2 + 18;
+      B.seg(V(16, y0), V(W - 16, y0), { stroke: '#ffd166', 'stroke-width': 2.2 });
+      B.tex(V(W - 26, y0 - 15), '$Y$', { size: 14, color: '#ffd166', w: 30 });
+      const heights = [14, 34, 52];
       let cnt = 0;
-      for (let x = 220; x <= 560; x += 120) {
+      for (const [i, distance] of heights.entries()) {
+        const x = 82 + 146 * i, cy = y0 - distance;
         mk('circle', { cx: x, cy, r: st.r, fill: '#5cadff', 'fill-opacity': .09, stroke: '#5cadff', 'stroke-width': 1.4, 'stroke-dasharray': '4 4' }, B.dyn);
-        B.text(V(x, cy), '$U$', { fill: '#5cadff', 'font-size': 12, 'text-anchor': 'middle' });
-        if (st.r > 34) {
-          const h = Math.sqrt(st.r * st.r - 34 * 34);
+        B.tex(V(x, cy - 4), `$U_{${i+1}}$`, { size: 14, color: '#5cadff', w: 30, anchor: 'mid' });
+        if (st.r > distance) {
+          const h = Math.sqrt(st.r * st.r - distance * distance);
           B.seg(V(x - h, y0), V(x + h, y0), { stroke: '#4ade80', 'stroke-width': 6, 'stroke-opacity': .7, 'stroke-linecap': 'round' });
-          B.dot(V(x - h, y0), 3.4, { fill: '#4ade80' });
-          B.dot(V(x + h, y0), 3.4, { fill: '#4ade80' });
+          for (const cx of [x - h, x + h]) mk('circle', {
+            cx, cy: y0, r: 4, fill: '#12161f', stroke: '#4ade80', 'stroke-width': 1.5
+          }, B.dyn);
           cnt++;
         }
       }
-      B.tex(V(W / 2, H - 88), '绿段是 $U\\cap Y$：它在 $Y$ 里算开集，端点不算', { size: 12.5, color: '#8fa3bd', w: 460, anchor: 'mid' });
-      cN(`$U\\cap Y$：${cnt} 段`, cnt ? 'ok' : 'warn');
-      cJ('相对开集由交生成', 'ok');
+      cN(`$${cnt}$ 段`, cnt ? 'ok' : 'warn');
+      cJ(cnt ? '开球与直线相交，两个端点均不属于交集' : '当前交集为空集，它在子空间中也是开集', 'ok');
     }
   };
 

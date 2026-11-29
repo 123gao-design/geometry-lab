@@ -2,16 +2,17 @@
    三档：① 正方体挖去内切球 ② 长方体的外接球 ③ 正四面体的内切球与外接球。
    组合体按「大体积减小体积、外表面加内表面」合并；球半径由棱或面对称性给出。
    各面按面分色、半透明，球用正交投影下的正圆加三条大圆表示，拖动画面可旋转视角。 */
-import { Board } from '../../../lib/board.js';
-import { v3, add3, mul3, makeCam, Scene, circle3, orbit, FACE_COLORS } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, add3, mul3, makeCam, circle3, orbit, FACE_COLORS } from '../../../lib/solid3d.js';
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
   const cam = makeCam({ cx: 400, cy: 214, s: 95 });
   const st = { mode: 0, a: 2.0, b: 1.6, c: 1.2, t: 2.0 };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cA = B.chipM('体积 V'), cB = B.chipM('表面积 S'), cC = B.chipM('外接球 R'), cD = B.chipM('内切球 r');
+  const cA = B.readout('体积 V'), cB = B.readout('表面积 S'), cC = B.readout('外接球 R'), cD = B.readout('内切球 r');
 
   /* 正交投影下球的外轮廓正好是半径 R·s 的圆，再补三条大圆显出立体感 */
   const ball = (cs, R, col, op) => {
@@ -35,8 +36,14 @@ export function createBoard(root) {
     return { vs, fs };
   };
 
+  const legends = [
+    [['orange', '内切球']],
+    [['blue', '外接球'], ['gold', '体对角线']],
+    [['blue', '外接球'], ['orange', '内切球']],
+  ];
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    B.setLegend(legends[st.mode]);
+    const cs = new ChapterScene(B, cam);
     cam.cz = 0;
 
     if (st.mode === 1) {
@@ -106,7 +113,7 @@ export function createBoard(root) {
   sC = B.slider('宽 b', 1.0, 2.4, 0.05, st.b, v => { st.b = v; B.render(); }, 'b');
   sH = B.slider('高 c', 0.6, 2.0, 0.05, st.c, v => { st.c = v; B.render(); }, 'c');
   sT = B.slider('棱长 a', 1.4, 3.2, 0.05, st.t, v => { st.t = v; B.render(); }, 't');
-  B.btn('重置视角', () => { cam.yaw = Math.PI / 4; cam.pitch = 0.36; B.render(); });
+  B.switchGroup.appendChild(B.btn('重置视角', () => { cam.yaw = Math.PI / 4; cam.pitch = 0.36; B.render(); }, { preset: false }));
 
   orbit(B, cam, () => B.render());
   B.hint('拖动画面旋转，球与面、棱的切接关系看得清楚');

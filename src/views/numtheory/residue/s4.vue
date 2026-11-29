@@ -9,14 +9,14 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createRSA" />
-      <div class="cap">图 剩4 · <b>RSA 加密与解密</b>：报文先进黄色框、再进紫色框，最后在绿色框里被还原。看点：① 公钥里的 e 与私钥 d 由 <Katex tex="ed\equiv1\ (\mathrm{mod}\ \varphi(n))" /> 绑定，两者各自做一次模幂就回到原数；② 用到的模运算只有快速幂与求逆元，与前面几章的方法一致；③ 拖动报文或换一对素数，绿色框里的数始终与黄色框相同——只要 <Katex tex="\varphi(n)" /> 算对了。</div>
+      <div class="cap">图 剩4 · <b>RSA 加密与解密</b>。依次读取明文、密文和解密结果。改变报文，检查两次模幂能否还原它在模 <Katex tex="n" /> 下的余数。</div>
     </div>
 
     <h3 class="sec" id="s4-rsa">RSA 的三步</h3>
     <p><b>第一步，生成密钥。</b>随机取两个大素数 <Katex tex="p,q" />，算出 <Katex tex="n=pq" /> 与 <Katex tex="\varphi(n)=(p-1)(q-1)" />。选公钥指数 <Katex tex="e" />，通常取 65537，它足够大又是素数，且只含两个 1 的二进制位，求幂时乘法次数最少。再用扩展欧几里得算法求出 <Katex tex="d\equiv e^{-1}\pmod{\varphi(n)}" />。公开 <Katex tex="(n,e)" />，销毁 <Katex tex="p,q,\varphi(n)" />。</p>
     <p><b>第二步，加密。</b>把报文按字节切成小于 <Katex tex="n" /> 的整数块 <Katex tex="m" />，逐块算 <Katex tex="c\equiv m^{e}\pmod n" />。这一步只需要公钥，任何人都能做。</p>
     <p><b>第三步，解密。</b>持有私钥的一方算 <Katex tex="m\equiv c^{d}\pmod n" />。同样是一次模幂，复杂度与加密相当。</p>
-    <p>实际使用中还要求 <Katex tex="m" /> 与 <Katex tex="n" /> 互素，否则加密不成立。这一条几乎总是成立：<Katex tex="n" /> 只有 <Katex tex="p,q" /> 两个素因子，而报文块是随机取的，撞上因子的概率小到可以忽略。严格起见，实现时会先检查，撞上就换一块。</p>
+    <p>画板默认取 <Katex tex="n=35,\ m=7" />。这时明文与模数有公因子，仍然能够还原。下面分模 <Katex tex="p,q" /> 说明这一点。</p>
 
     <h3 class="sec" id="s4-why">为什么能解密</h3>
     <p>把两步连起来：<Katex tex="c^{d}\equiv(m^{e})^{d}=m^{ed}" />。需要说明 <Katex tex="m^{ed}\equiv m\pmod n" />。</p>

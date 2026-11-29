@@ -2,7 +2,8 @@
    指数型 y=A·e^{bx} 的数据，纵坐标取对数后变成直线 ln y = ln A + b·x；
    幂函数 y=A·x^b 的数据，两个坐标都取对数变成直线 ln y = ln A + b·ln x。
    直线用最小二乘拟合，再把截距还原成 A。左图是原坐标里的贴合情况，右图是取对数后的直线。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const XS = [0.5, 0.9, 1.3, 1.7, 2.1, 2.5];
 const rnd = i => {
@@ -12,9 +13,10 @@ const rnd = i => {
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '样本', 'point'], ['gold', '拟合曲线']]);
   const st = { mode: 0, A: 1.2, b: 0.55 };
-  const cA = B.chipM('回代得 $A$'), cB = B.chipM('回代得 $b$'), cR = B.chipM('变换后残差'), cJ = B.chipM('判读');
+  const cA = B.readout('回代得 $A$'), cB = B.readout('回代得 $b$'), cR = B.readout('变换后残差'), cJ = B.chipM('判读');
 
   const model = (x, A, b) => (st.mode === 0 ? A * Math.exp(b * x) : A * Math.pow(x, b));
   const data = () => XS.map((x, i) => {

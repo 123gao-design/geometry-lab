@@ -8,11 +8,11 @@
     <h3 class="sec" id="m3-chain">链式法则</h3>
     <p>一元复合函数的链式法则是「外层导数乘内层导数」。多元情形多了一层结构：终点的变化可以由好几条路径传来，每条路径各乘一遍，最后相加。把变量画成一张树状图，从 <Katex tex="z" /> 到 <Katex tex="t" /> 有几条路，公式里就有几项。</p>
     <p>以 <Katex tex="z=f(u,v)" />、<Katex tex="u=u(t)" />、<Katex tex="v=v(t)" /> 为例，树上有两条路：<Katex tex="z\to u\to t" /> 与 <Katex tex="z\to v\to t" />。沿第一条路乘 <Katex tex="f_u u'" />，沿第二条路乘 <Katex tex="f_v v'" />，两项相加得 <Katex tex="\dfrac{dz}{dt}" />。这里 <Katex tex="f_u" /> 在 <Katex tex="(u(t),v(t))" /> 处取值，是「站在当前点、沿 <Katex tex="u" /> 方向的变化率」。</p>
-    <p>画板左图把这两项画成了两个箭头：蓝色是梯度 <Katex tex="(f_u,f_v)" />，橙色是路径切向 <Katex tex="(u',v')" />，绿色是梯度在切向上的投影。右图曲线的切线斜率正好等于这个投影的长度，也就是 <Katex tex="\dfrac{dz}{dt}" />。拖动 <Katex tex="t" />，两条箭头同时转动，两者的配比与右图斜率同步变化。</p>
+    <p>画板左图把这两项画成了两个箭头：蓝色是梯度 <Katex tex="(f_u,f_v)" />，橙色是路径切向 <Katex tex="(u',v')" />，绿色是梯度在切向上的投影。这个有向投影给出单位弧长的变化率，乘以路径速率 <Katex tex="\sqrt{(u')^2+(v')^2}" />，就得到右图切线的斜率 <Katex tex="\dfrac{dz}{dt}" />。拖动 <Katex tex="t" />，两条箭头同时转动，两者的配比与右图斜率同步变化。</p>
 
     <div class="board-wrap">
       <BoardMount :factory="createChainComp" />
-      <div class="cap">图 微3a · <b>复合函数求导</b>：左图是 <Katex tex="z=u^2v" /> 的等值线与路径 <Katex tex="u=t" />、<Katex tex="v=t^2" />，右图是 <Katex tex="z(t)=t^4" />。看点：无论 <Katex tex="t" /> 取何值，右图切线的斜率都等于左图绿色投影的长度；<Katex tex="t" /> 小的时候梯度与切向的夹角大，投影短，斜率也小。</div>
+      <div class="cap">图 微3a · <b>复合函数求导</b>：左图是 <Katex tex="z=u^2v" /> 的等值线与路径 <Katex tex="u=t" />、<Katex tex="v=t^2" />，右图是 <Katex tex="z(t)=t^4" />。看点：无论 <Katex tex="t" /> 取何值，右图切线的斜率都等于梯度与速度向量的点积。<Katex tex="t" /> 小的时候梯度与切向的夹角大，投影短，斜率也小。</div>
     </div>
 
     <h3 class="sec" id="m3-one">一元中间变量</h3>

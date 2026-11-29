@@ -35,7 +35,7 @@ export function createBoard(root) {
   B.btn('曲线上', () => setPoint(CONICS[kind].on));
   B.btn('无穷远点', () => setPoint(CONICS[kind].direction));
   B.btn('取无穷远直线的极点', () => setPoint(CONICS[kind].poleOfInfinity));
-  const curve = B.chip('曲线'), pt = B.chip('P'), line = B.chip('p 的系数 (a,b,c)'), meaning = B.chip('几何含义');
+  const curve = B.readout('曲线'), pt = B.readout('P'), line = B.readout('p 的系数 (a,b,c)'), meaning = B.chip('几何含义');
 
   function path(points) {
     const d = points.map((p, i) => {

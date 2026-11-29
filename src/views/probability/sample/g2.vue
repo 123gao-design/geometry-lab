@@ -3,19 +3,20 @@
     title="频率与几何概型"
     sub="概率有两个常用的来源：反复试验中频率稳定到的那一个值，以及长度、面积这类可量测的比值。前者靠次数，后者靠图形。"
     :toc="[{ id: 'g2-freq', t: '频率的稳定性' }, { id: 'g2-class', t: '古典概型' }, { id: 'g2-geo', t: '几何概型' }, { id: 'g2-pit', t: '样本空间的等可能与有限' }]">
-    <div class="note good" id="g2-freq">在相同条件下重复试验，事件 <Katex tex="A" /> 出现的频率 <Katex tex="f_n(A)=\dfrac{m}{n}" /> 随次数增多总在一个常数附近摆动，摆动幅度越来越小，这个常数就是 <Katex tex="P(A)" />。</div>
+    <div class="note good">在相同条件下重复试验，事件 <Katex tex="A" /> 出现的频率 <Katex tex="f_n(A)=\dfrac{m}{n}" /> 随次数增多会随独立重复次数增多而趋于稳定。给定任意正的误差范围，频率落在真实概率附近这一范围内的概率趋于 1。事件的真实概率记为 <Katex tex="P(A)" />。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createFreqStab" />
-      <div class="cap">图 概2a · <b>频率的稳定性</b>：一枚正面概率为 <Katex tex="p" /> 的硬币连投 <Katex tex="n" /> 次，折线是前 <Katex tex="k" /> 次中正面所占的比例，金色虚线是 <Katex tex="p" />。看点：次数少时折线大幅跳动，上到几百次后贴着虚线，偏差进入 2 倍标准差的范围；把 <Katex tex="n" /> 拉回几十次，折线立刻重新乱摆。上方一排小方块是最近若干次的结果，金色为正面。</div>
+      <BoardMount :factory="mountCoin" />
+      <G2PlotExample v-if="coinOptions" class="coin-g2" type="Line" :options="coinOptions" title="累计正面频率与理论概率" />
+      <div class="cap">图 概2a · <b>频率的稳定性</b>：一枚正面概率为 <Katex tex="p" /> 的硬币连投 <Katex tex="n" /> 次，折线是前 <Katex tex="k" /> 次中正面所占的比例，金色虚线是 <Katex tex="p" />。看点：纵轴每条细虚线相隔 <Katex tex="0.05" />，相邻主刻度相隔 <Katex tex="0.10" />。沿次数轴比较早期和后期的波动，红点表示末次频率，将指针移到折线上可查看该次投掷的累计读数。上方一排小方块是最近若干次的结果，金色为正面。</div>
     </div>
     <div class="board-wrap">
       <BoardMount :factory="createGeoProb" />
-      <div class="cap">图 概2b · <b>几何概型</b>：① 档在线段 <Katex tex="[0,6]" /> 上取点，拖动两端移动金色区间，概率就是长度之比，下方一行散点是同一批随机点；② 档在正方形里撒点，拖动半径改圆的大小，概率由面积之比给出。两档的频率都只是把比值量出来，点撒得越多越贴近。</div>
+      <div class="cap">图 概2b · <b>几何概型</b>：① 档在线段 <Katex tex="[0,6]" /> 上取点，用滑块改变金色区间，数轴上方的浅青色点表示命中。点的横坐标是取样位置，纵向错开方便看清；下方两条横条用同一标尺比较长度占比与命中频率；② 档在正方形里撒点，拖动半径改圆的大小，概率由面积之比给出。两档的频率都只是把比值量出来，点撒得越多越贴近。</div>
     </div>
 
     <h3 class="sec" id="g2-freq">频率的稳定性</h3>
     <p>掷硬币的历史记录里，正面出现的比例总在 0.5 上下：投 10 次可能是 0.6，投 100 次多半在 0.45 到 0.55 之间，投上千次往往只差几个千分点。这种稳定不是巧合，而是大量独立试验平均下来的结果，次数越多，平均结果的波动越小。</p>
-    <p>图 概2a 用一枚有偏的硬币演示这一点：折线在前几次能从 0 跳到 1，几百次以后就在 <Katex tex="p" /> 附近小幅起落。偏差通常不超过两倍的标准差 <Katex tex="\sqrt{p(1-p)/n}" /> 的两倍，这个量随 <Katex tex="n" /> 增大而趋于零。频率与概率的关系是估计与被估计：概率客观存在，频率是量它的手段。</p>
+    <p>图 概2a 用一枚有偏的硬币演示这一点：折线在前几次常有较大起伏，次数增加后通常在 <Katex tex="p" /> 附近小幅起落。频率的标准差为 <Katex tex="\sqrt{p(1-p)/n}" />，这个量随 <Katex tex="n" /> 增大而趋于零。频率与概率的关系是估计与被估计：概率客观存在，频率是量它的手段。</p>
 
     <h3 class="sec" id="g2-class">古典概型</h3>
     <p>若样本空间只含有限个样本点，且每个样本点出现的可能性相同，事件 <Katex tex="A" /> 含 <Katex tex="m" /> 个样本点、样本空间含 <Katex tex="n" /> 个样本点，则 <Katex tex="P(A)=\dfrac{m}{n}" />。这就是古典概型，算概率归结为两次数数：数总样本点、数事件里的样本点。</p>
@@ -23,7 +24,7 @@
 
     <h3 class="sec" id="g2-geo">几何概型</h3>
     <p>把等可能的对象从有限个样本点换成一段线段、一块区域，概率就由长度或面积的比给出：<Katex tex="P(A)=\dfrac{\text{构成事件 } A \text{ 的测度}}{\text{试验全部结果的测度}}" />。在 <Katex tex="[0,6]" /> 上随机取一点，落在 <Katex tex="[1.4,3.8]" /> 内的概率是 <Katex tex="2.4/6=0.4" />；在正方形内随机撒点，落进圆内的概率是圆面积与正方形面积之比。</p>
-    <p>图 概2b 的两个档位各画一种。长度档拖动 <Katex tex="a" />、<Katex tex="b" /> 改变金色区间，概率读数立即跟着变；面积档拖动半径，<Katex tex="\pi r^2" /> 与边长平方之比随之改变。两档下面都撒了一批固定的随机点，落进目标区域的点数占比是频率，它总是朝概率读数靠拢，但不等于概率 —— 随机取点恰好落在边界上的机会为零，所以端点开闭不影响结果。</p>
+    <p>图 概2b 的两个档位各画一种。长度档拖动 <Katex tex="a" />、<Katex tex="b" /> 改变金色区间，概率读数立即跟着变；面积档拖动半径，<Katex tex="\pi r^2" /> 与边长平方之比随之改变。两档各用一批固定的随机样本，命中数占样本数的比例给出频率。均匀取点时，恰好落在区间端点或圆周上的概率为零，因此是否包含边界不影响理论概率。</p>
 
     <h3 class="sec" id="g2-pit">样本空间的等可能与有限</h3>
     <div class="note warn tip">
@@ -39,10 +40,26 @@
   </ChPage>
 </template>
 <script setup>
+import { shallowRef } from 'vue';
+import G2PlotExample from '../stat/gallery/G2PlotExample.vue';
 import ChPage from '../../../components/ChPage.vue';
 import BoardMount from '../../../components/BoardMount.vue';
 import Katex from '../../../components/Katex.vue';
 import { createBoard as createFreqStab } from '../../../boards/probability/sample/freqstab.js';
 import { createBoard as createGeoProb } from '../../../boards/probability/sample/geoprob.js';
 import { SAM_CHAPTERS } from './samnav.js';
+const coinOptions = shallowRef(null);
+function mountCoin(root) {
+  return createFreqStab(root, (rows, p) => {
+    coinOptions.value = {
+      data: rows, xField: '次数', yField: '累计频率',
+      meta: { 次数: { type: 'linear', nice: false }, 累计频率: { min: 0, max: 1, tickInterval: 0.1 } },
+      tooltip: { fields: ['次数', '正面数', '累计频率'], showCrosshairs: true },
+      annotations: [{ type: 'line', start: ['min', p], end: ['max', p], style: { lineDash: [5, 4] }, text: { content: '理论概率 ' + p, position: 'right' } }],
+    };
+  });
+}
 </script>
+<style scoped>
+.coin-g2 { margin: 2px 12px; }
+</style>

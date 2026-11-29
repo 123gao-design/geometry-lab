@@ -1,13 +1,14 @@
 /* 图 递3 · 蛛网图机
    递推 a_{n+1}=(a_n+c)/a_n 只由当前项决定下一项，把映射 f(x)=1+c/x 画出来，
    从 (a_1,0) 出发「竖直到曲线、水平到 y=x」反复走，折线就是数列的轨迹。
-   折线收敛到曲线与 y=x 的交点 —— 不动点，解 x=(x+c)/x 即 x²−x−c=0。
-   局部坐标：图区 rect=[64,62,356,346]，右栏 x∈[470,844]。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+   折线收敛到曲线与 y=x 的交点 —— 不动点，解 x=(x+c)/x 即 x²−x−c=0。 */
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const W = 467, H = 424;
+  const B = new ChapterBoard(root, W, H, { proof: true });
+  B.setLegend([['gold', '$y=x$', 'dashed'], ['blue', '$y=f(x)$'], ['violet', '迭代路径'], ['orange', '不动点', 'point']]);
   const st = { c: 1, a1: 1, grid: true, labs: true };
   const PRE = [
     { nm: '① c=1', c: 1, a1: 1 },
@@ -16,8 +17,11 @@ export function createBoard(root) {
   ];
   const f = v => (v + st.c) / v;
   const fix = () => (1 + Math.sqrt(1 + 4 * st.c)) / 2;
-  const cRec = B.chipM('递推式'), cFix = B.chipM('不动点'), cJ = B.chipM('判读');
+  const cRec = B.readout('递推式'), cFix = B.readout('不动点'), cJ = B.chipM('判读');
 
+  B.sideFormula('读蛛网图')('竖直到 $y=f(x)$ 取下一项，再水平移到 $y=x$，把这项作为下一次输入。');
+  B.sideFormula('寻找交点')('$x=f(x)=1+c/x$，整理得 $x^2-x-c=0$。');
+  const positive = B.sideFormula('正半轴上的不动点');
   B.renderFn = () => {
     const xf = fix(), a1 = st.a1, fa = f(a1);
     const xm = Math.max(xf, a1, fa) + 0.9, ym = Math.max(xf, a1, fa) + 0.9;
@@ -43,23 +47,11 @@ export function createBoard(root) {
     B.dot(V(m.px(a1), m.py(0)), 4.4, { fill: '#5cadff', stroke: '#0a0d14', 'stroke-width': 1 });
     B.dot(V(m.px(xf), m.py(xf)), 5, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.2 });
     B.tex(V(m.px(xf) + 10, m.py(xf) - 12), `$x\\approx${fmt(xf, 2)}$`, { size: 11.5, anchor: 'start', color: '#ff9e4a', w: 90 });
-    // 标题
-    B.tex(V(64, 30), '折线反复「竖到曲线、横到 $y=x$」，尽头是不动点', { size: 14, anchor: 'start', w: 780 });
-    // 右栏
-    const L = (y, s, o = {}) => B.tex(V(470, y), s, { size: o.size || 12.5, anchor: 'start', w: 370, color: o.color });
-    L(78, '递推式 $a_{n+1}=\\dfrac{a_n+c}{a_n}$');
-    L(112, '把它看成映射 $f(x)=\\dfrac{x+c}{x}$');
-    L(160, '若数列停在某个值 $x$ 上，', { size: 11.5 });
-    L(186, '这个值要满足 $x=f(x)$：', { size: 11.5 });
-    L(220, '$x=\\dfrac{x+c}{x}$，即 $x^2-x-c=0$', { color: '#ffd166' });
-    L(256, `$x=\\dfrac{1+\\sqrt{1+4c}}{2}=${fmt(xf, 3)}$`, { size: 12 });
-    L(300, '这样的点叫不动点。', { size: 11.5 });
-    L(326, '折线每一步都朝它靠近，', { size: 11.5 });
-    L(352, '所以数列收敛到不动点。', { size: 11.5 });
+    positive(`$x=\\dfrac{1+\\sqrt{1+4c}}{2}\\approx ${fmt(xf, 3)}$`);
     // 徽章
     cRec(`$a_{n+1}=\\dfrac{a_n+${fmt(st.c, 1)}}{a_n}$`);
-    cFix(`$x^2-x-${fmt(st.c, 1)}=0,\\ x=${fmt(xf, 3)}$`);
-    cJ(a1 < xf ? '从下方出发，逐项增大，逼近不动点' : a1 > xf ? '从上方出发，逐项减小，逼近不动点' : '起点即不动点，数列各项不变');
+    cFix(`$x^2-x-${fmt(st.c, 1)}=0,\\ x\\approx ${fmt(xf, 3)}$`);
+    cJ(a1 < xf ? '首项在不动点下方，随后各项交替落在两侧，逐渐逼近交点' : a1 > xf ? '首项在不动点上方，随后各项交替落在两侧，逐渐逼近交点' : '起点即不动点，数列各项不变');
   };
 
   const slC = B.slider('c =', 0.5, 4, 0.5, 1, v => { st.c = v; B.render(); });

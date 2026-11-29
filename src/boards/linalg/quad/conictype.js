@@ -3,15 +3,18 @@
    右栏是对应那条曲线 λ₁x'² + λ₂y'² = 1 的样子。拖动左栏的点，
    曲线在椭圆、双曲线、空集之间切换；点落到坐标轴上时，二次型退化。
    分类只依赖两个数的符号，这就是「二次型标准形」的全部内容。 */
-import { Board, V, mk, fmt, marchSegs } from '../../../lib/board.js';
+import { V, mk, fmt, marchSegs } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const W = 548, H = 284;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.chipRow.classList.add('paired-notes');
   const st = { l1: 1.6, l2: .7 };
-  const m1 = B.isoFit(-2.3, 2.3, -2.3, 2.3, [30, 52, 300, 300], 0);
-  const m2 = B.isoFit(-2.7, 2.7, -2.7, 2.7, [420, 52, 300, 300], 0);
-  const cE = B.chipM('特征值'), cD = B.chipM('行列式与迹'), cT = B.chipM('曲线类型'), cJ = B.chipM('判读');
+  const m1 = B.isoFit(-2.3, 2.3, -2.3, 2.3, [14, 39, 246, 232], 0);
+  const m2 = B.isoFit(-2.7, 2.7, -2.7, 2.7, [288, 39, 246, 232], 0);
+  const cE = B.readout('特征值'), cD = B.readout('行列式与迹'), cT = B.chipM('曲线类型'), cJ = B.chipM('判读');
+  const equation = B.sideFormula('当前主轴方程'), decision = B.sideFormula('怎样判断');
   const th = 25 * Math.PI / 180;
   const v1 = [Math.cos(th), Math.sin(th)], v2 = [-Math.sin(th), Math.cos(th)];
   const sp2 = (x, y) => V(m2.px(x), m2.py(y));
@@ -24,8 +27,14 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    // 左栏：(λ₁, λ₂) 平面
-    B.grid({ ...m1, sx: 1, sy: 1, grid: true, labs: true, axLab: 'λ₁', ayLab: 'λ₂' });
+    const colors = B.diagramColors;
+    for (const [left, title] of [[2, '特征值平面'], [276, '对应的等值线']]) {
+      mk('rect', { x: left, y: 5, width: 270, height: H - 10, rx: 10,
+        fill: B.wash('blue', .03), stroke: colors.rule, 'stroke-opacity': .45 }, B.dyn);
+      B.tex(V(left + 135, 21), title, { size: 15, anchor: 'mid', w: 140, color: colors.ink });
+    }
+    // 左栏的色块铺在刻度和坐标轴下面。
+
     const region = (x0, y0, x1, y1, col, op) => {
       const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
         .map(([x, y]) => `${m1.px(x).toFixed(1)},${m1.py(y).toFixed(1)}`).join(' ');
@@ -35,16 +44,18 @@ export function createBoard(root) {
     region(-2.25, .06, -.06, 2.25, '#4ade80', .075);
     region(.06, -2.25, 2.25, -.06, '#4ade80', .075);
     region(-2.25, -2.25, -.06, -.06, '#ff7b8a', .085);
+    B.grid({ ...m1, sx: 1, sy: 1, lx: 2, ly: 2, axLab: 'λ₁', ayLab: 'λ₂' });
     B.text(V(m1.px(1.25), m1.py(1.35)), '椭圆', { fill: '#5cadff', 'font-size': 12.5, 'text-anchor': 'middle' });
     B.text(V(m1.px(-1.2), m1.py(1.35)), '双曲线', { fill: '#4ade80', 'font-size': 12.5, 'text-anchor': 'middle' });
     B.text(V(m1.px(1.2), m1.py(-1.35)), '双曲线', { fill: '#4ade80', 'font-size': 12.5, 'text-anchor': 'middle' });
     B.text(V(m1.px(-1.2), m1.py(-1.35)), '空集', { fill: '#ff7b8a', 'font-size': 12.5, 'text-anchor': 'middle' });
-    B.text(V(m1.px(.95), m1.py(-.18)), '退化', { fill: '#8fa3bd', 'font-size': 10.5, 'text-anchor': 'middle' });
 
     // 当前点
     const P = V(m1.px(st.l1), m1.py(st.l2));
-    B.dot(P, 6.5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.6 });
-    B.tex(V(P.x + 12, P.y - 6), '$P$', { size: 12.5, anchor: 'start', color: '#ffd166' });
+    const nearRight = st.l1 > 1.6;
+    B.tex(V(P.x + (nearRight ? -8 : 8), P.y + (st.l2 > 1.75 ? 12 : -10)), '$P$', {
+      size: 13, anchor: nearRight ? 'end' : 'start', w: 25, color: colors.gold,
+    });
 
     // 右栏：对应曲线
     B.grid({ ...m2, sx: 1, sy: 1, grid: true, labs: true });
@@ -65,25 +76,29 @@ export function createBoard(root) {
       B.seg(sp2(v[0] * 2.6, v[1] * 2.6), sp2(-v[0] * 2.6, -v[1] * 2.6), { stroke: col, 'stroke-width': 1.2, 'stroke-dasharray': '6 5', 'stroke-opacity': .55 });
     });
     B.dot(sp2(0, 0), 3.2, { fill: '#aebdd2' });
-    if (kind === 'empty') B.textM(V(m2.px(0) - 62, m2.py(1.55)), '没有实数曲线', { 'font-size': 13, fill: '#ff7b8a' });
+    if (kind === 'empty') B.tex(sp2(1.2, 1.45), '无实点', { size: 14, w: 70, anchor: 'mid', color: colors.red });
 
-    // 下方说明
-    const name = { ellipse: '椭圆', hyperbola: '双曲线', degen2: '两条平行直线', empty: '空集' }[kind];
-    B.textM(V(30, 388), `$\\lambda_1\\lambda_2=${fmt(st.l1 * st.l2, 2)}$，$\\lambda_1+\\lambda_2=${fmt(st.l1 + st.l2, 2)}$`, { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'start' });
-    B.textM(V(30, 410), kind === 'ellipse' ? '乘积为正、和为正：两项都取正号，等号右边才凑得出来'
-      : kind === 'hyperbola' ? '乘积为负：一项为正一项为负，沿一条轴放大、沿另一条轴翻转'
-        : kind === 'degen2' ? '有一个特征值为零：二次型只含一个方向，等值线退成一对平行线'
-          : '两项都取负（或全零）：左边非正，永远等不到正的常数', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(420, 388), '判断顺序：先看乘积', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(420, 410), '正 → 椭圆或空集，再看和；负 → 双曲线', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-
-    cE(`$(${fmt(st.l1, 2)},\\ ${fmt(st.l2, 2)})$`);
-    cD(`$${fmt(st.l1 * st.l2, 2)},\\ ${fmt(st.l1 + st.l2, 2)}$`);
+    const circle = kind === 'ellipse' && Math.abs(st.l1 - st.l2) < 1e-10;
+    const name = circle ? '圆' : { ellipse: '椭圆', hyperbola: '双曲线', degen2: '两条平行直线', empty: '空集' }[kind];
+    const det = st.l1 * st.l2, trace = st.l1 + st.l2;
+    const positiveAxis = st.l1 > 0 ? "x'" : "y'";
+    const terms = [[st.l1, "x'^2"], [st.l2, "y'^2"]].filter(([value]) => value !== 0);
+    const lhs = terms.map(([value, variable], index) => {
+      const sign = value < 0 ? '-' : index ? '+' : '';
+      return sign + (Math.abs(value) === 1 ? '' : Number(Math.abs(value).toFixed(2))) + variable;
+    }).join('') || '0';
+    const rounded = terms.some(([value]) => Math.abs(value - Number(value.toFixed(2))) > 1e-10);
+    equation(`$${lhs}${rounded ? '\\approx' : '='}1$`);
+    decision(det < 0 ? '行列式为负，两个特征值异号，可直接判为双曲线。'
+      : det > 0 ? '行列式为正，两个特征值同号。再用迹的正负区分椭圆与空集。'
+        : '行列式为零。迹为正时得到两条平行直线，迹为零或负时为空集。');
+    B.setLegend([['gold', '参数点 $P$', 'point'], ['gold', "主轴 $x'$", 'dashed'], ['violet', "主轴 $y'$", 'dashed']]);
+    cE(`$(${fmt(st.l1, 2)},\\,${fmt(st.l2, 2)})$`);
+    cD(`$\\det A=${fmt(det, 3)}$，$\\operatorname{tr} A=${fmt(trace, 2)}$`);
     cT(name, kind === 'ellipse' || kind === 'hyperbola' ? 'ok' : 'warn');
-    cJ(kind === 'ellipse' ? '两个 λ 同正：正定二次型，等值线闭合成椭圆'
-      : kind === 'hyperbola' ? '两个 λ 异号：不定，等值线是两支，沿负号那条轴张开'
-        : kind === 'degen2' ? '零特征值：降维，二次型只在一条方向上变化'
-          : '负定或零型：左边取不到正值，方程没有实数解');
+    cJ(circle ? '两正特征值相等，两条半轴等长。' : kind === 'ellipse' ? '两个特征值均为正，等值线闭合。'
+      : kind === 'hyperbola' ? `沿正特征值对应的 $${positiveAxis}$ 轴张开。`
+        : kind === 'degen2' ? `$${positiveAxis}$ 有两个取值，另一坐标可任取。` : '二次型始终不大于零，无法取到 $1$。');
   };
 
   B.handle({
@@ -95,6 +110,7 @@ export function createBoard(root) {
       y = Math.max(-2.15, Math.min(2.15, y));
       st.l1 = Math.abs(x) < .18 ? 0 : x;
       st.l2 = Math.abs(y) < .18 ? 0 : y;
+      pre.forEach((button, i) => button.classList.toggle('on', st.l1 === PRE[i].v[0] && st.l2 === PRE[i].v[1]));
     },
   });
 
@@ -110,7 +126,8 @@ export function createBoard(root) {
     B.render();
   }));
 
-  B.hint('拖动左栏的点：两个特征值的符号一改，曲线的类型就换');
+  pre[0].classList.add('on');
+  B.hint('拖动特征值平面的金色点，观察相邻等值线图；靠近坐标轴时，点会吸附到轴上。');
   B.render();
   return B;
 }

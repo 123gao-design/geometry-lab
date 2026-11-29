@@ -38,7 +38,7 @@ export function createBoard(root) {
   B.toggleBtn('显示极点与极线', showPolar, on => { showPolar = on; B.render(); });
   B.btn('AB 与 CD 平行', () => { selected = 0; vertices = [V(178, 158), V(464, 158), V(616, 348), V(401, 348)]; B.render(); });
   B.btn('复位', () => { selected = 0; vertices = [...initial]; B.render(); });
-  const ratio = B.chip('所选边的交叉比'), status = B.chip('所选边的调和点');
+  const ratio = B.readout('所选边的交叉比'), status = B.readout('所选边的调和点');
 
   B.renderFn = () => {
     buttons.forEach((button, i) => {

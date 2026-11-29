@@ -20,15 +20,15 @@ export function createBoard(root) {
   const P = () => V(E().x, G().y);
   const T = () => V(C.x + st.s * a * Math.cos(st.t), C.y + a * Math.sin(st.t));
 
-  const cP = B.chipM('$P=(a\\sec t,\\ b\\tan t)$'), cV = B.chip('消参验证'), cEt = B.chip('割线 · 切线');
+  const cP = B.readout('$P=(a\\sec t,\\ b\\tan t)$'), cV = B.chip('消参验证'), cEt = B.readout('割线 · 切线');
   B.toggleBtn('▶ 扫描 t', true, on => { st.run = on; });
   const sT = B.slider('t（参数角°）', -66, 66, 0.5, st.t * 180 / Math.PI, v => { st.t = v * Math.PI / 180; B.render(); });
 
   B.renderFn = () => {
     const e = E(), g = G(), p = P(), t = T();
     // 轴与渐近线
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(C.x, 20), V(C.x, H - 20), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 20), V(C.x, 20), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     B.inf(C, V(C.x + a, C.y + b), { stroke: plotInk.guide, 'stroke-width': 1.2, 'stroke-dasharray': '7 6', opacity: 0.6 });
     B.inf(C, V(C.x + a, C.y - b), { stroke: plotInk.guide, 'stroke-width': 1.2, 'stroke-dasharray': '7 6', opacity: 0.6 });
     B.textM(V(C.x + 168, C.y - 100), '渐近线 $y=\\pm(b/a)x$', { fill: plotInk.guide, 'font-size': 11 });

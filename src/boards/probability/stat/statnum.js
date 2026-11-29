@@ -1,15 +1,17 @@
 /* 图 统2 · 样本的数字特征
    一组 10 个数据点在数轴上堆叠，金色那点可以拖动。平均数画成金色竖线，中位数画成紫色竖线。
    下方每一行是一个数据点到平均数的距离，绿色向右、红色向左：方差的平方和就是这些距离平方的总和。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const FIXED = [1, 2, 2, 3, 3, 4, 4, 5, 9];
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['orange', '平均数'], ['violet', '中位数'], ['gold', '可调样本', 'point']]);
   const st = { x: 6 };
-  const cM = B.chipM('平均数'), cMd = B.chipM('中位数'), cV = B.chipM('方差与标准差'), cZ = B.chipM('众数'), cJ = B.chipM('判读');
+  const cM = B.readout('平均数'), cMd = B.readout('中位数'), cV = B.readout('方差与标准差'), cZ = B.readout('众数'), cJ = B.chipM('判读');
 
   const X0 = 110, XS = 60, AY = 250;
   const px = x => X0 + x * XS;

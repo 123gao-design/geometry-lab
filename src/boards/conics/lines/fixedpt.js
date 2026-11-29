@@ -15,7 +15,7 @@ export function createBoard(root) {
   const Kstar = -(bb / aa) * (1 + e) / (1 - e);   // 定点=右焦点时的 K
   const st = { K: -3.18, u: 40, run: false, dir: 1 };
 
-  const cT = B.chip('定点判读'), cK = B.chip('约束参数'), cM = B.chip('斜率积实测');
+  const cT = B.chip('定点判读'), cK = B.readout('约束参数'), cM = B.readout('斜率积实测');
 
   const sK = B.slider('斜率积 K', -6, -0.2, 0.02, -3.18, v => { st.K = v; B.render(); });
   const sU = B.slider('弦位置 u°', 15, 80, 1, 40, v => { st.u = v; B.render(); });
@@ -39,8 +39,8 @@ export function createBoard(root) {
 
   B.renderFn = () => {
     // 椭圆、轴、顶点、焦点
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.1 });
-    B.seg(V(C.x, 16), V(C.x, H - 16), { stroke: plotInk.axis, 'stroke-width': 1.1 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.1, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 16), V(C.x, 16), { stroke: plotInk.axis, 'stroke-width': 1.1, head: 7, wide: 3 });
     const pts = [];
     for (let t = -Math.PI; t <= Math.PI + 1e-9; t += 0.03) pts.push(`${(C.x + a * Math.cos(t)).toFixed(1)},${(C.y + b * Math.sin(t)).toFixed(1)}`);
     mk('polyline', { points: pts.join(' '), fill: 'none', stroke: plotInk.teal, 'stroke-width': 2.2 }, B.dyn);

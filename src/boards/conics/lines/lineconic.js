@@ -14,12 +14,13 @@ const statusText = {
 export function createBoard(root) {
   const W = 860, H = 430, scale = 100;
   const B = createConicLab(root, W, H);
+  B.chipRow.classList.add('paired-notes');
   const center = V(424, 218), vertex = V(232, 218), a = 1.8, b = 1.12, p = 1.4;
   const asym = Math.atan2(b, a);
   const st = { mode: 'e', angle: 35 * Math.PI / 180, anchor: V(375, 199) };
   const origin = () => st.mode === 'p' ? vertex : center;
   const status = B.chip('位置关系'), visibleCount = B.chip('显示范围');
-  const coefficients = B.chip('A、B、C'), discriminant = B.chip('Δ');
+  const coefficients = B.readout('A、B、C'), discriminant = B.readout('Δ');
 
   const modes = {};
   for (const [key, label] of [['e', '椭圆'], ['h', '双曲线'], ['p', '抛物线']]) {

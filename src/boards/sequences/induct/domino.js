@@ -2,14 +2,16 @@
    把命题 P(1),P(2),… 画成一排卡片。数学归纳法只有两步：
    ① 第一张成立；② 任意一张成立都能推出下一张。两步齐备，整排卡片逐个倒下。
    局部坐标：卡片 x 从 90 起、间距 78，卡面 y∈[150,214]。 */
-import { Board, mk, V } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 380;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['green', '已证命题'], ['gold', '待推出的命题']]);
   const st = { k: 1 };
   const N = 9;
-  const c1 = B.chipM('已证到'), c2 = B.chipM('正在推'), cJ = B.chipM('判读');
+  const c1 = B.readout('已证到'), c2 = B.readout('正在推'), cJ = B.chipM('判读');
   const cx = i => 90 + (i - 1) * 78;
 
   B.renderFn = () => {

@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createPartDeriv" />
-      <div class="cap">图 微2 · <b>偏导数与全微分</b>：曲面 <Katex tex="z=f(x,y)" /> 上取切点 <Katex tex="P_0" />，过它作 <Katex tex="y=y_0" /> 与 <Katex tex="x=x_0" /> 两张竖直截面，绿、橙两条曲线在 <Katex tex="P_0" /> 处的切线斜率就是两个偏导数；两条切线张成金色的切平面。拖 <Katex tex="\Delta x" />、<Katex tex="\Delta y" />：绿点落在切平面上，紫点落在真实曲面上，红线段是 <Katex tex="\Delta z-dz" />。看点：① 抛物面的切平面贴着曲面，红线很短；② 鞍面的一条切线朝上、一条朝下，红线随离 <Katex tex="P_0" /> 的远近变长。</div>
+      <div class="cap">图 微2 · <b>偏导数与全微分</b>。绿、橙实线分别沿 <Katex tex="x" /> 和 <Katex tex="y" /> 方向截取曲面，同色虚线是它们在 <Katex tex="P_0" /> 处的切线。拖动增量滑块，青色点 <Katex tex="T" /> 给出金色切平面的预测高度，紫色点 <Katex tex="Q" /> 给出同一位置的曲面高度。红线段连接这两个点，误差的正负可从右侧读数核对。</div>
     </div>
 
     <h3 class="sec" id="m2-part">偏导数</h3>
@@ -17,14 +17,14 @@
     <p>高阶偏导同理。<Katex tex="f_{xx}" /> 是对 <Katex tex="x" /> 求两次，<Katex tex="f_{xy}" /> 是先对 <Katex tex="x" />、再对 <Katex tex="y" />。当两个混合偏导数 <Katex tex="f_{xy}" /> 与 <Katex tex="f_{yx}" /> 都连续时二者相等，这一条让后面的海塞矩阵与全微分公式里的交叉项只有一个值。</p>
 
     <h3 class="sec" id="m2-geo">几何意义</h3>
-    <p><Katex tex="f_x(x_0,y_0)" /> 是曲面与竖直平面 <Katex tex="y=y_0" /> 的交线在 <Katex tex="P_0" /> 处的切线斜率，<Katex tex="f_y" /> 是另一张截面 <Katex tex="x=x_0" /> 上的切线斜率。画板里绿线与橙线正是这两条交线，两条切一上一下，斜率一正一负，鞍面的形状就出来了。</p>
+    <p><Katex tex="f_x(x_0,y_0)" /> 是曲面与竖直平面 <Katex tex="y=y_0" /> 的交线在 <Katex tex="P_0" /> 处的切线斜率，<Katex tex="f_y" /> 是另一张截面 <Katex tex="x=x_0" /> 上的切线斜率。画板里绿线与橙线正是这两条交线，在鞍面上，绿色截线开口向上，橙色截线开口向下。拖动切点，可以看到两条切线的斜率各自变化。</p>
     <p>两条切线相交于 <Katex tex="P_0" />，它们张成一个平面，叫<b>切平面</b>。切平面是曲面在 <Katex tex="P_0" /> 附近最好的平面替身，它的方程是</p>
     <p style="text-align:center"><Katex display tex="z-z_0=f_x(x_0,y_0)(x-x_0)+f_y(x_0,y_0)(y-y_0)." /></p>
     <p>它也可以写成 <Katex tex="f_x\Delta x+f_y\Delta y-\Delta z=0" /> 的形式，看出切平面就是全微分取等号时的那张平面。</p>
 
     <h3 class="sec" id="m2-diff">全微分</h3>
     <p>切平面上的高度变化 <Katex tex="dz=f_x\Delta x+f_y\Delta y" /> 叫全微分，它是 <Katex tex="\Delta z" /> 的线性主部。可微的定义要求这个近似是<b>一致的</b>：误差 <Katex tex="\Delta z-dz" /> 相对于 <Katex tex="\rho" /> 是高阶无穷小，而不管 <Katex tex="(\Delta x,\Delta y)" /> 沿哪个方向趋于零。</p>
-    <p>画板把这一点画得很直接。绿点在切平面上，紫点在曲面上，两者之差就是误差。第一档抛物面的曲面向上弯，切平面在它下方，误差随距离按二次增长，比例系数正是二阶偏导；第二档鞍面沿两个坐标轴方向的弯曲方向相反，误差也随之换号。</p>
+    <p>把曲面高度减去切平面高度，就得到有向误差 <Katex tex="\Delta z-dz" />。对开口向下的抛物面 <Katex tex="z=4-x^2-y^2" />，误差恰好是 <Katex tex="-(\Delta x)^2-(\Delta y)^2" />，所以离开切点后，曲面总在切平面下方。对鞍面 <Katex tex="z=x^2-y^2" />，误差是 <Katex tex="(\Delta x)^2-(\Delta y)^2" />。把两个增量调成相等，<Katex tex="Q" /> 与 <Katex tex="T" /> 就会重合；继续增大其中一个，可以看到误差变号。</p>
     <p>一元函数里可导与可微是一回事，二元函数里不是。<b>可微必可偏导，且全微分系数就是偏导数；但偏导数存在不一定可微</b>。要判断可微，需要验证极限</p>
     <p style="text-align:center"><Katex display tex="\lim_{\rho\to0}\frac{\Delta z-f_x\Delta x-f_y\Delta y}{\rho}=0." /></p>
     <p>实际操作中常用的充分条件是：若 <Katex tex="f_x" />、<Katex tex="f_y" /> 在 <Katex tex="P_0" /> 的某邻域内存在，且在该点连续，则 <Katex tex="f" /> 在 <Katex tex="P_0" /> 可微。这条条件用起来方便，但它只是充分条件。</p>

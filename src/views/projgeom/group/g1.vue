@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createTGroup" />
-      <div class="cap">图 换1 · <b>变换群</b>：灰色是字母 F 的原位，蓝色是变换后的像，下方八个按钮对应正方形的八个对称变换。看点：① <Katex tex="e" /> 不动，<Katex tex="r" /> 转 <Katex tex="90^\circ" />，<Katex tex="s" /> 上下翻转；② 每点一次按钮，徽章读出元素、阶与逆元；③ 八个变换两两复合仍在其中，这正是「群」的意思。</div>
+      <div class="cap">图 换1 · <b>变换群</b>。虚线描出字母的原位，光点标出变换后笔端的位置。比较旋转与反射时的阶和逆元。</div>
     </div>
 
     <h3 class="sec" id="g1-group">变换群的四条要求</h3>
@@ -22,7 +22,7 @@
 
     <h3 class="sec" id="g1-d4">正方形的二面体群</h3>
     <p>正方形的对称变换共八个：四个旋转 <Katex tex="e,r,r^2,r^3" />（转角 <Katex tex="0,\pi/2,\pi,3\pi/2" />）与四个反射 <Katex tex="s,sr,sr^2,sr^3" />。记作 <Katex tex="D_4" />，阶为 8。</p>
-    <p>画板上按钮依次施加，徽章给出元素的阶与逆元：<Katex tex="r" /> 的阶是 4（转四次回到原位），<Katex tex="r^2" /> 的阶是 2，四个反射的阶都是 2。旋转与反射复合，得到的是反射；两个反射复合，得到的是旋转。</p>
+    <p>在画板上选定一个群元素，读数给出元素的阶与逆元：<Katex tex="r" /> 的阶是 4（转四次回到原位），<Katex tex="r^2" /> 的阶是 2，四个反射的阶都是 2。旋转与反射复合，得到的是反射；两个反射复合，得到的是旋转。</p>
     <p>把字母 F 换成正方形本身，八个变换都把它送回自己。形状的对称性就是「让它不变的变换构成一个群」，对称性的大小由群的阶衡量。正 <Katex tex="n" /> 边形的对称群是 <Katex tex="D_n" />，阶 <Katex tex="2n" />。</p>
 
     <h3 class="sec" id="g1-tip">四条提示</h3>
@@ -45,3 +45,11 @@ import Katex from '../../../components/Katex.vue';
 import { createBoard as createTGroup } from '../../../boards/projgeom/group/tgroup.js';
 import { PRG_CHAPTERS } from './prgnav.js';
 </script>
+
+<style scoped>
+/* 上排旋转、下排反射，两排的同一列使用相同的旋转指数。 */
+:deep(.board.grouped-chapter-board .chapter-presets) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+</style>

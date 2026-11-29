@@ -8,7 +8,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createLinearlab" />
-      <div class="cap">图 方3 · <b>一阶线性方程</b>：紫虚线是齐次解 <Katex tex="C\mathrm{e}^{-\int P}" />，橙虚线是方程的一个特解，蓝实线是两者相加的通解。<b>看点</b>：拖 <Katex tex="C" /> 时紫线与蓝线平移同一段距离，两者的差恒为那条橙线。</div>
+      <div class="cap">图 方3 · <b>一阶线性方程</b>：紫虚线是齐次解 <Katex tex="C\mathrm{e}^{-\int P}" />，橙虚线是方程的一个特解，蓝实线是两者相加的通解。<b>看点</b>：固定 <Katex tex="x_0" /> 后拖动 <Katex tex="C" />，蓝线与紫线在该点的高度差始终等于橙线的函数值。</div>
     </div>
 
     <h3 class="sec" id="o3-mu">积分因子：把左边收成一个导数</h3>
@@ -17,7 +17,7 @@
     <p>于是通解为</p>
     <p style="text-align:center"><Katex display tex="y=\mathrm{e}^{-\int P\mathrm{d}x}\left[\int Q\,\mathrm{e}^{\int P\mathrm{d}x}\mathrm{d}x+C\right]" /></p>
     <p>公式不必硬背，记住「乘一个因子把左边收成导数」这条动作即可。<Katex tex="\mu" /> 的求法只是解一个最简单的可分离方程 <Katex tex="\mu'=P\mu" />，这正是上一章预设 ① 的形状，两条线索在这里接上。</p>
-    <p>三个预设各有一条因子：<Katex tex="y'+y=1" /> 的 <Katex tex="\mu=\mathrm{e}^{x}" />；<Katex tex="y'-y=\mathrm{e}^{2x}" /> 的 <Katex tex="\mu=\mathrm{e}^{-x}" />；<Katex tex="y'+y/x=1" /> 的 <Katex tex="\mu=x" />。第三个的因子不是指数，因为 <Katex tex="\int \mathrm{d}x/x=\ln x" />，代进 <Katex tex="\mathrm{e}^{\ln x}=x" />。</p>
+    <p>三个预设各有一条因子：<Katex tex="y'+y=1" /> 的 <Katex tex="\mu=\mathrm{e}^{x}" />；<Katex tex="y'-y=\mathrm{e}^{2x}" /> 的 <Katex tex="\mu=\mathrm{e}^{-x}" />；<Katex tex="y'+y/x=1" /> 的 <Katex tex="\mu=x" />。第三个预设取 <Katex tex="x>0" />，此时 <Katex tex="\int \mathrm{d}x/x=\ln x" />，代进 <Katex tex="\mathrm{e}^{\ln x}=x" />。</p>
 
     <h3 class="sec" id="o3-struct">通解 = 齐次通解 + 一个特解</h3>
     <p>把通解式拆开看，第一项 <Katex tex="C\mathrm{e}^{-\int P}" /> 是齐次方程 <Katex tex="y'+Py=0" /> 的通解，第二项 <Katex tex="\mathrm{e}^{-\int P}\int \mu Q" /> 是一个不含任意常数的特解。图 方3 把这条结构画成三条曲线：紫线随 <Katex tex="C" /> 变，橙线不动，蓝线是两者之和。</p>

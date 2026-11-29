@@ -2,13 +2,15 @@
    连续型随机变量不再列分布列，改用密度曲线：曲线与 x 轴围出的面积就是概率。
    这里取 [a,b] 上的均匀分布，密度在区间内是常数 1/(b−a)、区间外为零。
    拖动 c、d，金色面积等于 P(c≤X≤d)，恰好是区间长度占比。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '概率密度'], ['gold', '区间概率']]);
   const st = { a: 2, b: 8, c: 3.2, d: 5.6 };
-  const cH = B.chipM('密度高度'), cP = B.chipM('区间概率'), cT = B.chipM('总面积'), cJ = B.chipM('判读');
+  const cH = B.readout('密度高度'), cP = B.readout('区间概率'), cT = B.readout('总面积'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const { a, b } = st;
@@ -21,14 +23,14 @@ export function createBoard(root) {
     // 密度曲线下的整块面积
     B.dyn.appendChild(mk('rect', {
       x: m.px(a), y: m.py(h), width: m.px(b) - m.px(a), height: m.py(0) - m.py(h),
-      fill: 'rgba(92,173,255,.14)', stroke: 'none',
+      fill: B.wash('blue', .14), stroke: 'none',
     }, B.dyn));
     // 阴影区间
     const c1 = Math.max(c, a), d1 = Math.min(d, b);
     if (d1 > c1) {
       B.dyn.appendChild(mk('rect', {
         x: m.px(c1), y: m.py(h), width: m.px(d1) - m.px(c1), height: m.py(0) - m.py(h),
-        fill: 'rgba(255,209,102,.38)', stroke: 'none',
+        fill: B.wash('gold', .38), stroke: 'none',
       }, B.dyn));
     }
     // 曲线：区间内高为 h，区间外为 0

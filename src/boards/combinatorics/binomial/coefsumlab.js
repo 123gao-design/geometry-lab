@@ -2,13 +2,15 @@
    在 (1+x)^n = C(n,0)+C(n,1)x+…+C(n,n)x^n 里令 x=1，得到全部系数之和 2^n；
    令 x=−1，得到偶次项与奇次项之差 0，两项之和各占一半，都是 2^(n−1)。
    画布把各项系数画成柱：偶次项蓝色、奇次项金色，两半的柱子高矮交错。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '偶次项'], ['gold', '奇次项']]);
   const st = { n: 5 };
-  const cS = B.chipM('系数和'), cE = B.chipM('偶次项和'), cO = B.chipM('奇次项和'), cJ = B.chipM('判读');
+  const cS = B.readout('系数和'), cE = B.readout('偶次项和'), cO = B.readout('奇次项和'), cJ = B.chipM('判读');
 
   const CN = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
 

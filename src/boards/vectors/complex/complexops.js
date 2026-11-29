@@ -4,11 +4,13 @@
    乘法把 z₁ 的模乘上 z₂ 的模、辐角加上 z₂ 的辐角，等于把 z₁ 旋转并伸缩；
    除法反过来，模相除、辐角相减。
    拖动 z₁、z₂ 的终点，运算结果金色一支随之移动。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$z_1$'], ['orange', '$z_2$'], ['gold', '运算结果']]);
   const st = { ax: 2, ay: 1, bx: 1, by: 2, mode: 'add', grid: true, labs: true };
   const PRE = [
     { nm: '① 和', a: [2, 1], b: [1, 2], mode: 'add' },
@@ -17,7 +19,7 @@ export function createBoard(root) {
     { nm: '④ 商为 i', a: [2, 1], b: [1, -2], mode: 'div' },
   ];
   const m = B.isoFit(-6.8, 6.8, -4.8, 4.8, [40, 30, 780, 400], 10);
-  const cR = B.chipM('结果'), cG = B.chipM('几何'), cJ = B.chipM('判读');
+  const cR = B.readout('结果'), cG = B.readout('几何'), cJ = B.chipM('判读');
 
   const zs = (a, b) => Math.abs(b) < 1e-9 ? fmt(a, 2)
     : `${fmt(a, 2)}${b < 0 ? '-' : '+'}${fmt(Math.abs(b), 2)}\\mathrm{i}`;
@@ -91,25 +93,14 @@ export function createBoard(root) {
     set: p => { st.bx = cl((p.x - m.px(0)) / m.s); st.by = cl((m.py(0) - p.y) / m.s); },
   });
 
-  const M = [
-    { nm: '加法', mode: 'add' },
-    { nm: '乘法', mode: 'mul' },
-    { nm: '除法', mode: 'div' },
-  ];
-  const mbs = M.map((o, i) => B.btn(o.nm, () => {
-    st.mode = o.mode;
-    mbs.forEach((x, j) => x.classList.toggle('on', j === i));
-    B.render();
-  }, { on: i === 0 }));
   const btns = PRE.map((p, i) => B.btn(p.nm, () => {
     [st.ax, st.ay] = p.a; [st.bx, st.by] = p.b; st.mode = p.mode;
-    mbs.forEach((x, j) => x.classList.toggle('on', M[j].mode === p.mode));
     btns.forEach((b2, j) => b2.classList.toggle('on', j === i));
     B.render();
-  }));
+  }, { on: i === 0 }));
   B.graphToggles(st, ['grid', 'labs']);
 
-  B.hint('三档运算共用同一组 z₁、z₂：加法看平行四边形，乘法看旋转与伸缩，除法反过来');
+  B.hint('选 ① 看加法，②③ 看乘法，④ 看除法。拖动两支输入向量，观察金色的运算结果。');
   B.render();
   return B;
 }

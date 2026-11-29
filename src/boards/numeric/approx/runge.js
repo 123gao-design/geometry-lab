@@ -1,15 +1,17 @@
 /* 图 逼2 · 插值多项式与龙格现象
    f(x)=1/(1+25x²) 在 [−1,1] 上光滑，但用等距节点的插值多项式去追它，节点加密以后两端反而越抖越凶。
    这是龙格现象：高次多项式在等距节点上并不收敛。改用切比雪夫节点（向两端变密），抖动立刻压下去。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const f = x => 1 / (1 + 25 * x * x);
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '原函数'], ['gold', '插值多项式'], ['violet', '插值节点', 'ring']]);
   const st = { n: 6, cheb: false };
-  const cE = B.chipM('节点数'), cM = B.chipM('最大偏离'), cX = B.chipM('偏差最大的位置'), cJ = B.chipM('判读');
+  const cE = B.readout('节点数'), cM = B.readout('最大偏离'), cX = B.readout('偏差最大的位置'), cJ = B.chipM('判读');
 
   const m = B.mapFit(-1.08, 1.08, -1.2, 3.0, [56, 52, 640, 300], 16);
 
@@ -50,7 +52,7 @@ export function createBoard(root) {
     const yy = P(ax);
     if (Math.abs(yy) <= m.Y1) {
       B.dyn.appendChild(mk('line', { x1: m.px(ax), y1: m.py(f(ax)), x2: m.px(ax), y2: m.py(yy), stroke: '#ff7b8a', 'stroke-width': 2 }, B.dyn));
-      B.dot(V(m.px(ax), m.py(yy)), 4.5, { fill: '#ff7b8a' });
+      B.dot(V(m.px(ax), m.py(yy)), 5, { fill: '#ff7b8a' });
       B.textM(V(m.px(ax), m.py(yy) - 10), '偏离最大', { 'font-size': 11, fill: '#ff7b8a' });
     }
 

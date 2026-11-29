@@ -3,24 +3,29 @@
    场取 F=(x,y,z)，散度处处等于 3，于是通量与区域体积成正比：
    通量 4πR³，三重积分 ∭3 dV=3·(4/3)πR³ 也等于 4πR³。
    球面上画出外法向与场的投影，二者同向时 f·n 最大。 */
-import { Board, fmt } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit } from '../../../lib/solid3d.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { fmt } from '../../../lib/board.js';
+import { SpaceScene } from '../../spacegeom/space-board.js';
+import { v3, makeCam, orbit } from '../../../lib/solid3d.js';
 
-const CAM0 = { yaw: 0.76, pitch: 0.36, s: 112, cx: 400, cy: 240, cz: 0 };
+const CAM0 = { yaw: 0.76, pitch: 0.36, cz: 0 };
 const Ff = (x, y, z) => [x, y, z];
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  B.sideFormula("高斯公式")("$\\oiint_S\\mathbf F\\cdot\\mathbf n\\,dS$ $=\\iiint_\\Omega\\nabla\\cdot\\mathbf F\\,dV$");
+  B.setLegend([["blue", "闭球面"], ["orange", "径向场"], ["violet", "外法向"]]);
   const st = { R: 1.3 };
   const cam = makeCam({ ...CAM0 });
-  const cD = B.chipM('散度 $\\nabla\\cdot F$'), cFl = B.chipM('通量 $\\iint_S$'), cV = B.chipM('三重积分 $\\iiint_\\Omega$'), cJ = B.chipM('判读');
-  B.btn('重置视角', () => { Object.assign(cam, CAM0); B.render(); });
+  const cD = B.readout('散度 $\\nabla\\cdot F$'), cFl = B.readout('通量 $\\iint_S$'), cV = B.readout('三重积分 $\\iiint_\\Omega$'), cJ = B.chipM('判读');
+  B.switchGroup.appendChild(B.btn('重置视角', () => { Object.assign(cam, CAM0); B.render(); }, { preset: false }));
 
   const pt = (R, ph, th) => v3(R * Math.sin(ph) * Math.cos(th), R * Math.sin(ph) * Math.sin(th), R * Math.cos(ph));
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new SpaceScene(B, cam);
     const R = st.R;
     const NA = 7, NB = 18;
     for (let i = 0; i < NA; i++) {
@@ -36,16 +41,16 @@ export function createBoard(root) {
       for (let j = 0; j < 8; j++) {
         const ph = Math.PI * i / 5, th = 2 * Math.PI * j / 8 + i * 0.3;
         const P0 = pt(R, ph, th), N = v3(Math.sin(ph) * Math.cos(th), Math.sin(ph) * Math.sin(th), Math.cos(ph));
-        cs.line(P0, v3(P0.x + 0.34 * N.x, P0.y + 0.34 * N.y, P0.z + 0.34 * N.z), { stroke: '#c084fc', w: 1.5, op: .75 });
         const f = Ff(P0.x, P0.y, P0.z), l = Math.hypot(f[0], f[1], f[2]) || 1;
-        cs.line(P0, v3(P0.x + 0.5 * f[0] / l, P0.y + 0.5 * f[1] / l, P0.z + 0.5 * f[2] / l), { stroke: '#ff9e4a', w: 1.8, op: .9 });
+        cs.arrow(P0, v3(P0.x + 0.5 * f[0] / l, P0.y + 0.5 * f[1] / l, P0.z + 0.5 * f[2] / l), { stroke: '#ff9e4a', head: 7, w: 1.8, op: .9 });
+        cs.arrow(P0, v3(P0.x + 0.34 * N.x, P0.y + 0.34 * N.y, P0.z + 0.34 * N.z), { stroke: '#c084fc', head: 7, w: 1.5, op: .75 });
       }
     }
 
     // 坐标轴
-    cs.line(v3(-1.6, 0, 0), v3(1.6, 0, 0), { stroke: '#8fa3bd', w: 1, op: .5 });
-    cs.line(v3(0, -1.6, 0), v3(0, 1.6, 0), { stroke: '#8fa3bd', w: 1, op: .5 });
-    cs.line(v3(0, 0, -1.6), v3(0, 0, 1.7), { stroke: '#8fa3bd', w: 1, op: .5 });
+    cs.arrow(v3(-1.6, 0, 0), v3(1.6, 0, 0), { stroke: '#8fa3bd', w: 1, op: .5 });
+    cs.arrow(v3(0, -1.6, 0), v3(0, 1.6, 0), { stroke: '#8fa3bd', w: 1, op: .5 });
+    cs.arrow(v3(0, 0, -1.6), v3(0, 0, 1.7), { stroke: '#8fa3bd', w: 1, op: .5 });
     cs.label(v3(1.66, 0, 0), 'x', { size: 11, fill: '#8fa3bd' });
     cs.label(v3(0, 1.66, 0), 'y', { size: 11, fill: '#8fa3bd' });
     cs.label(v3(0, 0, 1.82), 'z', { size: 11, fill: '#8fa3bd' });

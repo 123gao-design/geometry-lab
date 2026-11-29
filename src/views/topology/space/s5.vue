@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createMetric" />
-      <div class="cap">图 拓5 · <b>度量球与序列收敛</b>：左图是 <Katex tex="p" />-范数下的单位球，右图是同一个球放大成半径 <Katex tex="\varepsilon" /> 的邻域，点列 <Katex tex="z_n=(1+1/n,\ \sin(2.2n)/n)" /> 落在球内的涂绿、球外的留橙。看点：① 拖 <Katex tex="p" /> 从 <Katex tex="1" /> 到 <Katex tex="6" />，菱形鼓成圆再收向方框，两图的球同步变；② 拖 <Katex tex="\varepsilon" /> 收紧，绿点变少，「阈值」一格跳到更靠后的项，尾巴一旦全部进圈，这个数就不再变；③ 换到 <Katex tex="p=\infty" />，球变成方框，同一批点在「坐标差的最大值」这把尺子下重新判一次内外。</div>
+      <div class="cap">图 拓5 · <b>度量球与序列收敛</b>。两图使用同一范数。左图显示单位球，右图围绕真正的极限 <Katex tex="(1,0)" /> 画邻域，标出前 <Katex tex="30" /> 项。缩小半径，看整条点列从哪一项起一直留在球内。</div>
     </div>
 
     <h3 class="sec" id="s5-met">距离与三条性质</h3>
@@ -23,7 +23,7 @@
     <p>反过来，拓扑不一定来自度量。同一点集上两个度量若给出同一族开集，称它们<b>等价</b>。在有限维 <Katex tex="\mathbb{R}^n" /> 上，所有 <Katex tex="p" />-范数都等价，开集族一模一样，所以画板上球变了形而「谁在球内」的判定在 <Katex tex="p" /> 变动时只是量上的差别，不产生新的拓扑。无限维空间里这条就失效了，那正是泛函分析要处理的情形。</p>
 
     <h3 class="sec" id="s5-seq">序列与连续</h3>
-    <p>度量空间里，收敛可以完全写成不等式：<Katex tex="x_n\to x" /> 指对任意 <Katex tex="\varepsilon>0" />，存在 <Katex tex="N" />，当 <Katex tex="n>N" /> 时 <Katex tex="d(x_n,x)<\varepsilon" />。换成球的说法就是：从第 <Katex tex="N" /> 项起，所有 <Katex tex="x_n" /> 都落在 <Katex tex="B(x,\varepsilon)" /> 内。画板右栏的「阈值」就是这句话里的 <Katex tex="N+1" />：拖 <Katex tex="\varepsilon" /> 变小，它往后跳；一旦某一项之后全部入球，后面再拖也不会退回。</p>
+    <p>度量空间里，收敛可以完全写成不等式：<Katex tex="x_n\to x" /> 指对任意 <Katex tex="\varepsilon>0" />，存在 <Katex tex="N" />，当 <Katex tex="n>N" /> 时 <Katex tex="d(x_n,x)<\varepsilon" />。换成球的说法就是：从第 <Katex tex="N+1" /> 项起，所有点都落在 <Katex tex="B(x,\varepsilon)" /> 内。双图下方给出的最小阈值就是最后一个球外项的序号加一；若第一项起就全部入球，阈值为 1。</p>
     <p>极限必唯一：若 <Katex tex="x_n\to x" /> 又 <Katex tex="x_n\to y" />，则 <Katex tex="d(x,y)\le d(x,x_n)+d(x_n,y)\to0" />，由正定性 <Katex tex="x=y" />。这条证明只用三角不等式，是度量空间里最标准的写法。</p>
     <p>连续性也有了序列刻画：<Katex tex="f" /> 在 <Katex tex="x" /> 连续，当且仅当 <Katex tex="x_n\to x" /> 推出 <Katex tex="f(x_n)\to f(x)" />。这在一般拓扑空间里只单向成立（连续推出序列连续，反之需要空间满足第一可数性），在度量空间里两个方向都对，因为每点都有可数的球基 <Katex tex="B(x,1/n)" />。第 4 章说「开集的原像仍为开集」，到这里可以换成一个更熟悉的 ε-δ 说法，两者恰好等价。</p>
 

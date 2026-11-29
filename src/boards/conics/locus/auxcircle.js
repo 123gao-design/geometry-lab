@@ -15,14 +15,14 @@ export function createBoard(root) {
   const R = () => V(C.x + b * Math.cos(st.t), C.y + b * Math.sin(st.t));   // 小圆
   const P = () => V(C.x + a * Math.cos(st.t), C.y + b * Math.sin(st.t));   // 椭圆上
 
-  const cT = B.chip('离心角 t'), cPhi = B.chip('极角 φ'), cR1 = B.chipM('$|PF_1|=a+c\\cos t$'), cR2 = B.chipM('$|PF_2|=a-c\\cos t$');
+  const cT = B.readout('离心角 t'), cPhi = B.readout('极角 φ'), cR1 = B.readout('$|PF_1|=a+c\\cos t$'), cR2 = B.readout('$|PF_2|=a-c\\cos t$');
   B.toggleBtn('▶ 转动 t', true, on => { st.run = on; });
 
   B.renderFn = () => {
     const q = Q(), r = R(), p = P();
     // 轴
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(C.x, 20), V(C.x, H - 20), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 20), V(C.x, 20), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     // 大小辅助圆（虚线）
     for (const [rr, col, lab] of [[a, plotInk.blue, '大辅助圆 r=a'], [b, plotInk.green, '小辅助圆 r=b']]) {
       const pts = [];

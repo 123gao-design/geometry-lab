@@ -1,13 +1,13 @@
 <template>
   <ChPage :cur="3" no="解3" base="/complexvar/a" :chapters="CW_CHAPTERS"
     title="复积分与柯西定理"
-    sub="复积分沿一条曲线把函数值与弧长增量乘起来再累加。解析函数在这件事上格外听话：只要曲线围住的区域里处处解析，绕一圈的积分就是零。这条结论把「内部」与「边界」第一次接上。"
+    sub="复积分沿一条曲线把函数值与复位移相乘再累加。解析函数在这件事上格外听话：只要曲线围住的区域里处处解析，绕一圈的积分就是零。这条结论把「内部」与「边界」第一次接上。"
     :toc="[{ id: 'a3-def', t: '复积分的定义' }, { id: 'a3-calc', t: '参数化计算' }, { id: 'a3-cauchy', t: '柯西定理' }, { id: 'a3-deform', t: '变形与路径无关' }, { id: 'a3-pit', t: '四条提示' }]">
     <div class="note good">设曲线 <Katex tex="C" /> 光滑，<Katex tex="f" /> 在 <Katex tex="C" /> 上有定义。把 <Katex tex="C" /> 分成小段，在每段上任取一点 <Katex tex="\zeta_k" />，作和 <Katex tex="\sum f(\zeta_k)\Delta z_k" />，当分点越来越密、每段长度都趋于零时，若这个和趋于一个与分法和取点都无关的数，就叫它 <Katex tex="f" /> 沿 <Katex tex="C" /> 的<b>复积分</b>，记作 <Katex tex="\int_C f(z)\,dz" />。</div>
 
     <div class="board-wrap">
       <BoardMount :factory="createIntPath" />
-      <div class="cap">图 解3 · <b>复积分与柯西定理</b>：左图是一条逆时针圆路，半径可调；右图是「积分走到哪里」的累计曲线——沿路每走一小步，就把 <Katex tex="f(z)\Delta z" /> 加进累计和。看点：① <Katex tex="f=z^2" /> 解析，累计曲线走满一圈又落回起点，闭路积分为 <Katex tex="0" />；② <Katex tex="f=1/z" /> 在圆内有奇点，累计曲线恰好绕一圈，终点是 <Katex tex="2\pi i" />，拖半径不动分毫；③ <Katex tex="f=\bar z" /> 非解析，累计曲线不闭合，终点随半径按 <Katex tex="2\pi iR^2" /> 变。</div>
+      <div class="cap">图 解3 · <b>复积分与柯西定理</b>：左图是一条逆时针圆路，半径可调；右图是「积分走到哪里」的累计曲线——沿路每走一小步，就把 <Katex tex="f(z)\Delta z" /> 加进累计和。看点：① <Katex tex="f=z^2" /> 解析，累计曲线走满一圈又落回起点，闭路积分为 <Katex tex="0" />；② <Katex tex="f=1/z" /> 在圆内有奇点，累计积分沿虚轴向上移动，终点是 <Katex tex="2\pi i" />，拖半径不动分毫；③ <Katex tex="f=\bar z" /> 非解析，累计曲线不闭合，终点随半径按 <Katex tex="2\pi iR^2" /> 变。</div>
     </div>
 
     <h3 class="sec" id="a3-def">复积分的定义</h3>

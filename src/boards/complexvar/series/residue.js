@@ -3,7 +3,8 @@
    圈内的亮红并标出留数，圈外的灰掉。右栏四个读数：
    圈内留数之和、2πi 乘留数和、沿圆路数值积分的结果，三者的差。
    三个预设：① 1/(z²+1) ② 1/(z(z−2)) ③ z/(z²+1)。 */
-import { Board, V, fmt, mk, TAU } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk, TAU } from '../../../lib/board.js';
 
 const P = [
   { n: '① $\\dfrac1{z^2+1}$',
@@ -29,11 +30,16 @@ const cn = (a, b, n = 3) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new SidebarChapterBoard(root, 620, 372);
+  B.proof.classList.add('compact-calculus-notes');
+  B.values.classList.add('short-calculus-readings');
+  B.sideFormula("留数定理")("$\\oint_C f(z)\\,dz=2\\pi i\\sum_{z_j\\in D}\\mathrm{Res}(f,z_j)$，$D$ 为围道内部。");
+  B.setLegend([["gold", "逆时针围道"], ["red", "圈内奇点", "point"], ["guide", "圈外奇点", "point"]]);
   const st = { k: 0, R: 1.2, c: [0, 0] };
-  const mL = B.isoFit(-3.0, 3.0, -2.2, 2.2, [26, 16, 340, 392], 22);
-  const cP = B.chipM('圈内奇点'), cS = B.chipM('留数和'), cT = B.chipM('$2\\pi i\\sum$'), cN = B.chipM('数值积分'), cJ = B.chipM('判读');
+  const field = () => B.isoFit(-2.8 - st.R, 2.8 + st.R, -2 - st.R, 2 + st.R, [25, 15, 570, 326], 12);
+  let mL = field();
+  const cP = B.readout('圈内奇点', 'red'), cS = B.readout('留数和', 'orange'), cT = B.readout('$2\\pi i\\sum$', 'gold'), cN = B.readout('数值积分', 'mint'), cJ = B.chipM('判读');
+  const difference = B.readout('核验误差', 'violet');
   const N = 480;
 
   function contour(F) {
@@ -52,12 +58,13 @@ export function createBoard(root) {
 
   B.renderFn = () => {
     const S = P[st.k];
+    mL = field();
     B.grid({ ...mL, sx: 0.5, sy: 0.5, lx: 1, ly: 1, axLab: 'x', ayLab: 'y' });
 
     const C = V(mL.px(st.c[0]), mL.py(st.c[1])), rr = st.R * mL.s;
     B.dyn.appendChild(mk('circle', { cx: C.x, cy: C.y, r: rr, fill: 'none', stroke: '#ffd166', 'stroke-width': 2.2 }, B.dyn));
     const tip = V(C.x + rr * Math.cos(-0.35), C.y + rr * Math.sin(-0.35));
-    B.arrow(V(tip.x + 14, tip.y - 6), tip, { stroke: '#ffd166', 'stroke-width': 2.2 });
+    B.arrow(V(C.x + rr * Math.cos(-0.21), C.y + rr * Math.sin(-0.21)), tip, { stroke: '#ffd166', 'stroke-width': 2.2 });
     B.tex(V(C.x + 12, C.y + 18), '$C$', { size: 12.5, color: '#ffd166', w: 24 });
 
     let sr = 0, si = 0, names = [];
@@ -65,40 +72,31 @@ export function createBoard(root) {
       const dd = Math.hypot(p[0] - st.c[0], p[1] - st.c[1]);
       const inside = dd < st.R - 1e-9;
       const sp = V(mL.px(p[0]), mL.py(p[1]));
-      B.dot(sp, inside ? 5.5 : 4, { fill: inside ? '#ff6b6b' : '#5a6474', stroke: '#0a0d14', 'stroke-width': 1.2 });
-      B.tex(V(sp.x + 8, sp.y - 11), `$z_${i + 1}$`, { size: 11.5, color: inside ? '#ff6b6b' : '#5a6474', w: 30 });
+      B.dot(sp, inside ? 5.5 : 4, { fill: inside ? '#ff7b8a' : '#93a1b5', stroke: 'none', 'stroke-width': 1.2 });
+      B.tex(V(sp.x + 8, sp.y - 11), `$z_${i + 1}$`, { size: 11.5, color: inside ? '#ff7b8a' : '#93a1b5', w: 30 });
       if (inside) {
         sr += S.res[i][0]; si += S.res[i][1];
         names.push(`$z_${i + 1}$`);
         B.tex(V(sp.x + 22, sp.y + 8), `$\\mathrm{Res}=${cn(S.res[i][0], S.res[i][1], 2)}$`, { size: 11, color: '#ff9e4a', w: 150 });
       }
     });
-    B.tex(V(mL.px(mL.X0) + 6, mL.py(mL.Y1) + 14), '$z$ 平面：圆路与它圈住的奇点', { size: 12, color: '#93a1b5', w: 250 });
 
     // 右栏：留数和与积分值
+    const onContour = S.poles.some(([x, y]) => Math.abs(Math.hypot(x - st.c[0], y - st.c[1]) - st.R) < 1e-9);
+    if (onContour) {
+      cP(names.join('，') || '无'); cS('$' + cn(sr, si) + '$'); cT('—'); cN('未定义'); difference('—');
+      cJ('围道经过极点，普通围道积分未定义。', 'warn');
+      B.hintM('移动圆心或改变半径，使围道避开极点。');
+      return;
+    }
     const iv = contour(S.f);
     const th = [-2 * Math.PI * si, 2 * Math.PI * sr];
-    const L = 430, T = 60, Wd = 350;
-    const rows = [
-      ['圈内奇点', names.length ? names.join('，') + `（${names.length} 个）` : '无', '#93a1b5'],
-      ['留数之和', `$${cn(sr, si)}$`, '#ff9e4a'],
-      ['$2\\pi i\\sum\\mathrm{Res}$', `$${cn(th[0], th[1])}$`, '#ffd166'],
-      ['沿圆路积分', `$${cn(iv[0], iv[1])}$`, '#67e8f9'],
-      ['两者之差', `$${fmt(Math.hypot(iv[0] - th[0], iv[1] - th[1]), 3)}$`, '#93a1b5'],
-    ];
-    rows.forEach((r, i) => {
-      const y = T + i * 52;
-      B.dyn.appendChild(mk('rect', { x: L, y: y - 18, width: Wd, height: 40, rx: 9, fill: '#93a1b5', 'fill-opacity': 0.08 }, B.dyn));
-      B.tex(V(L + 14, y + 2), r[0], { size: 12.5, color: '#93a1b5', w: 140 });
-      B.tex(V(L + 170, y + 2), r[1], { size: 13.5, color: r[2], w: 170 });
-    });
-    B.tex(V(L + 2, T - 34), '留数定理：$\\displaystyle\\oint_C f\\,dz=2\\pi i\\sum\\mathrm{Res}$', { size: 12.5, color: '#93a1b5', w: 340 });
-
     cP(names.length ? names.join('，') + `（${names.length} 个）` : '无', names.length ? '' : 'warn');
     cS(`$${cn(sr, si)}$`, '');
     cT(`$${cn(th[0], th[1])}$`, '');
     cN(`$${cn(iv[0], iv[1])}$`, 'ok');
-    cJ(names.length ? '圈内有奇点：积分等于留数之和乘 $2\\pi i$' : '圈内没有奇点：积分为 $0$', names.length ? 'good' : 'warn');
+    difference('$' + fmt(Math.hypot(iv[0] - th[0], iv[1] - th[1]), 4) + '$');
+    cJ(names.length ? '圈内有奇点：积分等于留数之和乘 $2\\pi i$' : '圈内没有奇点：积分为 $0$', names.length ? 'ok' : 'warn');
     B.hintM(S.v);
   };
 

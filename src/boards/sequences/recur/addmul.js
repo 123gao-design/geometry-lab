@@ -1,12 +1,13 @@
 /* 图 递1 · 累加累乘机
    一阶递推 a_{n+1} = a_n + f(n) 把每步的增量竖着叠起来：左图的绿色竖段就是各步的 f(k)，
-   上下相接正好凑成 a_{n+1}−a_1；取和即得通项。累乘同理，把加换成乘、竖段换成比值。
-   局部坐标：图区 rect=[56,64,460,272]，右栏 x∈[536,844]。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+   上下相接正好凑成 a_{n+1}−a_1；取和即得通项。累乘同理，把加换成乘，各步的倍率连乘。 */
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 450;
-  const B = new Board(root, W, H);
+  const W = 572, H = 370;
+  const B = new ChapterBoard(root, W, H, { proof: true });
+  B.setLegend([['blue', '数列项', 'point'], ['gold', '相邻两项', 'dashed'], ['green', '高度变化']]);
   const st = { mode: 0, a1: 1, n: 6, grid: true, labs: true };
   const MODES = [
     {
@@ -36,14 +37,15 @@ export function createBoard(root) {
   ];
   const M = () => MODES[st.mode];
   const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); const r = v / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; };
-  const cRec = B.chipM('递推式'), cSum = B.chipM('求和'), cGen = B.chipM('通项');
+  const cRec = B.readout('递推式'), cSum = B.readout('累计结果'), cGen = B.readout('通项');
 
+  const expand = B.sideFormula('逐项展开'), cancel = B.sideFormula('观察中间项'), result = B.sideFormula('得到递推结果');
   B.renderFn = () => {
     const md = M(), n = st.n;
     const pts = Array.from({ length: 9 }, (_, i) => md.term(i + 1));
     const lo = Math.min(0, Math.min(...pts)), hi = Math.max(...pts);
-    const m = B.mapFit(0.4, 9.6, lo - (hi - lo) * .1 - .5, hi + (hi - lo) * .1 + .5, [56, 64, 460, 272], 0);
-    B.grid({ ...m, sx: 1, sy: nice((hi - lo) / 5), lx: 1, ly: nice((hi - lo) / 5),
+    const m = B.mapFit(0.4, 9.6, lo - (hi - lo) * .1 - .5, hi + (hi - lo) * .1 + .5, [54, 36, 458, 270], 0);
+    B.grid({ ...m, sx: 1, sy: nice((hi - lo || 1) / 5), lx: 1, ly: nice((hi - lo || 1) / 5),
       xt: [1, 2, 3, 4, 5, 6, 7, 8, 9], axLab: 'k', ayLab: 'a', grid: st.grid, labs: st.labs });
     // 各步的增量（绿竖段）或比值
     for (let k = 1; k <= 8; k++) {
@@ -60,39 +62,22 @@ export function createBoard(root) {
       B.tex(V(m.px(n + 1) + 6, m.py((pts[0] + pts[n]) / 2)), `$${fmt(pts[n] - pts[0], 2)}$`,
         { size: 11.5, anchor: 'start', color: '#ffd166', w: 80 });
     }
-    B.tex(V(56, 360), md.kind === 'add' ? '绿竖段 = 每一步的差；首尾相接即总增量' : '绿竖段 = 每一步的比；连乘即第 n+1 项与首项之比',
-      { size: 11.5, anchor: 'start', color: '#93a1b5', w: 450 });
-    // 标题
-    B.tex(V(56, 32), md.kind === 'add' ? '把每一步的差加起来：中间各项两两相消' : '把每一步的比乘起来：分子分母错位相消',
-      { size: 14.5, anchor: 'start', w: 460 });
-    // 右栏
-    const L = (y, s, o = {}) => B.tex(V(536, y), s, { size: o.size || 12, anchor: 'start', w: 300, color: o.color });
-    if (md.kind === 'add') {
-      L(80, '递推式逐项写出：', { color: '#93a1b5', size: 11.5 });
-      L(106, '$a_2-a_1=f(1)$');
-      L(130, '$a_3-a_2=f(2)$');
-      L(154, '$\\vdots$');
-      L(178, '$a_{n+1}-a_n=f(n)$');
-      L(212, '全部相加，中间两两相消，', { size: 11.5 });
-      L(236, '左边只剩 $a_{n+1}-a_1$');
-      L(266, '$a_{n+1}=a_1+\\sum_{k=1}^{n}f(k)$', { color: '#ffd166', size: 12.5 });
-      L(298, md.sumTxt(n), { size: 11.5 });
-      L(330, md.gen, { size: 13, color: '#ffd166' });
-    } else {
-      L(80, '递推式逐项写出：', { color: '#93a1b5', size: 11.5 });
-      L(106, '$a_2/a_1=g(1)$');
-      L(130, '$a_3/a_2=g(2)$');
-      L(154, '$\\vdots$');
-      L(178, '$a_{n+1}/a_n=g(n)$');
-      L(212, '全部相乘，分子分母错位相消，', { size: 11.5 });
-      L(236, '左边只剩 $a_{n+1}/a_1$');
-      L(266, '$a_{n+1}=a_1\\prod_{k=1}^{n}g(k)$', { color: '#ffd166', size: 12.5 });
-      L(298, md.sumTxt(n), { size: 11.5 });
-      L(330, md.gen, { size: 13, color: '#ffd166' });
-    }
+    const add = md.kind === 'add';
+    const zero = !add && st.a1 === 0;
+    expand(add ? '$a_2-a_1=f(1)$，直到 $a_{n+1}-a_n=f(n)$'
+      : '$a_2=g(1)a_1$，直到 $a_{n+1}=g(n)a_n$');
+    cancel(add ? '把各式相加，中间项一正一负，左边只剩 $a_{n+1}-a_1$。'
+      : zero ? '首项为零，每次乘以因子后仍为零。' : '把相邻项的比连乘，中间项约去，只剩 $a_{n+1}/a_1$。');
+    result(add ? '$a_{n+1}=a_1+\\sum_{k=1}^{n}f(k)$'
+      : '$a_{n+1}=a_1\\prod_{k=1}^{n}g(k)$');
+    B.tex(V(W / 2, 343), add ? '绿色竖段的有向高度是每一步的增量' : '从第 $k$ 项到下一项，高度乘以 $(k+1)/k$',
+      { size: 13, anchor: 'mid', w: 490 });
     // 徽章
-    cRec(md.kind === 'add' ? `$a_{n+1}-a_n=${st.mode === 0 ? 'n' : '2n-1'}$` : '$\\dfrac{a_{n+1}}{a_n}=\\dfrac{n+1}{n}$');
-    cSum(md.sumTxt(n));
+    cRec(md.kind === 'add' ? `$a_{n+1}-a_n=${st.mode === 0 ? 'n' : '2n-1'}$` : '$a_{n+1}=\\dfrac{n+1}{n}a_n$');
+    if (n < 3) {
+      const steps = Array.from({ length: n }, (_, i) => st.mode === 2 ? `\\frac{${i + 2}}{${i + 1}}` : String(md.step(i + 1)));
+      cSum(`$${steps.join(add ? '+' : '\\cdot ')}=${add ? md.term(n + 1) - st.a1 : n + 1}$`);
+    } else cSum(md.sumTxt(n));
     cGen(md.gen);
   };
 

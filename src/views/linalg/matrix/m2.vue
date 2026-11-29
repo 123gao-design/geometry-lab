@@ -8,7 +8,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createMatMul" />
-      <div class="cap">图 矩2 · <b>矩阵乘法</b>：上方算 <Katex tex="AB" />，被选中的行染蓝、被选中的列染橙，落点在 <Katex tex="C" /> 里被绿框圈出；下方对同一对矩阵算出 <Katex tex="BA" />。看点：拖 <Katex tex="k" /> 扫过四个元素，每次只看一行一列，乘加两步就得到一个格子；切到「单位阵」档，<Katex tex="AE=EA=A" />；切回「一般」档，<Katex tex="BA" /> 与 <Katex tex="AB" /> 的同一个位置一般不同。</div>
+      <div class="cap">图 矩2 · <b>矩阵乘法与转置</b>。点选乘积中的一格，沿颜色找到左矩阵的一行和右矩阵的一列，在右栏核对乘加算式。选一个非对角元素，再打开“看转置”，可以看到它移到对角线另一侧。右栏列出 <Katex tex="AB" /> 和 <Katex tex="BA" />，可逐项比较换序后的结果。</div>
     </div>
 
     <h3 class="sec" id="m2-def">乘法的定义</h3>

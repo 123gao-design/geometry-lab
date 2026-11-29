@@ -2,8 +2,10 @@
    曲线上取 P(x₀, f(x₀))，走 dx 到 x₀+dx：真的增量是 Δy=f(x₀+dx)−f(x₀)（橙），
    沿切线走同样横距得到的增量是 dy=f′(x₀)dx（蓝）。两者之差是 dx² 量级的小尾巴（绿）。
    右侧列出 dy、Δy、误差与二阶导数 f″(x₀)——误差的系数正是它。
-   版面：坐标系 46..606 × 58..382，右栏 630 起。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+ */
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
+import { probeView } from '../probe-view.js';
 
 const F = [
   { t: '① $y=x^2$', f: x => x * x, df: x => 2 * x, d2: () => 2, name: 'y=x^2' },
@@ -12,20 +14,24 @@ const F = [
 ];
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('compact-calculus-notes');
+  const linearTerm = B.sideFormula('线性主部');
+  const errorTerm = B.sideFormula('误差项');
   const st = { k: 0, x0: 1.2, dx: 0.6 };
-  const cDY = B.chipM('dy'), cAy = B.chipM('Δy'), cEr = B.chipM('误差'), cJ = B.chipM('判读');
+  const cDY = B.readout('dy'), cAy = B.readout('Δy'), cEr = B.readout('误差'), cJ = B.chipM('判读');
+
+  B.setLegend([['gold', '基点', 'point'], ['orange', '曲线上的点', 'point'], ['green', '线性近似误差']]);
 
   B.renderFn = () => {
     const S = F[st.k], x0 = st.x0, dx = st.dx;
-    const m = B.mapFit(-0.4, 3.3, -1.8, 10.8, [46, 58, 560, 300], 14);
-    B.grid({ ...m, sx: 1, sy: 2, lx: 1, ly: 2, xt: [1, 2, 3], yt: [2, 4, 6, 8, 10] });
-    B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 2.2, x0: -0.45, x1: 3.3, anchors: [x0, x0 + dx], dom: x => st.k !== 2 || x > 0.12 });
-
     const y0 = S.f(x0), k = S.df(x0);
     const yT = y0 + k * dx;             // 切线上的增量：dy
     const yQ = S.f(x0 + dx);            // 曲线上的增量：Δy
+    const m = probeView(B, [-0.4, 3.3], [-1.8, 10.8], x0 + dx, [y0, yT, yQ], { xt: [1, 2, 3] });
+    B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 2.2, anchors: [x0, x0 + dx], dom: x => st.k !== 2 || x > 0.12 });
+
     const dy = yT - y0, D = yQ - y0;
 
     // 切线（按视野上下边截断）
@@ -48,26 +54,15 @@ export function createBoard(root) {
       B.tex(V(X1 + 12, m.py((yT + yQ) / 2) + 10), `$\\Delta y-dy$`, { size: 11.5, anchor: 'start', color: '#4ade80' });
     }
 
-    B.dot(V(XP, YP), 5.2, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(V(XP, YP), 5.2, { fill: '#ffd166' });
     B.tex(V(XP - 10, YP - 10), '$P$', { size: 12.5, anchor: 'end', color: '#ffd166' });
-    B.dot(V(X1, m.py(yQ)), 5, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(V(X1, m.py(yQ)), 5, { fill: '#ff9e4a' });
     B.tex(V(X1 + 10, m.py(yQ) - 8), '$Q$', { size: 12.5, anchor: 'start', color: '#ff9e4a' });
     B.tex(V((XP + X1) / 2, YP + 16), `$dx=${fmt(dx, 2)}$`, { size: 11.5, anchor: 'mid', color: '#93a1b5' });
 
     // 右栏
-    B.textM(V(632, 88), '增量分两份', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    const rows = [
-      ['$dy=f\'(x_0)\\,dx$', fmt(dy, 4), '#5cadff'],
-      ['$\\Delta y=f(x_0+dx)-f(x_0)$', fmt(D, 4), '#ff9e4a'],
-      ['$\\Delta y-dy$', fmt(D - dy, 4), '#4ade80'],
-      ['$f\'\'(x_0)$', fmt(S.d2(x0), 4), '#c084fc'],
-    ];
-    rows.forEach((r, i) => {
-      B.tex(V(632, 128 + i * 36), r[0], { size: 12.5, color: r[2], anchor: 'start' });
-      B.textM(V(858, 128 + i * 36), r[1], { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'end' });
-    });
-    B.tex(V(632, 300), '$\\Delta y=dy+\\tfrac12 f\'\'(\\xi)\\,dx^2$', { size: 13, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(632, 344), '$dx\\to0$ 时误差是 $dx$ 的高阶无穷小', { size: 12, color: '#8fa3bd', anchor: 'start' });
+    linearTerm(`$dy=f'(x_0)\\,dx=${fmt(dy,4)}$`);
+    errorTerm('$\\Delta y=dy+\\tfrac12 f\'\'(\\xi)\\,dx^2$');
 
     cDY(`$=${fmt(dy, 4)}$`);
     cAy(`$=${fmt(D, 4)}$`);

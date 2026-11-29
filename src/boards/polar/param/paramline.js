@@ -2,14 +2,16 @@
    过定点 P0(x0,y0)、倾斜角为 α 的直线：x=x0+t cosα，y=y0+t sinα。
    参数 t 的绝对值等于 P0 到 P 的有向距离：t>0 沿 α 方向，t<0 沿反向。
    拖动 P 沿直线走，P0 固定，方向由 α 滑块控制。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['blue', '定点 $P_0$', 'point'], ['gold', '参数直线']]);
   const st = { alpha: 30, t: 2.4, grid: true, labs: true };
   const m = B.isoFit(-4.2, 4.2, -3.2, 3.2, [44, 30, 780, 390], 10);
-  const cE = B.chipM('参数方程'), cN = B.chipM('普通方程'), cT = B.chipM('t 的几何意义'), cJ = B.chipM('判读');
+  const cE = B.readout('参数方程'), cN = B.readout('普通方程'), cT = B.readout('t 的几何意义'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const al = () => st.alpha * Math.PI / 180;
   const P0 = V(1, 1);

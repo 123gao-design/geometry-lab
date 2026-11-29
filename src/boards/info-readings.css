@@ -34,6 +34,10 @@
   font-size: 13px;
   font-weight: 600;
 }
+.board.fn-board :is(.ctrl.chips, .fn-reading-group)[data-reading-style="info"] > .chip:not([data-reading]) > b {
+  font-family: KaiTi, "Kaiti SC", STKaiti, BiauKai, "AR PL UKai CN", serif;
+  font-size: 15px;
+}
 .board.fn-board :is(.ctrl.chips, .fn-reading-group)[data-reading-style="info"] > .chip > span {
   font-size: 17px;
   line-height: 1.4;

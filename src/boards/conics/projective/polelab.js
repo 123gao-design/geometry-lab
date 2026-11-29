@@ -18,7 +18,7 @@ export function createBoard(root) {
     frame.b = round ? frame.a : 112;
     B.render();
   });
-  const location = B.chip('P 的位置'), tangent = B.chip('实切线'), equation = B.chip('极线 p');
+  const location = B.chip('P 的位置'), tangent = B.chip('实切线'), equation = B.readout('极线 p');
   B.renderFn = () => {
     const point = toLocal(frame, P), p = unitPolar(point);
     const [u, v] = point;

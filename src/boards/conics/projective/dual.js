@@ -21,7 +21,7 @@ export function createBoard(root) {
   }));
   B.btn('一般位置', () => { [a, b] = normal; B.render(); });
   B.btn('过椭圆中心', () => { [a, b] = through; B.render(); }, { pri: true });
-  const pole = B.chip('极点 L'), check = B.chip('关联检验');
+  const pole = B.readout('极点 L'), check = B.chip('关联检验');
   B.renderFn = () => {
     drawEllipse(B, frame);
     const l = cross3(toLocal(frame, a), toLocal(frame, b));

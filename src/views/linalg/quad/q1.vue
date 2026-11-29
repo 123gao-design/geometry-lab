@@ -8,7 +8,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createQuadForm" />
-      <div class="cap">图 型1 · <b>二次型与它的曲线</b>：蓝色曲线是 <Katex tex="ax^2+bxy+cy^2=1" /> 的等值线，金紫两条虚线是矩阵的两条特征方向，蓝点是把半轴端点标了出来。看点：<Katex tex="a,c" /> 都取正时曲线是闭合椭圆，半轴长度 <Katex tex="1/\sqrt{\lambda}" /> 随特征值增大而缩短；把 <Katex tex="c" /> 拉到负值，曲线断开成两支；切到「两条平行线」档，两个特征值里有一个为零，二次型退化成完全平方，曲线拍平成两条直线；切到「空集」档，两个特征值同为负，视野里什么都画不出来。</div>
+      <div class="cap">图 型1 · <b>二次型与它的曲线</b>。拖动系数，对照右栏矩阵和特征值。当两个特征值均为正时，曲线为椭圆，两条半轴长分别为 <Katex tex="1/\sqrt{\lambda_1}" /> 和 <Katex tex="1/\sqrt{\lambda_2}" />。切换预设可比较双曲线、平行直线和空集。</div>
     </div>
 
     <h3 class="sec" id="q1-def">二次型与它的矩阵</h3>
@@ -24,8 +24,8 @@
     <h3 class="sec" id="q1-sign">特征值的符号决定形状</h3>
     <p>把 <Katex tex="A" /> 对角化：<Katex tex="A=PDP^{T}" />，令 <Katex tex="\vec{x}=P\vec{x}'" />（换到特征基），二次型变成 <Katex tex="\lambda_1x'^2+\lambda_2y'^2" />。于是等值线在特征基下就是最朴素的形状：</p>
     <p style="text-align:center"><Katex tex="\lambda_1x'^2+\lambda_2y'^2=1\quad\Longrightarrow\quad \dfrac{x'^2}{1/\lambda_1}+\dfrac{y'^2}{1/\lambda_2}=1" display /></p>
-    <p>后半句直接给出半轴：<Katex tex="\sqrt{1/\lambda_1}" /> 与 <Katex tex="\sqrt{1/\lambda_2}" />。判断形状只看两个符号：同为正，两项都加，得到椭圆（正定）；一正一负，一项减一项，得到双曲线（不定）；同为负，左边恒负，凑不出 1（负定，空集）；有一个为零，只剩一项，退化成两条平行直线。</p>
-    <p>这三条判据可以合成两个数：乘积 <Katex tex="\lambda_1\lambda_2=\det A" /> 与和 <Katex tex="\lambda_1+\lambda_2=\mathrm{tr}\,A" />。乘积为正说明同号，再看和的正负区分椭圆与空集；乘积为负说明异号，一定是双曲线；乘积为零就是退化。图 型1 右栏的「判别式」正是 <Katex tex="\det A=ac-\dfrac{b^2}{4}" />。</p>
+    <p>后半句直接给出半轴：<Katex tex="\sqrt{1/\lambda_1}" /> 与 <Katex tex="\sqrt{1/\lambda_2}" />。判断形状只看两个符号：同为正，两项都加，得到椭圆（正定）；一正一负，一项减一项，得到双曲线（不定）；同为负，左边恒负，凑不出 1（负定，空集）；有一个为零时，若另一个为正，曲线退化成两条平行直线；若另一个非正，则为空集。</p>
+    <p>这三条判据可以合成两个数：乘积 <Katex tex="\lambda_1\lambda_2=\det A" /> 与和 <Katex tex="\lambda_1+\lambda_2=\mathrm{tr}\,A" />。乘积为正说明同号，再看和的正负区分椭圆与空集；乘积为负说明异号，一定是双曲线；乘积为零就是退化。图 型1 右栏的「行列式」正是 <Katex tex="\det A=ac-\dfrac{b^2}{4}" />。</p>
 
     <h3 class="sec" id="q1-pit">交叉项与分类</h3>
     <div class="note warn tip">

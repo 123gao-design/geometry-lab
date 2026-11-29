@@ -2,16 +2,18 @@
    把递推 xₙ₊₁=φ(xₙ) 画成蛛网：竖着走到曲线、横着走到 y=x，如此反复。
    φ 的斜率绝对值小于 1，每走一步到不动点的距离就缩短为原来的 |φ′| 倍；大于 1 则越走越远。
    这里取 φ(x)=ax+(1−a)·2，不动点恒为 2，拖动 a 就能看收敛、摆动收敛、发散三种样子。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const R = 2;
 const phi = (x, a) => a * x + (1 - a) * R;
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '迭代函数'], ['guide', '$y=x$', 'dashed'], ['gold', '迭代路径']]);
   const st = { a: .5, x0: .4 };
-  const cX = B.chipM('迭代值 $x_n$'), cP = B.chipM('下一步 $x_{n+1}$'), cK = B.chipM('斜率 $\\varphi\'$'), cJ = B.chipM('判读');
+  const cX = B.readout('迭代值 $x_n$'), cP = B.readout('下一步 $x_{n+1}$'), cK = B.readout('斜率 $\\varphi\'$'), cJ = B.chipM('判读');
 
   const m = B.isoFit(-0.4, 4.0, -0.4, 4.0, [80, 52, 330, 330], 0);
 

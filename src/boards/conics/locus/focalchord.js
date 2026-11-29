@@ -23,7 +23,7 @@ export function createBoard(root) {
   const r1 = () => { const q = 1 + st.e * Math.cos(st.th); return q > 0.02 ? ed() / q : null; };
   const r2 = () => { const q = 1 - st.e * Math.cos(st.th); return q > 0.02 ? ed() / q : null; };
 
-  const cType = B.chip('θ（与轴的夹角）'), cL = B.chip('弦长 L'), cLat = B.chip('通径'), cCirc = B.chip('圆（直径=P₁P₂）vs 准线');
+  const cType = B.readout('θ（与轴的夹角）'), cL = B.readout('弦长 L'), cLat = B.readout('通径'), cCirc = B.readout('圆（直径=P₁P₂）vs 准线');
   const sE = B.slider('离心率 e', 0.4, 1.8, 0.01, st.e, v => {
     st.e = v; clampTh();
     sT.value = st.th * 180 / Math.PI; sT.dispatchEvent(new Event('input'));
@@ -51,7 +51,7 @@ export function createBoard(root) {
 
   B.renderFn = () => {
     // 轴与准线
-    B.seg(V(20, F.y), V(W - 20, F.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(20, F.y), V(W - 20, F.y), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     B.seg(V(LX, 18), V(LX, H - 18), { stroke: plotInk.teal, 'stroke-width': 1.8, 'stroke-dasharray': '8 6' });
     B.text(V(LX, 32), '准线 l', { fill: plotInk.teal, 'font-size': 12.5 });
     // 曲线

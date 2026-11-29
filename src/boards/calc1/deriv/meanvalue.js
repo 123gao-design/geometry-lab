@@ -2,8 +2,9 @@
    在 [a, b] 上取曲线 y=f(x)，连 P(a,f(a))、Q(b,f(b)) 得弦 PQ（金虚线）。
    在区间内扫描 f'(x)-k 的零点（k 为弦斜率），得到 ξ；该点切线（橙）与弦平行。
    罗尔定理是弦水平（f(a)=f(b)）的特例，此时 k=0，切线水平。
-   版面：坐标系 44..564 × 58..382，右栏 600 起；两枚定理切换。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+ */
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 const F = [
   {
@@ -41,14 +42,20 @@ function rootsOf(S, k) {
 }
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 610, H = 390;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('compact-calculus-notes');
+  const endpoints = B.sideFormula('区间端点');
+  const meanRate = B.sideFormula('平均变化率');
+  const parallelTangent = B.sideFormula('平行切线');
   const st = { k: 0 };
-  const cK = B.chipM('弦斜率'), cD = B.chipM('f′(ξ)'), cE = B.chipM('差'), cJ = B.chipM('判读');
+  const cK = B.readout('弦斜率'), cD = B.readout('f′(ξ)'), cE = B.readout('差'), cJ = B.chipM('判读');
+
+  B.setLegend([['blue', '函数'], ['gold', '弦'], ['orange', '平行切线']]);
 
   B.renderFn = () => {
     const S = F[st.k];
-    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [44, 58, 520, 300], 12);
+    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [40, 28, 532, 330], 12);
     B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 2, xt: S.xt, yt: S.yt });
     B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 2.2, x0: S.xr[0], x1: S.xr[1] });
 
@@ -58,8 +65,8 @@ export function createBoard(root) {
 
     // 弦
     B.seg(PA, PB, { stroke: '#ffd166', 'stroke-width': 1.8, 'stroke-dasharray': '8 5' });
-    B.dot(PA, 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
-    B.dot(PB, 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
+    B.dot(PA, 4.6, { fill: '#ffd166' });
+    B.dot(PB, 4.6, { fill: '#ffd166' });
     B.tex(V(PA.x - 9, PA.y - 10), '$P$', { size: 12, anchor: 'end', color: '#ffd166' });
     B.tex(V(PB.x + 9, PB.y - 10), '$Q$', { size: 12, anchor: 'start', color: '#ffd166' });
     // 端点的竖直虚线，标出区间
@@ -81,25 +88,14 @@ export function createBoard(root) {
         { stroke: '#ff9e4a', 'stroke-width': 1.8 });
       const TP = V(m.px(xi), m.py(yi));
       B.seg(TP, V(TP.x, m.py(0)), { stroke: '#ff9e4a', 'stroke-width': 1, 'stroke-dasharray': '3 4', 'stroke-opacity': .75 });
-      B.dot(TP, 5, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.3 });
+      B.dot(TP, 5, { fill: '#ff9e4a' });
       B.tex(V(TP.x, m.py(0) + 34), `$\\xi_{${i + 1}}=${fmt(xi, 2)}$`, { size: 11.5, anchor: 'mid', color: '#ff9e4a' });
     });
 
     // 右栏
-    B.textM(V(604, 86), S.name, { 'font-size': 12.5, fill: '#8fa3bd', 'text-anchor': 'start' });
-    const rows = [
-      ['$f(a)$', fmt(ya, 4), '#93a1b5'],
-      ['$f(b)$', fmt(yb, 4), '#93a1b5'],
-      ['弦斜率 $k$', fmt(k, 4), '#ffd166'],
-      ['$f\'(\\xi)$', fmt(S.df(tans.length ? tans[0] : S.a), 4), '#ff9e4a'],
-      ['$f\'(\\xi)-k$', fmt(S.df(tans.length ? tans[0] : S.a) - k, 4), '#4ade80'],
-    ];
-    rows.forEach((r, i) => {
-      B.tex(V(604, 124 + i * 32), r[0], { size: 12.5, color: r[2], anchor: 'start' });
-      B.textM(V(858, 124 + i * 32), r[1], { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'end' });
-    });
-    B.tex(V(604, 306), '$k=\\dfrac{f(b)-f(a)}{b-a}$', { size: 13, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(604, 352), `切线 ${tans.length} 条，都与弦平行`, { size: 12, color: '#8fa3bd', anchor: 'start' });
+    endpoints(`$f(a)=${fmt(ya,3)}$，$f(b)=${fmt(yb,3)}$`);
+    meanRate('$k=\\dfrac{f(b)-f(a)}{b-a}$');
+    parallelTangent(`切线 ${tans.length} 条，都与弦平行`);
 
     cK(`$=${fmt(k, 4)}$`);
     cD(`$=${fmt(S.df(tans.length ? tans[0] : S.a), 4)}$`);

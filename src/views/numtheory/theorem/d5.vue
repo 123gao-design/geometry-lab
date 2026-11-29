@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createMobius" />
-      <div class="cap">图 定5 · <b>莫比乌斯反演</b>：左图是 <Katex tex="n" /> 的除数双曲线，曲线 <Katex tex="d\cdot e=n" /> 上的整点就是全部除数对，颜色按 <Katex tex="\mu(d)" /> 分成绿、红、灰三类；右图把同一个 <Katex tex="n" /> 的除数排成一列，柱高是 <Katex tex="\mu(d)" />，柱顶上方的数字是从第一个除数累到当前的部分和。看点：① 拖 <Katex tex="n" /> 从 <Katex tex="2" /> 走到 <Katex tex="48" />，「除数上的 <Katex tex="\mu" /> 和」始终是 <Katex tex="0" />，部分和一路上下摆，最后一定落回零；② 点 ① 号预设取 <Katex tex="n=1" />，除数列里只剩一个 <Katex tex="1" />，和才变成 <Katex tex="1" />；③ 切到 ③ 号预设 <Katex tex="n=36" />，凡带平方因子的除数一律涂灰，柱高为 <Katex tex="0" />。</div>
+      <div class="cap">图 定5 · <b>莫比乌斯反演</b>。双曲线上的每个整点对应右图的一个除数。柱高给出 <Katex tex="\mu(d)" />，折线记录部分和；比较 <Katex tex="n=1" /> 和 <Katex tex="n=36" /> 时的终点。</div>
     </div>
 
     <h3 class="sec" id="d5-fn">数论函数与积性</h3>
@@ -15,7 +15,7 @@
     <p style="text-align:center"><Katex display tex="\tau(n)=\sum_{d\mid n}1,\qquad \sigma(n)=\sum_{d\mid n}d,\qquad \varphi(n)=\#\{1\le k\le n:\gcd(k,n)=1\}." /></p>
     <p>三者的共同点是<b>积性</b>：只要 <Katex tex="\gcd(m,n)=1" />，就有 <Katex tex="f(mn)=f(m)f(n)" />。验证起来都很快，因为互素时 <Katex tex="mn" /> 的每个除数唯一拆成 <Katex tex="m" /> 的除数与 <Katex tex="n" /> 的除数之积，求和随之拆成两个和相乘。于是把一个数分解成 <Katex tex="p_1^{a_1}\cdots p_r^{a_r}" /> 之后，函数值只要在素数幂上算一遍：</p>
     <p style="text-align:center"><Katex display tex="\tau(n)=\prod_{i=1}^{r}(a_i+1),\qquad \sigma(n)=\prod_{i=1}^{r}\frac{p_i^{a_i+1}-1}{p_i-1},\qquad \varphi(n)=n\prod_{i=1}^{r}\left(1-\frac{1}{p_i}\right)." /></p>
-    <p>拿 <Katex tex="n=12=2^{2}\cdot3" /> 验证：<Katex tex="\tau=3\cdot2=6" />，除数确实是 <Katex tex="1,2,3,4,6,12" />；<Katex tex="\sigma=7\cdot4=28" />；<Katex tex="\varphi=12\cdot\tfrac12\cdot\tfrac23=4" />，只有 <Katex tex="1,5,7,11" /> 与它互素。画板右栏三个读数随 <Katex tex="n" /> 一起变，算的就是这三条公式。</p>
+    <p>拿 <Katex tex="n=12=2^{2}\cdot3" /> 验证：<Katex tex="\tau=3\cdot2=6" />，除数确实是 <Katex tex="1,2,3,4,6,12" />；<Katex tex="\sigma=7\cdot4=28" />；<Katex tex="\varphi=12\cdot\tfrac12\cdot\tfrac23=4" />，只有 <Katex tex="1,5,7,11" /> 与它互素。双图下方的前三个读数随 <Katex tex="n" /> 一起变，算的就是这三条公式。</p>
     <p>注意积性与「完全积性」的区别。<Katex tex="\tau" /> 对不互素的因子不成立：<Katex tex="\tau(4)=3" />，而 <Katex tex="\tau(2)\tau(2)=4" />。凡公式里出现「互素」这个前提，就不能随手拆开。</p>
 
     <h3 class="sec" id="d5-mu">莫比乌斯函数</h3>
@@ -25,7 +25,7 @@
     <p>它之所以有用，全在一条恒等式上：</p>
     <p style="text-align:center"><Katex display tex="\sum_{d\mid n}\mu(d)=\begin{cases}1, & n=1,\\ 0, & n>1.\end{cases}" /></p>
     <p>证明不复杂。设 <Katex tex="n" /> 有 <Katex tex="k" /> 个互异素因子，非零的 <Katex tex="\mu(d)" /> 只出现在 <Katex tex="d" /> 由其中若干个素数相乘的时候，从 <Katex tex="k" /> 个里挑 <Katex tex="j" /> 个有 <Katex tex="\binom{k}{j}" /> 种，于是总和是 <Katex tex="(1-1)^{k}" />。这正是一个容斥系数：<Katex tex="k" /> 个集合的容斥公式里，每一项前面的符号恰好是 <Katex tex="(-1)^{j}" />。</p>
-    <p>画板右图就是这条恒等式的逐项展开：柱高是每一项 <Katex tex="\mu(d)" />，柱顶的数字是累到这一项的部分和，最后一项落下时总和归零。<Katex tex="n=1" /> 是唯一的例外，因为它的除数只有 <Katex tex="1" /> 自己。</p>
+    <p>画板右图就是这条恒等式的逐项展开：柱高是每一项 <Katex tex="\mu(d)" />，金色折线的高度是累到这一项的部分和，最后一项落下时总和归零。<Katex tex="n=1" /> 是唯一的例外，因为它的除数只有 <Katex tex="1" /> 自己。</p>
 
     <h3 class="sec" id="d5-inv">反演公式</h3>
     <p>有了这条恒等式，反演只是一次换序求和。设 <Katex tex="g(n)=\sum_{d\mid n}f(d)" />，把 <Katex tex="f" /> 当作未知，两边乘 <Katex tex="\mu(n/d)" /> 后对 <Katex tex="d" /> 求和：</p>

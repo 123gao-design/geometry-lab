@@ -1,8 +1,10 @@
 /* 图 积1 · 原函数族机：同一族曲线只差一个常数
    蓝线是 f，橙色一族是各个原函数 F+C（C 由滑块给，其余几条淡着作陪衬）。
    在 x₀ 处画一族里每条曲线的切线：斜率全都等于 f(x₀)，所以曲线形状相同、上下平移。
-   版面：坐标系 46..610 × 58..382，右栏 636 起。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+ */
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
+import { probeView } from '../probe-view.js';
 
 const F = [
   { t: '① $f=2x$', f: x => 2 * x, F: x => x * x, fname: '2x', name: 'x^2+C', xr: [-2.4, 2.4], yr: [-3.4, 5.6] },
@@ -12,15 +14,21 @@ const F = [
 ];
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('compact-calculus-notes');
+  const primitive = B.sideFormula('一个原函数');
+  const primitiveFamily = B.sideFormula('全部原函数');
+  const derivativeCheck = B.sideFormula('导数核验');
   const st = { k: 0, C: 0, x0: 1.0 };
-  const cF = B.chipM('原函数'), cD = B.chipM('导数'), cJ = B.chipM('判读');
+  const cF = B.readout('原函数'), cD = B.readout('导数'), cJ = B.chipM('判读');
+
+  B.setLegend([['blue', '被积函数'], ['orange', '原函数族'], ['gold', '当前点', 'point']]);
 
   B.renderFn = () => {
     const S = F[st.k], C = st.C, x0 = st.x0;
-    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [46, 58, 564, 300], 14);
-    B.grid({ ...m, sx: 1, sy: 1, lx: 2, ly: 2 });
+    const y0 = S.F(x0) + C, k = S.f(x0);
+    const m = probeView(B, S.xr, S.yr, x0, [y0, k, S.F(x0)], { xt: S.xt, yt: S.yt });
     B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 2.2, anchors: [x0] });
 
     // 陪衬的几条原函数，让「一族」看得出来
@@ -28,29 +36,24 @@ export function createBoard(root) {
       { stroke: '#ff9e4a', 'stroke-width': 1.2, 'stroke-opacity': .22 }));
     B.plot(x => S.F(x) + C, m, { stroke: '#ff9e4a', 'stroke-width': 2.4, anchors: [x0] });
 
-    const y0 = S.F(x0) + C, k = S.f(x0);
     const px0 = m.px(x0), py0 = m.py(y0);
-    B.dot(V(px0, py0), 5.4, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(V(px0, py0), 5.4, { fill: '#ffd166' });
     // 切线：斜率正是 f(x₀)
     const half = 0.55;
     B.seg(V(m.px(x0 - half), m.py(y0 - k * half)), V(m.px(x0 + half), m.py(y0 + k * half)),
       { stroke: '#ffd166', 'stroke-width': 1.8, 'stroke-dasharray': '7 4' });
-    B.tex(V(px0 - 12, py0 + 20), `$F(x_0)+C$`, { size: 12, anchor: 'end', color: '#ffd166' });
+    B.tex(V(px0 - 12, py0 + 20), `$F_0(x_0)+C$`, { size: 12, anchor: 'end', color: '#ffd166' });
     B.tex(V(m.px(x0) + 10, m.py(S.f(x0)) - 10), `$f(x_0)$`, { size: 12, anchor: 'start', color: '#5cadff' });
-    B.dot(V(m.px(x0), m.py(S.f(x0))), 4.4, { fill: '#5cadff', stroke: '#0a0d14', 'stroke-width': 1.2 });
+    B.dot(V(m.px(x0), m.py(S.f(x0))), 4.4, { fill: '#5cadff' });
     // 同一竖线上的间隔就是常数差：只在看得见的时候标
-    const gap = Math.min(2, Math.max(0.6, (S.yr[1] - S.yr[0]) * 0.18));
-    B.seg(V(m.px(x0) - 16, m.py(y0 + 0.35)), V(m.px(x0) - 16, m.py(y0 + 0.35 + gap)), { stroke: '#93a1b5', 'stroke-width': 1, 'stroke-dasharray': '3 4' });
-    B.tex(V(m.px(x0) - 24, m.py(y0 + 0.35 + gap / 2) + 4), `$C$`, { size: 11.5, anchor: 'end', color: '#93a1b5' });
+    if (Math.abs(C) > 0.05) {
+      B.seg(V(px0, m.py(S.F(x0))), V(px0, py0), { stroke: '#93a1b5', 'stroke-dasharray': '3 4' });
+      B.tex(V(px0 - 10, m.py(y0 - C / 2)), '$C$', { size: 11.5, anchor: 'end', color: '#93a1b5' });
+    }
 
-    B.textM(V(636, 84), '求导与求原函数互为逆运算', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 124), `$f(x)=${S.fname}$`, { size: 13, color: '#5cadff', anchor: 'start' });
-    B.tex(V(636, 160), `$F(x)=${S.name}$`, { size: 13, color: '#ff9e4a', anchor: 'start' });
-    B.tex(V(636, 200), `$F'(x)=f(x)$`, { size: 12.5, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(636, 236), `$\\int f(x)\\,\\mathrm{d}x=F(x)+C$`, { size: 13, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(636, 286), `$x_0=${fmt(x0, 2)}$`, { size: 12, color: '#93a1b5', anchor: 'start' });
-    B.tex(V(636, 316), `$\\varphi(x_0)=${fmt(y0, 3)}$`, { size: 12, color: '#ff9e4a', anchor: 'start' });
-    B.tex(V(636, 346), `$f(x_0)=${fmt(k, 3)}$`, { size: 12, color: '#5cadff', anchor: 'start' });
+    primitive(`$F_0(x)=${S.name.replace('+C', '')}$`);
+    primitiveFamily(`$\\int f(x)\\,\\mathrm{d}x=F_0(x)+C$`);
+    derivativeCheck(`$F_0'(x)=f(x)$`);
 
     cF(`$=${fmt(y0, 3)}$`);
     cD(`$=${fmt(k, 3)}$`);

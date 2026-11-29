@@ -10,7 +10,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createDiophant" />
-      <div class="cap">图 剩3 · <b>二元一次不定方程</b>：蓝线是方程的实直线，金点是它的整数解。看点：① 解存在时，金点沿直线等距排开，相邻两点横坐标之差正是 b/d、纵坐标之差是 −a/d；② 把 a、b 改成有公因子的组合，直线照旧，格点却只落在 c 也含这个因子的场合；③ 右栏给出特解与通解的两个分量，取任意整数 t 都能落回某个金点。</div>
+      <div class="cap">图 剩3 · <b>二元一次不定方程</b>。金点和高亮的特解都在直线上。从特解出发，沿步长 <Katex tex="(b/d,-a/d)" /> 向两个方向移动就能得到全部整数解。</div>
     </div>
 
     <h3 class="sec" id="s3-linear">二元一次不定方程</h3>

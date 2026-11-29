@@ -8,6 +8,7 @@ const solutions = (e, d, cosine) => [1 + e * cosine, e * cosine - 1]
 export function createBoard(root) {
   const W = 860, H = 372;
   const B = createConicLab(root, W, H);
+  B.chipRow.classList.add('three-notes');
   const panels = [
     { e: .55, d: 108, name: '椭圆', offset: 150 },
     { e: 1, d: 82, name: '抛物线', offset: 130 },
@@ -83,8 +84,9 @@ export function createBoard(root) {
         B.dot(F, 4.5, { fill: plotInk.amber, stroke: plotInk.ink });
         B.text(V(F.x - 10, F.y + 17), 'F');
       });
-      const ratios = points.map(P => fmt(dist(F, P) / Math.abs(directrix - P.x), 2)).join(' / ');
-      pane.read(points.length ? points.length + ' 个有限点 · 距离比 ' + ratios : '该射线无有限交点',
+      const ratios = points.map(P => fmt(dist(F, P) / Math.abs(directrix - P.x), 2));
+      const distinct = [...new Set(ratios)];
+      pane.read(points.length ? '交点 $' + points.length + '$ 个　距离比 $' + distinct.join(', ') + '$' : '该射线无有限交点',
         points.length ? 'ok' : '');
     }
   };

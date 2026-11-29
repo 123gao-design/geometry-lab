@@ -25,7 +25,7 @@ export function createBoard(root) {
     st.C = V((st.A.x + st.B.x) / 2, y);
     toggle.set(true);
   });
-  const upper = B.chipM('$(A,B;C,D)$'), lower = B.chipM("$(A',B';C',D')$"), check = B.chip('投影');
+  const upper = B.readout('$(A,B;C,D)$'), lower = B.readout("$(A',B';C',D')$"), check = B.readout('投影');
   const shown = B.chip('点的位置');
 
   B.renderFn = () => {

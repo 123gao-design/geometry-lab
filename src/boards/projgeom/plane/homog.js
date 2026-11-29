@@ -1,58 +1,36 @@
-import { Board, V, fmt } from '../../../lib/board.js';
+import { GeometryBoard, line, mark, screen } from '../geometry-board.js';
 
-/* 齐次坐标机：仿射点 P 的一组坐标 (x,y) 补上 z=1 成为 [x:y:1]，
-   三个分量同乘 λ 表示同一点；z=0 时落不到仿射平面上，对应一个方向上的无穷远点。 */
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { inf: false, a: 1.2, b: .9, lam: 1, th: 35 };
-  const cH = B.chipM('齐次坐标');
-  const cA = B.chipM('仿射坐标');
-  const cZ = B.chipM('$z$');
-
+  const B = new GeometryBoard(root), m = B.plane(-2.8, 2.8, -2.35, 2.35);
+  const st = { inf: false, x: 1.2, y: .9, lam: 1, th: 35 };
+  const rule = B.sideFormula('同一射影点'), coords = B.readout('齐次代表', 'gold'), affine = B.readout('仿射坐标', 'blue');
+  B.values.classList.add('vertical-readings');
   B.renderFn = () => {
-    const m = B.isoFit(-3, 3, -2.4, 2.4, [70, 46, 480, 356], 0);
-    B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 1 });
-    B.tex(V(410, 26), st.inf ? '方向给一个无穷远点：$[\\cos\\theta:\\sin\\theta:0]$'
-      : '仿射点补上 $z=1$，同乘 $\\lambda$ 仍是同一点', { size: 16, anchor: 'mid', w: 620 });
-    if (!st.inf) {
-      const a = st.a, b = st.b, P = V(m.px(a), m.py(b));
-      B.seg(V(m.px(a), m.py(b)), V(m.px(a), m.py(0)), { stroke: '#ffd166', 'stroke-width': 1.2, 'stroke-dasharray': '4 5' });
-      B.seg(V(m.px(a), m.py(b)), V(m.px(0), m.py(b)), { stroke: '#ffd166', 'stroke-width': 1.2, 'stroke-dasharray': '4 5' });
-      B.dot(P, 6.5, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.5 });
-      B.textM(V(P.x + 12, P.y - 10), `$P=(${fmt(a, 2)},\\ ${fmt(b, 2)})$`, { 'font-size': 13, fill: '#ff9e4a', 'text-anchor': 'start' });
-      B.textM(V(410, 420), `$[${fmt(a, 2)}:${fmt(b, 2)}:1]\\sim[${fmt(a * st.lam, 2)}:${fmt(b * st.lam, 2)}:${fmt(st.lam, 2)}]$`, { 'font-size': 14, fill: '#8fa3bd' });
-      cH(`$[${fmt(a, 2)}:${fmt(b, 2)}:1]$`);
-      cA(`$(${fmt(a, 2)},\\ ${fmt(b, 2)})$`);
-      cZ('$1$');
+    B.grid({ ...m, lx: 1, ly: 1 });
+    const th = st.th * Math.PI / 180, u = Math.cos(th), v = Math.sin(th);
+    if (st.inf) {
+      for (const off of [-.72, .72]) line(B, m, [-v, u, off], 'blue', 2);
+      B.arrow(screen(m, [-u, -v]), screen(m, [1.6 * u, 1.6 * v]), { stroke: B.diagramColors.gold, 'stroke-width': 2 });
+      rule('$[u:v:0]\\sim[\\lambda u:\\lambda v:0]$');
+      affine('无穷远点');
     } else {
-      const th = st.th * Math.PI / 180, dx = Math.cos(th), dy = Math.sin(th), off = .8;
-      if (Math.abs(dx) < 1e-6) {
-        for (const s of [-1, 1]) B.seg(V(m.px(s * off), m.py(-2.4)), V(m.px(s * off), m.py(2.4)), { stroke: 'rgba(92,173,255,.75)', 'stroke-width': 1.6 });
-        B.arrow(V(m.px(0), m.py(-1.2)), V(m.px(0), m.py(1.9)), { stroke: '#ff9e4a', 'stroke-width': 2 });
-        B.textM(V(m.px(0) + 10, m.py(1.9) - 6), '$P_\\infty$', { 'font-size': 13, fill: '#ff9e4a', 'text-anchor': 'start' });
-      } else {
-        const k = dy / dx;
-        for (const s of [-1, 1]) {
-          B.seg(V(m.px(-3), m.py(s * off - 3 * k)), V(m.px(3), m.py(s * off + 3 * k)), { stroke: 'rgba(92,173,255,.75)', 'stroke-width': 1.6 });
-        }
-        const ax = dx > 0 ? 2.4 : -2.4;
-        B.arrow(V(m.px(ax * .55), m.py(ax * .55 * k)), V(m.px(ax), m.py(ax * k)), { stroke: '#ff9e4a', 'stroke-width': 2 });
-        B.textM(V(m.px(ax), m.py(ax * k) + (dy >= 0 ? -12 : 16)), '$P_\\infty$', { 'font-size': 13, fill: '#ff9e4a', 'text-anchor': 'mid' });
-      }
-      B.textM(V(410, 420), `$[\\cos ${st.th}^\\circ:\\sin ${st.th}^\\circ:0]$：两条平行线在这个方向上汇合`, { 'font-size': 14, fill: '#8fa3bd' });
-      cH(`$[${fmt(dx, 2)}:${fmt(dy, 2)}:0]$`);
-      cA('无');
-      cZ('$0$');
+      for (const p of [[st.x, 0], [0, st.y]]) B.seg(screen(m, [st.x, st.y]), screen(m, p),
+        { stroke: B.diagramColors.guide, 'stroke-dasharray': '4 4' });
+      mark(B, m, [st.x, st.y], 'P', 'gold');
+      rule('$[x:y:1]\\sim[\\lambda x:\\lambda y:\\lambda]$');
+      affine(`$(${st.x.toFixed(1)},${st.y.toFixed(1)})$`);
     }
+    const rep = st.inf ? [u, v, 0] : [st.x, st.y, 1];
+    coords('$[' + rep.map(n => Number((n * st.lam).toFixed(2))).join(':') + ']$');
+    B.setLegend(st.inf ? [['blue', '平行线族'], ['gold', '公共方向']] :
+      [['gold', '仿射点 $P$', 'point'], ['guide', '坐标投影', 'dashed']]);
   };
-
   B.toggleBtn('落到无穷远', false, on => { st.inf = on; B.render(); });
-  B.slider('x 坐标', -2.5, 2.5, .1, st.a, v => { st.a = v; B.render(); });
-  B.slider('y 坐标', -2, 2, .1, st.b, v => { st.b = v; B.render(); });
-  B.slider('缩放 λ', .5, 2, .1, st.lam, v => { st.lam = v; B.render(); });
-  B.slider('方向 θ', 5, 175, 5, st.th, v => { st.th = v; B.render(); });
-  B.hintM('齐次坐标只认比例：$[x:y:z]$ 与 $[\\lambda x:\\lambda y:\\lambda z]$ 是同一个点');
+  for (const [key, label, lo, hi, step] of [['x', '横坐标', -2.5, 2.5, .1], ['y', '纵坐标', -2, 2, .1],
+    ['lam', '倍数 λ', .5, 2, .1], ['th', '方向 θ', 5, 175, 5]]) {
+    B.slider(label, lo, hi, step, st[key], n => { st[key] = n; B.render(); });
+  }
+  B.hintM('改变倍数，观察点的位置。切到无穷远后，转动箭头可改变平行线族的公共方向。');
   B.render();
   return B;
 }

@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createCRLab" />
-      <div class="cap">图 解2 · <b>柯西-黎曼方程</b>：蓝线是 <Katex tex="u" /> 的等值线，橙线是 <Katex tex="v" /> 的等值线，蓝、橙两支箭头分别是 <Katex tex="\nabla u" /> 与 <Katex tex="\nabla v" />，两支用同一比例尺。看点：① <Katex tex="f=z^2" /> 处两支箭头等长且互相垂直，两族等值线正交；② <Katex tex="f=\bar z" /> 的两支梯度都只有一处分量，长度也不等，等值线虽然也是两族直线，却不再正交；③ 拖点走遍平面，<Katex tex="f=e^z" /> 的两支箭头始终等长垂直，长度随 <Katex tex="e^x" /> 一起变。</div>
+      <div class="cap">图 解2 · <b>柯西-黎曼方程</b>：蓝线是 <Katex tex="u" /> 的等值线，橙线是 <Katex tex="v" /> 的等值线，蓝、橙两支箭头分别是 <Katex tex="\nabla u" /> 与 <Katex tex="\nabla v" />，两支用同一比例尺。看点：① <Katex tex="f=z^2" /> 处两支箭头等长且互相垂直，两族等值线正交；② <Katex tex="f=\bar z" /> 的两支梯度仍等长且垂直，但从 <Katex tex="\nabla u" /> 到 <Katex tex="\nabla v" /> 转的是顺时针直角，<Katex tex="u_x=1\ne v_y=-1" />；③ 拖点走遍平面，<Katex tex="f=e^z" /> 的两支箭头始终等长垂直，长度随 <Katex tex="e^x" /> 一起变。</div>
     </div>
 
     <h3 class="sec" id="a2-eq">方程的来历</h3>
@@ -18,7 +18,7 @@
     <p style="text-align:center"><Katex display tex="\frac{\Delta u+i\Delta v}{i\Delta y}=\frac{\Delta u+i\Delta v}{\Delta y}\cdot\frac1i\longrightarrow v_y-iu_y." /></p>
     <p>两个方向必须给出同一个复数，实部与虚部分别相等：</p>
     <p style="text-align:center"><Katex display tex="u_x=v_y,\qquad v_x=-u_y." /></p>
-    <p>这就是柯西-黎曼方程。它只是必要条件——两个方向的差商一致，别的方向还没有验。但复变函数的情形很特殊：这两条一旦成立，别的方向也自动满足。</p>
+    <p>这就是柯西-黎曼方程。它只是必要条件——两个方向的差商一致，别的方向还没有验。但复变函数的情形很特殊：若实部和虚部在该点作为二元函数可微，则这两式足以保证复可导。</p>
 
     <h3 class="sec" id="a2-thm">可导的充要条件</h3>
     <p>完整定理是这样：若 <Katex tex="u" />、<Katex tex="v" /> 在 <Katex tex="(x_0,y_0)" /> 处可微，且满足柯西-黎曼方程，则 <Katex tex="f=u+iv" /> 在 <Katex tex="z_0" /> 处可导，导数为 <Katex tex="u_x+iv_x" />。反过来，可导也能推出这两个偏导数存在并满足方程。</p>

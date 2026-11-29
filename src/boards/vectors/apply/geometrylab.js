@@ -2,11 +2,13 @@
    以 A 为公共起点，记 AB=a、AC=b。三条中线的交点与中线上的定比都用基向量表示：
    BC 的中点 M=(a+b)/2，重心 G=(a+b)/3，即 AG:GM=2:1。
    拖动 B、C 两个顶点：三线始终交于一点，比值不随形状改变。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['gold', '中线 $AM$', 'dashed'], ['red', '重心 $G$', 'point']]);
   const st = { bx: 3, by: -1, cx: 1, cy: 2, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般三角形', b: [3, -1], c: [1, 2] },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 三点共线', b: [2, 1], c: [-2, -1] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cM = B.chipM('中线'), cG = B.chipM('重心'), cJ = B.chipM('判读');
+  const cM = B.readout('中线'), cG = B.readout('重心'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

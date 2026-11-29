@@ -2,11 +2,14 @@
    两个向量 a、b 的夹角为 θ，数量积 a·b = |a||b|cosθ，几何上是 |a| 乘上 b 在 a 方向上的投影。
    拖动两支箭头的终点：金色线段是 b 在 a 方向上的投影，紫色虚线是 b 的终点到投影垂足的高。
    局部坐标：x∈[−4.6,4.6]，y∈[−3.4,3.4]，原点在画框中心。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H, { side: true });
+  B.values.classList.add('vertical-readings');
+  B.setLegend([['blue', '$\\vec a$'], ['orange', '$\\vec b$'], ['gold', '投影']]);
   const st = { ax: 3, ay: 1, bx: 1, by: 2.2, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般夹角', a: [3, 1], b: [1, 2.2] },
@@ -15,7 +18,7 @@ export function createBoard(root) {
     { nm: '④ 反向', a: [3, 1], b: [-3, -1] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cD = B.chipM('数量积'), cP = B.chipM('投影'), cA = B.chipM('夹角'), cJ = B.chipM('判读');
+  const cD = B.readout('数量积'), cP = B.readout('投影'), cA = B.readout('夹角'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });
@@ -47,11 +50,11 @@ export function createBoard(root) {
     if (la > 1e-9) B.dot(Q, 3.6, { fill: '#ffd166' });
 
     // 徽章
-    cD(`$\\vec a\\cdot\\vec b=|\\vec a||\\vec b|\\cos\\theta=${fmt(dot, 2)}$`);
+    cD(`$\\vec a\\cdot\\vec b=$ $|\\vec a||\\vec b|\\cos\\theta$ $=${fmt(dot, 2)}$`);
     cP(proj < 0
       ? `$|\\vec b|\\cos\\theta=${fmt(proj, 2)}$（投影落在 $\\vec a$ 的反方向）`
       : `$|\\vec b|\\cos\\theta=${fmt(proj, 2)}$`);
-    cA(`$\\theta=${fmt(ang, 1)}^\\circ,\\quad \\cos\\theta=${fmt(cos, 2)}$`);
+    cA(`$\\theta=${fmt(ang, 1)}^\\circ$，$\\cos\\theta=${fmt(cos, 2)}$`);
     cJ(la < 1e-9 || lb < 1e-9 ? '含零向量：数量积为 0，夹角没有定义'
       : Math.abs(cos - 1) < 1e-6 ? '同向：cosθ=1，数量积等于两个模之积'
         : Math.abs(cos + 1) < 1e-6 ? '反向：cosθ=−1，数量积等于两个模之积的相反数'

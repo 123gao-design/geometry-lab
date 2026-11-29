@@ -1,8 +1,13 @@
 [data-reading-style="light"] {
   --reading-tone: var(--pj-blue);
+  --reading-kai: KaiTi, "Kaiti SC", STKaiti, BiauKai, "AR PL UKai CN", serif;
+  --font-song: var(--reading-kai);
+  font-family: var(--reading-kai);
   padding: 9px 10px;
   border-radius: 8px;
   color: var(--reading-tone);
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 [data-reading-style="light"][data-tone="gold"] { --reading-tone: var(--pj-gold); }
+
+[data-reading-style="light"] > :is(b, span, h4, p):not(.katex) { font-family: var(--reading-kai); }

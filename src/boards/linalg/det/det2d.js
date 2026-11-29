@@ -2,11 +2,15 @@
    a=(a₁,a₂)、b=(b₁,b₂) 张成平行四边形，D=a₁b₂−a₂b₁ 就是它的有向面积。
    以 a、b 为两列的矩阵把单位正方形 [[1,0],[0,1]] 映过去，正好落在同一个平行四边形上——
    二阶行列式于是等于「面积放大倍数」，正负号记录 a 转到 b 的转向。 */
-import { Board, V, fmt, mk, arcPts, angDiff } from '../../../lib/board.js';
+import { V, fmt, mk, arcPts, angDiff } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const W = 566, H = 460;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.values.classList.add('determinant-readings');
+  B.chipRow.classList.add('three-notes');
+  B.setLegend([['blue', '列向量$a$'], ['orange', '列向量$b$'], ['gold', '原单位正方形', 'dashed']]);
   const st = { a1: 2.2, a2: .6, b1: .5, b2: 1.9, grid: true, labs: true };
   const PRE = [
     { nm: '① 单位阵', a: [1, 0], b: [0, 1] },
@@ -14,10 +18,19 @@ export function createBoard(root) {
     { nm: '③ 剪切', a: [1, 0], b: [1.2, 1] },
     { nm: '④ 退化', a: [2, 1], b: [1, .5] },
   ];
-  const m = B.isoFit(-3.9, 3.9, -3.0, 3.0, [40, 42, 484, 372], 0);
-  const cD = B.chipM('行列式 $D$'), cS = B.chipM('有向面积'), cU = B.chipM('单位正方形的像'), cJ = B.chipM('判读');
+  const fit = () => {
+    const xs = [st.a1, st.b1, st.a1 + st.b1], ys = [st.a2, st.b2, st.a2 + st.b2];
+    return B.isoFit(Math.min(-3.9, Math.min(...xs) - .35), Math.max(3.9, Math.max(...xs) + .35),
+      Math.min(-3, Math.min(...ys) - .35), Math.max(3, Math.max(...ys) + .35), [40, 42, 484, 372], 0);
+  };
+  let m = fit();
+  const cD = B.readout('行列式 $D$'), cS = B.readout('面积 $|D|$'), cU = B.chipM('单位正方形的像'), cJ = B.chipM('判读');
+
+  const matrix = B.readout('列向量矩阵');
+  B.formula('有向面积公式')('$D=a_1b_2-a_2b_1$');
 
   B.renderFn = () => {
+    m = fit();
     B.grid({ ...m, sx: 1, sy: 1, grid: st.grid, labs: st.labs });
     const O = V(m.px(0), m.py(0));
     const A = V(m.px(st.a1), m.py(st.a2));
@@ -59,20 +72,10 @@ export function createBoard(root) {
       }
     }
 
-    // 右栏：矩阵与读数
-    const X = 560;
-    B.textM(V(X, 76), '$\\begin{bmatrix}a_1&b_1\\\\a_2&b_2\\end{bmatrix}$', { 'font-size': 17, fill: '#aebdd2', 'text-anchor': 'start' });
-    B.textM(V(X, 120), `$=\\begin{bmatrix}${fmt(st.a1, 2)}&${fmt(st.b1, 2)}\\\\${fmt(st.a2, 2)}&${fmt(st.b2, 2)}\\end{bmatrix}$`, { 'font-size': 14, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 176), `$D=${fmt(st.a1, 2)}\\times${fmt(st.b2, 2)}-${fmt(st.a2, 2)}\\times${fmt(st.b1, 2)}$`, { 'font-size': 13, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 210), `$D=${fmt(D, 3)}$`, { 'font-size': 17, fill: D > 0 ? '#5cadff' : D < 0 ? '#ff9e4a' : '#ff7b8a', 'text-anchor': 'start' });
-    B.textM(V(X, 252), `$S=|D|=${fmt(area, 3)}$`, { 'font-size': 15, fill: '#ffd166', 'text-anchor': 'start' });
-    B.textM(V(X, 292), '单位正方形面积 1', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 314), `$\\to$ 面积放大 ${fmt(area, 3)} 倍`, { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 356), zero ? '含零向量：像压成一条线段' : Math.abs(D) < 1e-6 ? '$D=0$：两列共线，像退化' : D > 0 ? '逆时针：像与原像同向' : '顺时针：像被翻了个面', { 'font-size': 12.5, fill: '#c084fc', 'text-anchor': 'start' });
-
+    matrix(`$\\begin{bmatrix}${fmt(st.a1, 2)}&${fmt(st.b1, 2)}\\\\${fmt(st.a2, 2)}&${fmt(st.b2, 2)}\\end{bmatrix}$`);
     cD(`$${fmt(D, 3)}$`);
     cS(`$${fmt(area, 3)}$`);
-    cU(area > 1e-9 ? `面积 $${fmt(area, 3)}$ 的平行四边形` : '退化成线段');
+    cU(area > 1e-9 ? `面积 $${fmt(area, 3)}$ 的平行四边形` : [st.a1, st.a2, st.b1, st.b2].every(x => x === 0) ? '退化成一个点' : '退化成线段');
     cJ(zero ? '有一列是零向量：平行四边形压坍，行列式必为零'
       : area < 1e-6 ? '两列成比例：平行四边形压成一条线段，行列式为零'
         : D > 0 ? '从 a 逆时针转到 b：面积带正号'

@@ -2,14 +2,16 @@
    圆 O 半径为 r，P 是圆内一定点，过 P 的直线与圆交于 A、B。
    弦长 |AB|=2√(r²−d²)，d 是圆心到直线的距离：d 最大（直线垂直于 OP）时弦最短，
    d=0（直线过圆心）时弦最长，等于直径。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['blue', '弦心距', 'dashed'], ['green', '定点 $P$', 'point']]);
   const st = { r: 2, px: 1, py: 0.8, th: 0, grid: true, labs: true };
   const m = B.isoFit(-5.2, 5.2, -3, 3, [44, 28, 760, 392], 10);
-  const cD = B.chipM('弦心距'), cC = B.chipM('弦长'), cX = B.chipM('最值'), cR = B.chipM('判读');
+  const cD = B.readout('弦心距'), cC = B.readout('弦长'), cX = B.readout('最值'), cR = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const P2 = (x, y) => V(m.px(x), m.py(y));
   const circle = (r, color) => {
@@ -97,6 +99,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   B.handle({
+    showLabel: false,
     color: '#7ee787', r: 7, label: 'P', lo: [9, -9],
     get: () => P2(st.px, st.py),
     set: p => {

@@ -2,11 +2,13 @@
    两支复向量 z₁、z₂ 相乘得金色积向量。紫色箭头是积的共轭：把金色箭头的终点关于实轴翻下来；
    绿色圆环是先各自共轭再相乘的结果。两者始终重合，这就是 z₁z₂ 的共轭等于共轭之积。
    模也一并读出：|z₁z₂|=|z₁||z₂|。拖动两支终点，两个结论同时跟着变。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$z_1$'], ['orange', '$z_2$'], ['gold', '$z_1z_2$'], ['violet', '$\\overline{z_1z_2}$', 'dashed']]);
   const st = { ax: 2, ay: 1, bx: 2, by: -1, grid: true, labs: true };
   const PRE = [
     { nm: '① 共轭相乘', a: [2, 1], b: [2, -1] },
@@ -14,7 +16,7 @@ export function createBoard(root) {
     { nm: '③ 一般', a: [2, 1], b: [1.5, 2] },
   ];
   const m = B.isoFit(-6.8, 6.8, -4.8, 4.8, [40, 30, 780, 400], 10);
-  const cP = B.chipM('乘积'), cM = B.chipM('模乘积'), cC = B.chipM('共轭'), cJ = B.chipM('判读');
+  const cP = B.readout('乘积'), cM = B.readout('模乘积'), cC = B.readout('共轭'), cJ = B.chipM('判读');
 
   const zs = (a, b) => Math.abs(b) < 1e-9 ? fmt(a, 2)
     : `${fmt(a, 2)}${b < 0 ? '-' : '+'}${fmt(Math.abs(b), 2)}\\mathrm{i}`;

@@ -2,8 +2,8 @@
   <div>
     <div class="chapter-head">
       <h1>定理速查总览</h1>
-      <p class="sub">把二十三个模块 378 条的核心结论收进一张总表：每张卡片一条定理/判据 + 一句话用法，点进去看完整推导、易错点与实验台 —— 考前最后一遍复习用 Ctrl+P 打印（公式保留、控件不印）。</p>
-      <div class="readall">二十三个模块 · 106 小节 · 378 条（集合与常用逻辑 12 + 函数与微积分初步 35 + 不等式 15 + 三角与三角形 23 + 向量与复数 17 + 数列 20 + 直线与圆 13 + 极坐标与参数方程 10 + 圆锥曲线 33 + 立体几何 10 + 组合与二项式 9 + 概率与统计 18 + 数值计算 10 + 线性代数初步 14 + 一元函数微积分 33 + 空间解析几何 12 + 多元函数微积分 18 + 复变函数 12 + 初等数论 13 + 拓扑学基础 12 + 分形几何 11 + 高等几何（射影几何） 11 + 抽象代数 17）</div>
+      <p class="sub">把二十三个模块 380 条的核心结论收进一张总表：每张卡片一条定理/判据 + 一句话用法，点进去看完整推导、易错点与实验台 —— 考前最后一遍复习用 Ctrl+P 打印（公式保留、控件不印）。</p>
+      <div class="readall">二十三个模块 · 106 小节 · 380 条（集合与常用逻辑 12 + 函数与微积分初步 35 + 不等式 15 + 三角与三角形 23 + 向量与复数 17 + 数列 20 + 直线与圆 13 + 极坐标与参数方程 10 + 圆锥曲线 34 + 立体几何 10 + 组合与二项式 9 + 概率与统计 19 + 数值计算 10 + 线性代数初步 14 + 一元函数微积分 33 + 空间解析几何 12 + 多元函数微积分 18 + 复变函数 12 + 初等数论 13 + 拓扑学基础 12 + 分形几何 11 + 高等几何（射影几何） 11 + 抽象代数 17）</div>
     </div>
 
     <h3 class="sec">集合与常用逻辑 · 一 集合的语言</h3>
@@ -108,6 +108,7 @@
       <router-link class="topic-card" to="/conics/def3"><span class="tag">D3</span><h3>抛物线：焦点与准线</h3><p class="fx"><Katex tex="d(P,F)=d(P,l)" /></p><p>到焦点与准线等距 —— 唯一没有第二焦点的成员。</p></router-link>
       <router-link class="topic-card" to="/conics/def4"><span class="tag">D4</span><h3>统一定义与离心率</h3><p class="fx"><Katex tex="\dfrac{|PF|}{d(P,l)}=e" /></p><p>0&lt;e&lt;1 椭圆、e=1 抛物线、e&gt;1 双曲线 —— e 是分类标准。</p></router-link>
       <router-link class="topic-card" to="/conics/def5"><span class="tag">D5</span><h3>第三定义（斜率积）</h3><p class="fx"><Katex tex="k_1k_2=-\dfrac{b^2}{a^2}" /></p><p>中心对称两点连线斜率恒定 —— 中点弦的关键；双曲线取 <Katex tex="+\dfrac{b^2}{a^2}"/>。</p></router-link>
+      <router-link class="topic-card" to="/conics/def6"><span class="tag">D6</span><h3>丹德林模型</h3><p class="fx"><Katex tex="e=\dfrac{\sin\beta}{\cos\alpha}" /></p><p>切球给出焦点，切触圆确定准线。母线上的切线段解释椭圆的距离和与双曲线的距离差。</p></router-link>
     </div>
 
     <h3 class="sec">圆锥曲线 · 二 光学性质与切线</h3>
@@ -480,6 +481,7 @@
       <router-link class="topic-card" to="/probability/t1"><span class="tag">统1</span><h3>抽样方法与频率分布直方图</h3><p class="fx"><Katex tex="\text{高}=\frac{\text{频率}}{\text{组距}},\qquad \sum\text{面积}=1" /></p><p>简单随机逐个等可能地抽，分层抽样按各层人数比例分配样本量；直方图的纵轴是频率除以组距，只有面积才是频率。</p></router-link>
       <router-link class="topic-card" to="/probability/t2"><span class="tag">统2</span><h3>样本的数字特征</h3><p class="fx"><Katex tex="s^2=\frac1n\sum(x_i-\bar x)^2,\qquad s=\sqrt{s^2}" /></p><p>平均数用上每一个数、对极端值敏感，中位数只看位置；方差与标准差描述波动，变换规律是 <Katex tex="a^2s^2"/>、<Katex tex="|a|s"/>。</p></router-link>
       <router-link class="topic-card" to="/probability/t3"><span class="tag">统3</span><h3>一元线性回归</h3><p class="fx"><Katex tex="\hat b=\frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2},\qquad \hat a=\bar y-\hat b\bar x" /></p><p>最小二乘取残差平方和最小的直线，它必然过样本中心点；回归只作预测，不能外推，也不说明因果。</p></router-link>
+      <router-link class="topic-card" to="/probability/t4"><span class="tag">统4</span><h3>统计图鉴与选图</h3><p>通过示例比较趋势、数量、分布、层级与流向，核对刻度、单位和分母。</p></router-link>
     </div>
 
     <h3 class="sec">概率与统计 · 六 统计推断与检验</h3>

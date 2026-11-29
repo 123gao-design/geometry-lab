@@ -3,14 +3,16 @@
    |PQ|²=(2cosθ−3)²+sin²θ=3cos²θ−12cosθ+10。
    右栏画 f(u)=3u²−12u+10（u=cosθ∈[−1,1]）的图象，当前 u 随 P 移动。
    拖动 P 走一圈，f 在 u=1 取最小、u=−1 取最大，最值点落在椭圆长轴的两个端点。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['gold', '椭圆'], ['green', '距离 $PQ$'], ['blue', '目标函数']]);
   const st = { deg: 60, grid: true, labs: true };
   const m = B.isoFit(-3.4, 3.4, -2.4, 2.4, [44, 30, 540, 390], 10);
-  const cE = B.chipM('参数方程'), cF = B.chipM('目标函数'), cD = B.chipM('当前距离'), cJ = B.chipM('判读');
+  const cE = B.readout('参数方程'), cF = B.readout('目标函数'), cD = B.readout('当前距离'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const th = () => st.deg * Math.PI / 180;
   const P = () => V(2 * Math.cos(th()), Math.sin(th()));
@@ -20,6 +22,7 @@ export function createBoard(root) {
   const iy = f => 330 - f / 27 * 250;
 
   B.renderFn = () => {
+    btns.forEach((btn, i) => btn.classList.toggle('on', PRE[i].deg === st.deg % 360));
     B.grid({ ...m, grid: st.grid, labs: st.labs, sx: 1, sy: 1 });
     const N = 96;
     for (let i = 0; i < N; i++) {
@@ -60,12 +63,11 @@ export function createBoard(root) {
   };
 
   const PRE = [{ nm: '① θ=0', deg: 0 }, { nm: '② θ=90°', deg: 90 }, { nm: '③ θ=180°', deg: 180 }];
-  const btns = PRE.map((o, i) => B.btn(o.nm, () => {
+  const btns = PRE.map(o => B.btn(o.nm, () => {
     st.deg = o.deg;
     sA.sync(st.deg);
-    btns.forEach((b2, j) => b2.classList.toggle('on', j === i));
     B.render();
-  }, { on: i === 0 }));
+  }));
   const sA = B.slider('θ (°)', 0, 360, 5, st.deg, v => { st.deg = v; B.render(); }, 'goa');
 
   B.handle({
@@ -75,7 +77,7 @@ export function createBoard(root) {
       const dx = (p.x - m.px(0)) / m.s, dy = (m.py(0) - p.y) / m.s;
       let d = Math.atan2(dy, dx / 2) * 180 / Math.PI;
       if (d < 0) d += 360;
-      st.deg = Math.round(d) % 360;
+      st.deg = Math.round(d / 5) * 5 % 360;
       sA.sync(st.deg);
     },
   });

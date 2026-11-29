@@ -2,11 +2,13 @@
    平面内取两个不共线的向量 e₁、e₂ 作基底，任一向量 p 都能唯一写成 p = x e₁ + y e₂。
    拖动三支箭头的终点：金色折线 O→x e₁→p 就是分解路径；把 e₂ 拖到 e₁ 的延长线上，分解立刻失效。
    局部坐标：x∈[−7.6,7.6]，y∈[−3.4,3.4]，原点在画框中心。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '第一基向量'], ['orange', '第二基向量']]);
   const st = { e1x: 1, e1y: 0, e2x: 0, e2y: 1, px: 2, py: 1.5, grid: true, labs: true };
   const PRE = [
     { nm: '① 标准基底', e1: [1, 0], e2: [0, 1], p: [2, 1.5] },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 反向基', e1: [2, 1], e2: [-1, 2], p: [1.5, 2] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cC = B.chipM('系数'), cD = B.chipM('分解'), cJ = B.chipM('判读');
+  const cC = B.readout('系数'), cD = B.readout('分解'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

@@ -2,9 +2,10 @@
    左图 z 平面画一条逆时针圆路，半径由滑块给；右图 w 平面画「积分走到哪」的累计曲线：
    沿路上每走一小步，就把 f(z)Δz 加进累计和，右图的点跟着挪。
    三个预设：① f=z²（解析，累计曲线绕一圈又回到原点，闭路积分 0）；
-             ② f=1/z（圆内有奇点，累计曲线恰好绕一圈，终点是 2πi）；
+             ② f=1/z（圆内有奇点，累计曲线沿虚轴上行，终点是 2πi）；
              ③ f=z̄（非解析，累计曲线不闭合，终点是 2πiR²，半径一变数就变）。 */
-import { Board, V, fmt, mk, TAU } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk, TAU } from '../../../lib/board.js';
 
 const P = [
   { n: '① $f=z^2$', f: (x, y) => [x * x - y * y, 2 * x * y], an: false,
@@ -24,11 +25,13 @@ const cn = (a, b, n = 3) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.values.classList.add('complex-readings');
+  B.sideFormula("累计积分")("$I(t)=\\int_0^t f(z(s))z^\\prime(s)\\,ds$");
+  B.setLegend([["gold", "逆时针围道"], ["mint", "累计积分"], ["orange", "终点", "point"]]);
   const st = { k: 0, R: 1 };
-  const mL = B.isoFit(-2.3, 2.3, -2.0, 2.0, [26, 16, 340, 392], 22);
-  const cI = B.chipM('积分值'), cRe = B.chipM('实部'), cIm = B.chipM('虚部'), cJ = B.chipM('判读');
+  const mL = B.isoFit(-2.3, 2.3, -2.0, 2.0, B.leftPlot, 22);
+  const cI = B.readout('积分值', 'orange'), cRe = B.readout('实部', 'blue'), cIm = B.readout('虚部', 'violet'), cJ = B.chipM('判读');
   const N = 240;
 
   // 沿逆时针圆路累计积分，返回累计点（复数对）
@@ -48,6 +51,7 @@ export function createBoard(root) {
   }
 
   B.renderFn = () => {
+    B.plotTitles("积分路径 $C$", "累计积分 $I(t)$");
     const S = P[st.k], R = st.R;
     B.grid({ ...mL, sx: 0.5, sy: 0.5, lx: 1, ly: 1, axLab: 'x', ayLab: 'y' });
 
@@ -56,31 +60,29 @@ export function createBoard(root) {
     const rr = R * mL.s;
     B.dyn.appendChild(mk('circle', { cx: O.x, cy: O.y, r: rr, fill: 'none', stroke: '#ffd166', 'stroke-width': 2.2 }, B.dyn));
     const tip = V(O.x + rr * Math.cos(-0.35), O.y + rr * Math.sin(-0.35));
-    B.arrow(V(tip.x + 14, tip.y - 6), tip, { stroke: '#ffd166', 'stroke-width': 2.2 });
+    B.arrow(V(O.x + rr * Math.cos(-0.21), O.y + rr * Math.sin(-0.21)), tip, { stroke: '#ffd166', 'stroke-width': 2.2 });
     B.tex(V(O.x + 6, O.y + 18), '$O$', { size: 12.5, color: '#93a1b5', w: 26 });
-    if (st.k === 1) B.dot(O, 5, { fill: '#ff6b6b', stroke: '#0a0d14', 'stroke-width': 1.2 });
-    B.tex(V(mL.px(mL.X0) + 6, mL.py(mL.Y1) + 14), '$z$ 平面：逆时针圆路', { size: 12, color: '#93a1b5', w: 200 });
+    if (st.k === 1) B.dot(O, 5, { fill: '#ff7b8a', stroke: 'none', 'stroke-width': 1.2 });
 
     // 右图：累计曲线的取景随数据走
     const pts = trail(S);
     let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
     for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     const padx = Math.max(0.6, (x1 - x0) * .25), pady = Math.max(0.6, (y1 - y0) * .25);
-    const mR = B.isoFit(x0 - padx, x1 + padx, y0 - pady, y1 + pady, [402, 16, 396, 392], 24);
+    const mR = B.isoFit(x0 - padx, x1 + padx, -Math.max(-y0, y1) - pady, Math.max(-y0, y1) + pady, B.rightPlot, 24);
     B.grid({ ...mR, sx: 1, sy: 1, lx: 2, ly: 2, axLab: 'u', ayLab: 'v' });
     let d = '';
     pts.forEach((p, i) => { d += (i ? 'L' : 'M') + mR.px(p[0]).toFixed(1) + ' ' + mR.py(p[1]).toFixed(1) + ' '; });
     B.dyn.appendChild(mk('path', { d, fill: 'none', stroke: '#67e8f9', 'stroke-width': 2 }, B.dyn));
     const end = pts[pts.length - 1];
-    B.dot(V(mR.px(0), mR.py(0)), 4, { fill: '#93a1b5', stroke: '#0a0d14', 'stroke-width': 1 });
-    B.dot(V(mR.px(end[0]), mR.py(end[1])), 6, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.4 });
-    B.tex(V(mR.px(mR.X0) + 6, mR.py(mR.Y1) + 14), '$w$ 平面：累计和走出的路径', { size: 12, color: '#93a1b5', w: 220 });
+    B.dot(V(mR.px(0), mR.py(0)), 4, { fill: '#93a1b5', stroke: 'none', 'stroke-width': 1 });
+    B.dot(V(mR.px(end[0]), mR.py(end[1])), 6, { fill: '#ff9e4a', stroke: 'none', 'stroke-width': 1.4 });
 
     const an = Math.hypot(end[0], end[1]) < 2e-3;
     cI(`$${cn(end[0], end[1])}$`, '');
     cRe(`$${fmt(end[0], 3)}$`, '');
     cIm(`$${fmt(end[1], 3)}$`, '');
-    cJ(st.k === 1 ? '$2\\pi i\\approx6.283i$，与半径无关' : st.k === 0 ? '闭路积分为 $0$，累计曲线闭合' : `$${fmt(2 * Math.PI * R * R, 3)}i$，随 $R^2$ 增长`, an ? 'good' : 'bad');
+    cJ(st.k === 1 ? '$2\\pi i\\approx6.283i$，与半径无关' : st.k === 0 ? '闭路积分为 $0$，累计曲线闭合' : `$${fmt(2 * Math.PI * R * R, 3)}i$，随 $R^2$ 增长`, an ? 'ok' : 'warn');
     B.hintM(S.v);
   };
 

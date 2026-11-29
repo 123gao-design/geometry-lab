@@ -10,7 +10,7 @@ export function createBoard(root) {
   const st = { n: 6, k: 0.7 };
 
   const bOf = () => R * st.k;
-  const cSn = B.chip('圆内接 n 边形'), cSk = B.chip('像（椭圆内接）'), cLim = B.chip('n → ∞ 极限');
+  const cSn = B.readout('圆内接 n 边形'), cSk = B.readout('像（椭圆内接）'), cLim = B.readout('n → ∞ 极限');
   B.slider('边数 n', 3, 96, 1, st.n, v => { st.n = Math.round(v); B.render(); });
   B.slider('压缩比 k', 0.3, 1.4, 0.01, st.k, v => { st.k = v; B.render(); });
 

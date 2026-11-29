@@ -2,7 +2,8 @@
    原假设 H₀：总体均值为 0；备择假设 H₁：均值为 δ。两种情形各画一条正态密度的钟形曲线，
    竖直的橙色线是临界值 c，右侧是拒绝域。α 是 H₀ 成立时误落拒绝域的概率，β 是 H₁ 成立时没能落进拒绝域的概率。
    把 c 往右移，α 变小而 β 变大 —— 两类错误此消彼长。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 function erf(x) {
   const s = Math.sign(x); x = Math.abs(x);
@@ -15,9 +16,10 @@ const dens = (x, mu) => Math.exp(-((x - mu) ** 2) / 2) / Math.sqrt(2 * Math.PI);
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['red', '第一类错误$\\alpha$'], ['mint', '第二类错误$\\beta$']]);
   const st = { c: 1.6, d: 1.5 };
-  const cA = B.chipM('α 第一类错误'), cB = B.chipM('β 第二类错误'), cJ = B.chipM('判读');
+  const cA = B.readout('α 第一类错误'), cB = B.readout('β 第二类错误'), cJ = B.chipM('判读');
 
   const X0 = 88, XW = 700, YB = 330, xa = -2.2, xb = 6.2;
   const px = x => X0 + (x - xa) / (xb - xa) * XW;

@@ -2,41 +2,40 @@
    ① 两人各自射击、互不影响：单位正方形被两条切线分成四格，面积就是「都中、只中一人、都不中」的概率，
       恰是各自概率相乘 —— 独立的意思就是面积可以拆。
    ② 同一件事重复 n 次：每次不中的机会都是 1−p，n 次全不中是 (1−p)^n，至少中一次是它的对立事件。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const W = 820, H = 374;
+  const B = new GroupedChapterBoard(root, W, H);
   const st = { mode: 0, p1: .7, p2: .5, p: .3, n: 5 };
-  const cA = B.chipM('所求概率'), cU = B.chipM('对立事件'), cJ = B.chipM('判读');
+  const cA = B.readout('独立事件概率之积'), cU = B.readout('至少命中一次'), cJ = B.chipM('判读');
 
-  const hide = (el, on) => { const w = el.parentNode || el.parent; if (w) w.style.display = on ? '' : 'none'; };
+  const showSlider = (input, visible) => { input.parentElement.style.display = visible ? '' : 'none'; };
 
+  const legends = [
+    [['blue', '两人都中'], ['violet', '仅甲命中'], ['green', '仅乙命中'], ['orange', '两人都未中']],
+    [['gold', '至少命中一次'], ['blue', '一次也未命中']],
+  ];
   B.renderFn = () => {
+    B.setLegend(legends[st.mode]);
     const { p1, p2 } = st;
     if (st.mode === 0) {
-      const X = 150, Y = 60, S = 260;
-      const xc = X + S * p1, yc = Y + S * (1 - p2);
+      const X = 280, Y = 40, S = 260;
+      const xc = X + S * p2, yc = Y + S * p1;
       const cell = (x, y, w, h, c, op) => B.dyn.appendChild(mk('rect', { x, y, width: w, height: h, fill: c, 'fill-opacity': op, stroke: '#3f5f8f', 'stroke-width': 1 }, B.dyn));
       cell(X, Y, xc - X, yc - Y, '#5cadff', .18);
       cell(xc, Y, X + S - xc, yc - Y, '#c084fc', .18);
-      cell(X, yc, xc - X, Y + S - yc, '#3f5f8f', .1);
+      cell(X, yc, xc - X, Y + S - yc, '#4ade80', .18);
       cell(xc, yc, X + S - xc, Y + S - yc, '#ff9e4a', .18);
       B.dyn.appendChild(mk('rect', { x: X, y: Y, width: S, height: S, fill: 'none', stroke: '#aebdd2', 'stroke-width': 1.6 }, B.dyn));
       B.dyn.appendChild(mk('line', { x1: xc, y1: Y, x2: xc, y2: Y + S, stroke: '#aebdd2', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' }, B.dyn));
       B.dyn.appendChild(mk('line', { x1: X, y1: yc, x2: X + S, y2: yc, stroke: '#aebdd2', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' }, B.dyn));
 
-      B.text(V(X - 14, Y + 16), '甲中', { fill: '#5cadff', 'font-size': 12, 'text-anchor': 'end' });
-      B.text(V(X - 14, Y + S - 8), '甲不中', { fill: '#8fa3bd', 'font-size': 12, 'text-anchor': 'end' });
-      B.text(V(X + 22, Y + S + 20), '乙中', { fill: '#5cadff', 'font-size': 12, 'text-anchor': 'start' });
-      B.text(V(X + S - 10, Y + S + 20), '乙不中', { fill: '#8fa3bd', 'font-size': 12, 'text-anchor': 'end' });
-      B.textM(V((X + xc) / 2, Y + 26), `$p_1p_2=${(p1 * p2).toFixed(3)}$`, { 'font-size': 11.5, fill: '#8fa3bd' });
-      B.textM(V((xc + X + S) / 2, Y + 26), `$p_1(1-p_2)=${(p1 * (1 - p2)).toFixed(3)}$`, { 'font-size': 11.5, fill: '#8fa3bd' });
-      B.text(V(X + S + 22, Y + 30), '四格的面积', { fill: '#8fa3bd', 'font-size': 12, 'text-anchor': 'start' });
-      B.text(V(X + S + 22, Y + 52), '就是四种结果', { fill: '#8fa3bd', 'font-size': 12, 'text-anchor': 'start' });
-      B.text(V(X + S + 22, Y + 74), '各自的概率', { fill: '#8fa3bd', 'font-size': 12, 'text-anchor': 'start' });
-      B.textM(V(X + S + 60, Y + 120), `$P(A)=${p1}$`, { 'font-size': 12, fill: '#5cadff' });
-      B.textM(V(X + S + 60, Y + 148), `$P(B)=${p2}$`, { 'font-size': 12, fill: '#5cadff' });
+      B.text(V(X - 12, (Y + yc) / 2 + 4), '甲中', { fill: '#5cadff', 'text-anchor': 'end' });
+      B.text(V(X - 12, (yc + Y + S) / 2 + 4), '甲不中', { fill: '#8fa3bd', 'text-anchor': 'end' });
+      B.text(V((X + xc) / 2, Y + S + 20), '乙中', { fill: '#5cadff' });
+      B.text(V((xc + X + S) / 2, Y + S + 20), '乙不中', { fill: '#8fa3bd' });
 
       cA(`$p_1p_2=${p1}\\times${p2}=${(p1 * p2).toFixed(3)}$`);
       cU(`$1-(1-p_1)(1-p_2)=1-${((1 - p1) * (1 - p2)).toFixed(3)}=${(1 - (1 - p1) * (1 - p2)).toFixed(3)}$`);
@@ -84,10 +83,10 @@ export function createBoard(root) {
   const btns = [['① 两件独立事件', 0], ['② 同一件事做 n 次', 1]].map(([nm, md], i) => B.btn(nm, () => {
     st.mode = md;
     btns.forEach((b, j) => b.classList.toggle('on', j === i));
-    hide(s1, md === 0); hide(s2, md === 0); hide(sp, md === 1); hide(sn, md === 1);
+    showSlider(s1, md === 0); showSlider(s2, md === 0); showSlider(sp, md === 1); showSlider(sn, md === 1);
     B.render();
   }, { on: i === 0 }));
-  hide(sp, true); hide(sn, true);
+  showSlider(sp, false); showSlider(sn, false);
 
   B.hint('独立就把概率相乘；重复 n 次该用对立事件，1 减去全不中');
   B.render();

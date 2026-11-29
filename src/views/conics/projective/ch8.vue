@@ -3,7 +3,8 @@
     :toc="[{ id: 'c8-fixed', t: '切点弦过定点' }, { id: 'c8-locus', t: '切线交点的轨迹' }, { id: 'c8-focus', t: '焦点弦与准线' }]">
     <h3 class="sec" id="c8-fixed">动点在定直线上，为什么切点弦过定点？</h3>
     <p>在椭圆 <Katex tex="E:x^2/4+y^2=1" /> 外取动点 <Katex tex="P=(1,t)" />。从 P 引两条切线，切点为 A、B。求直线 AB 恒过的点。</p>
-    <ConicFigure head="bottom" number="13" title="移动外点，观察切点弦经过定点" :factory="createFixed">
+    <ConicFigure head="bottom" number="13" title="移动外点，观察切点弦经过定点" :factory="createFixed"
+      :legend="[['blue', '椭圆'], ['gold', '切点弦'], ['mint', '切线', 'dashed']]">
       拖动 P 沿虚线移动，观察两条切线与金色切点弦。经过椭圆边界时，两个切点先合并，再消失。
     </ConicFigure>
     <p>题设给了两个切点，却只问它们的连线。设任一切点为 <Katex tex="T=(u,v)" />，它的切线是 <Katex tex="ux/4+vy=1" />。把 P 代入，得到 <Katex tex="u/4+tv=1" />。A、B 都满足这个一次条件，于是可以直接写出切点弦：</p>
@@ -12,7 +13,8 @@
 
     <h3 class="sec" id="c8-locus">把定点当成已知，轨迹是一整条直线吗？</h3>
     <p>现在反过来，过 <Katex tex="Q=(4,0)" /> 作割线交椭圆于 A、B，求两端切线的交点 P 的轨迹。</p>
-    <ConicFigure head="bottom" number="14" title="转动割线，观察交点的两段轨迹" :factory="createLocus">
+    <ConicFigure head="bottom" number="14" title="转动割线，观察交点的两段轨迹" :factory="createLocus"
+      :legend="[['gold', '过定点的割线'], ['mint', '切线', 'dashed'], ['pink', '交点轨迹']]">
       拖动割线上的小点，使金色直线绕 Q 转动。红色开射线给出 P 的全部有限位置，空心端点不取。点「水平割线」可观察两条平行切线。
     </ConicFigure>
     <p><strong>先找候选直线。</strong> AB 是 P 的极线，又经过 Q，所以 P 在 Q 的极线 <Katex tex="x=1" /> 上。两端切线互异，交点必在椭圆外。于是得到两条开射线：</p>
@@ -22,7 +24,8 @@
 
     <h3 class="sec" id="c8-focus">换成抛物线，焦点弦给出什么轨迹？</h3>
     <p>设抛物线 <Katex tex="y^2=4ax\ (a>0)" /> 的焦点为 <Katex tex="F=(a,0)" />。一条过 F 的直线截出两个不同的有限点 A、B。证明两端切线的交点在准线上，并判断这两条切线的夹角。</p>
-    <ConicFigure head="bottom" number="15" title="焦点弦、准线与两切线的直角" :factory="createFocalChord">
+    <ConicFigure head="bottom" number="15" title="焦点弦、准线与两切线的直角" :factory="createFocalChord"
+      :legend="[['blue', '抛物线'], ['gold', '焦点弦'], ['mint', '切线', 'dashed'], ['pink', '准线', 'dashed']]">
       图中取 a = 1。拖动准线上的 P，观察弦 AB 始终经过 F。点「通径」使弦垂直于对称轴。
     </ConicFigure>
     <p>设切线交点为 <Katex tex="P=(h,k)" />。它的切点弦方程是 <Katex tex="ky=2a(x+h)" />。弦过 F，代入即得 <Katex tex="h=-a" />，恰是准线的横坐标。因此焦点与准线互为极点、极线。</p>

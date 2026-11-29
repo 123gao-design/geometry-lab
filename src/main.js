@@ -26,7 +26,11 @@ function closeBoot() {
 const router = createRouter({
   history: createWebHashHistory(), // hash 路由：构建产物支持 file:// 离线打开
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to, from) => ({
+    top: 0,
+    // Settle the new viewport before its glyphs are sampled for the fixed overlay.
+    behavior: PREFS.pageAnim === 'morph' && to.path !== from.path ? 'instant' : 'auto',
+  }),
 });
 
 // 默认文字位置（public/ 下那份 JSON）先读到再挂载，画板构造时才拿得到默认档；

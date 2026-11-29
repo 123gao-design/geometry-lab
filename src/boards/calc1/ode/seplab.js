@@ -1,8 +1,10 @@
 /* 图 方2 · 可分离变量机：把 x 与 y 各归一边，再两边积分
    ① y'=2xy → y=Ce^(x²)；② y'=y² → y=1/(C−x)；③ y'=y(1−y) → 逻辑斯蒂曲线。
    C 由滑块给，几条陪衬曲线展示同一族；右栏列出分离后的两步积分。
-   版面：坐标系 46..610 × 58..382，右栏 636 起。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+ */
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
+import { probeView, probeLabel } from '../probe-view.js';
 
 const F = [
   { t: "① $y'=2xy$", y: (x, C) => C * Math.exp(x * x), dec: '$\\dfrac{\\mathrm{d}y}{y}=2x\\,\\mathrm{d}x$', res: '$\\ln|y|=x^2+C_1$', sol: '$y=C\\mathrm{e}^{x^2}$', xr: [-1.4, 1.4], yr: [-1.2, 3.6], xt: [-1, 1], yt: [1, 2, 3] },
@@ -11,32 +13,34 @@ const F = [
 ];
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  const separation = B.sideFormula('分离变量');
+  const integration = B.sideFormula('两边积分');
+  const solutionFamily = B.sideFormula('解曲线族');
   const st = { k: 0, C: 1.0, x0: 0.4 };
-  const cC = B.chipM('常数 C'), cY = B.chipM('解在 x₀'), cJ = B.chipM('判读');
+  const cC = B.readout('常数 C'), cY = B.readout('解在 x₀'), cJ = B.chipM('判读');
+
+  B.setLegend([['orange', '解曲线族'], ['blue', '当前解'], ['gold', '取样点', 'point']]);
 
   B.renderFn = () => {
     const S = F[st.k], C = st.C, x0 = st.x0;
-    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [46, 58, 564, 300], 14);
-    B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 1, xt: S.xt, yt: S.yt });
+    const y = S.y(x0, C);
+    const m = probeView(B, S.xr, S.yr, x0, [y], { xt: S.xt, yt: S.yt });
     [0.4, 0.7, 1.5, 2.4].forEach((c, i) => {
       if (Math.abs(c - C) < 1e-6) return;
-      B.plot(x => S.y(x, c), m, { stroke: '#ff9e4a', 'stroke-width': 1.1, 'stroke-opacity': .22, pad: 6 });
+      B.plot(x => S.y(x, c), m, { stroke: '#ff9e4a', 'stroke-width': 1.1, 'stroke-opacity': .22 });
     });
-    B.plot(x => S.y(x, C), m, { stroke: '#5cadff', 'stroke-width': 2.3, anchors: [x0], pad: 6 });
-    const y = S.y(x0, C);
+    B.plot(x => S.y(x, C), m, { stroke: '#5cadff', 'stroke-width': 2.3, anchors: [x0] });
     if (isFinite(y)) {
-      B.dot(V(m.px(x0), m.py(y)), 5.3, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
-      B.tex(V(m.px(x0) + 8, m.py(y) - 12), `$y=${fmt(y, 3)}$`, { size: 11.5, anchor: 'start', color: '#ffd166' });
+      B.dot(V(m.px(x0), m.py(y)), 5.3, { fill: '#ffd166' });
+      probeLabel(B, V(m.px(x0), m.py(y) - 12), `$y=${fmt(y, 3)}$`, { size: 11.5, color: '#ffd166' });
     }
 
-    B.textM(V(636, 84), '分离变量', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 122), S.dec, { size: 12, color: '#ff9e4a', anchor: 'start', w: 240 });
-    B.tex(V(636, 164), S.res, { size: 12, color: '#aebdd2', anchor: 'start', w: 240 });
-    B.tex(V(636, 206), S.sol, { size: 12.5, color: '#5cadff', anchor: 'start', w: 240 });
-    B.textM(V(636, 250), '两边积分后由 C 定出具体一条', { 'font-size': 11.5, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 292), `$C=${fmt(C, 2)}$`, { size: 12, color: '#93a1b5', anchor: 'start' });
+    separation(S.dec);
+    integration(S.res);
+    solutionFamily(S.sol);
 
     cC(`$=${fmt(C, 2)}$`);
     cY(Number.isFinite(y) ? `$=${fmt(y, 3)}$` : '无定义');

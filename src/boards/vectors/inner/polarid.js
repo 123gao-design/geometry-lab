@@ -2,11 +2,14 @@
    平行四边形 OACB 中，两条对角线分别是 a+b 与 a−b。
    恒等式 |a+b|²−|a−b|²=4a·b 与 |a+b|²+|a−b|²=2(|a|²+|b|²) 都在两条对角线上读出来。
    拖动两支箭头的终点：两支垂直时两条对角线等长，就是矩形。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.chipRow.classList.add('paired-notes');
+  B.setLegend([['gold', '$\\vec a+\\vec b$'], ['violet', '$\\vec a-\\vec b$']]);
   const st = { ax: 2.5, ay: 1, bx: 0.5, by: 2, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般位置', a: [2.5, 1], b: [0.5, 2] },
@@ -15,7 +18,7 @@ export function createBoard(root) {
     { nm: '④ 共线反向', a: [2, 1], b: [-2, -1] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cI = B.chipM('恒等式'), cE = B.chipM('对角'), cP = B.chipM('参数'), cJ = B.chipM('判读');
+  const cI = B.formula('恒等式'), cE = B.readout('对角'), cP = B.readout('参数'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

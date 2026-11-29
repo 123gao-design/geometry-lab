@@ -2,14 +2,16 @@
    圆 O 半径为 r，A 是圆外 x 轴上一点，过 A 的直线与圆交于 M、N，P 是 MN 的中点。
    弦的中点就是圆心到弦的垂足，所以 OP⊥AP，∠OPA=90°；由圆周角定理的逆命题，
    P 落在以 OA 为直径的圆上。轨迹是该圆落在原圆内部的那段弧（绿色虚线）。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['blue', '定点 $A$', 'point'], ['green', '中点轨迹', 'dashed']]);
   const st = { d: 4, r: 2, th: 20, grid: true, labs: true };
   const m = B.isoFit(-2.8, 6.6, -3.3, 3.3, [44, 28, 760, 392], 10);
-  const cM = B.chipM('弦端点'), cC = B.chipM('中点'), cT = B.chipM('直角与轨迹'), cR = B.chipM('判读');
+  const cM = B.readout('弦端点'), cC = B.readout('中点'), cT = B.readout('直角与轨迹'), cR = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const P2 = (x, y) => V(m.px(x), m.py(y));
   const circle = (cx, cy, r, color, dash) => {
@@ -100,6 +102,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   B.handle({
+    showLabel: false,
     color: '#5cadff', r: 7, label: 'A', lo: [8, -8],
     get: () => P2(st.d, 0),
     set: p => {

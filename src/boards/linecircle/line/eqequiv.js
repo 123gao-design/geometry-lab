@@ -3,15 +3,17 @@
         ② 同乘含零因式：x−1=0 两边乘 (y−2)，多出直线 y=2；
         ③ 同除含零因式：x(x−1)=0 两边除以 x，只剩 x=1，丢掉直线 x=0。
    拖动 Q：逐式判定成立与否，判读给出同解、增根或失根。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['blue', '原方程的解'], ['red', '变形涉及的额外分支', 'dashed']]);
   const st = { mode: 0, qx: 1.2, qy: 1.6, grid: true, labs: true };
   const m = B.isoFit(-4.2, 4.2, -3.0, 3.0, [44, 30, 760, 392], 10);
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
-  const cA = B.chipM('点 Q'), cB = B.chipM('原方程'), cC = B.chipM('变形后'), cD = B.chipM('判读');
+  const cA = B.readout('点 Q'), cB = B.readout('原方程'), cC = B.formula('变形后'), cD = B.chipM('判读');
 
   const qh = B.handle({
     color: '#c084fc', r: 7, label: 'Q', lo: [10, -9],

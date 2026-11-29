@@ -2,14 +2,16 @@
    一条过原点的直线，倾斜角 α 取 [0°,180°)。拖动单位圆上的方向点，直线随之转动，
    斜率 k=tanα 同步读出；α=90° 时直线竖直，斜率不存在。
    斜率三角形：横走 1 个单位、竖走 k 个单位，(1,k) 落在直线上。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H, { side: true });
+  B.setLegend([['gold', '直线'], ['orange', '倾斜角 $\\alpha$']]);
   const st = { deg: 45, grid: true, labs: true };
   const m = B.isoFit(-3.4, 3.4, -2.7, 2.7, [44, 30, 760, 390], 10);
-  const cA = B.chipM('倾斜角'), cK = B.chipM('斜率'), cL = B.chipM('直线方程'), cJ = B.chipM('判读');
+  const cA = B.readout('倾斜角'), cK = B.readout('斜率'), cL = B.readout('直线方程'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const rad = () => st.deg * Math.PI / 180;
   const vertical = () => st.deg === 90;

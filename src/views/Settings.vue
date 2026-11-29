@@ -100,17 +100,30 @@
       <div class="set-row">
         <div class="set-label">
           <strong>页面切换动画</strong>
-          <span>{{ PREFS.pageAnim === 'particles' ? '「轨道粒子」会在页面加载稍慢时出现。已就绪的页面直接打开。' : '选择正文切换时的入场方式。' }}</span>
+          <span v-if="PREFS.pageAnim === 'morph'">文字散成光点，稍作停留，再聚成下一页的字形。</span>
+          <span v-else>{{ PREFS.pageAnim === 'particles' ? '「轨道粒子」会在页面加载稍慢时出现。已就绪的页面直接打开。' : '选择正文切换时的入场方式。' }}</span>
         </div>
         <div class="seg" role="group" aria-label="页面切换动画">
-          <button v-for="o in ANIMS" :key="o.v" type="button" :class="{ on: PREFS.pageAnim === o.v }"
+          <button v-for="o in ANIMS" :key="o.v" type="button" :class="{ on: PREFS.pageAnim === o.v }" :aria-pressed="PREFS.pageAnim === o.v"
             @click="pickAnim(o.v)">{{ o.t }}</button>
         </div>
       </div>
+      <PageMorphPreview v-if="PREFS.pageAnim === 'morph'" />
       <div v-if="PREFS.pageAnim === 'particles'" class="particle-preview" aria-label="加载动画预览">
         <ParticleField />
         <span>加载动画预览</span>
       </div>
+      <div class="set-row">
+        <div class="set-label">
+          <strong>画板切图动画</strong>
+          <span>切换例题时，旧图的光点散开，再聚成新图。可用下方三条圆锥曲线试切。</span>
+        </div>
+        <div class="seg" role="group" aria-label="画板切图动画">
+          <button v-for="o in BOARD_ANIMS" :key="o.v" type="button" :aria-pressed="PREFS.boardAnim === o.v"
+            :class="{ on: PREFS.boardAnim === o.v }" @click="setPref('boardAnim', o.v)">{{ o.t }}</button>
+        </div>
+      </div>
+      <MorphPreview />
       <div class="set-row">
         <div class="set-label">
           <strong>主题切换动画</strong>
@@ -149,7 +162,7 @@
       <div class="set-row">
         <div class="set-label">
           <strong>背景动画</strong>
-          <span>页面空白处缓慢移动的图形，画在正文之下，不接收点击，也不影响阅读。</span>
+          <span>控制页面背景动态和画板星点的呼吸。关闭后，纸面上的星点保持静止。</span>
         </div>
         <div class="seg" role="group" aria-label="背景动画开关">
           <button v-for="o in ONS" :key="o.v" type="button" :class="{ on: PREFS.bgMotionOn === o.v }"
@@ -514,9 +527,12 @@
 
 <script setup>
 // 设置页：界面偏好在 lib/settings.js（PREFS），模型在 lib/models.js，保存目录句柄在 IndexedDB（lib/fsdir.js）。
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { PREFS, setPref, resetPrefs } from '../lib/settings.js';
 import { SCENE_LIST } from '../lib/chaos.js';
+import PageMorphPreview from '../components/PageMorphPreview.vue';
+import MorphPreview from '../components/MorphPreview.vue';
+import { beginTransition, cancelTransition } from '../lib/light-morph.js';
 import ParticleField from '../components/ParticleField.vue';
 import { MODELS, PRESETS, setActiveModel, addModel, updateModel, removeModel } from '../lib/models.js';
 import { fsSupported, pickDir, getHandle, dropHandle } from '../lib/fsdir.js';
@@ -534,6 +550,7 @@ const SOLID_POS = [{ v: 'br', t: '右下角' }, { v: 'left', t: '左侧留白' }
 // 面包屑缓存条数：硬上限 20（见 lib/visits.js 的 MAX_VISITS）
 const CAPS = [{ v: '5', t: '5 个' }, { v: '8', t: '8 个' }, { v: '12', t: '12 个' }, { v: '20', t: '20 个' }];
 const ANIMS = [
+  { v: 'morph', t: '光粒聚形' },
   { v: 'particles', t: '轨道粒子' },
   { v: 'fade', t: '淡入' },
   { v: 'up', t: '上滑' },
@@ -543,6 +560,7 @@ const ANIMS = [
   { v: 'none', t: '不做' },
 ];
 // 换主题的过渡（见 lib/theme.js 的 applyTheme 与 global.css 的 vt-* 规则）
+const BOARD_ANIMS = ANIMS.filter(o => ['morph', 'fade', 'none'].includes(o.v));
 const THEME_ANIMS = [
   { v: 'circle', t: '圆形扩散' },
   { v: 'fade', t: '淡入' },
@@ -704,8 +722,16 @@ onMounted(async () => {
 });
 
 function pickAnim(v) {
-  setPref('pageAnim', v);
-  playPageAnim();
+  const main = document.querySelector('main');
+  if (v === 'morph') {
+    const finish = beginTransition(main, v, true);
+    setPref('pageAnim', v);
+    nextTick(finish);
+  } else {
+    cancelTransition(main);
+    setPref('pageAnim', v);
+    nextTick(playPageAnim);
+  }
 }
 
 // 选类型顺手把开关打开，免得点了没反应

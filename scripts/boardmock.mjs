@@ -16,7 +16,7 @@ export function makeEl(tag) {
     children: [],
     parent: null,
     listeners: {},
-    style: {},
+    style: { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } },
     dataset: {},
     _value: '',
     _innerHTML: '',
@@ -27,14 +27,29 @@ export function makeEl(tag) {
     },
     getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
     hasAttribute(k) { return k in this.attrs; },
-    appendChild(c) { c.parent = this; this.children.push(c); return c; },
+    appendChild(c) { c.parent?.removeChild(c); c.parent = this; this.children.push(c); return c; },
     removeChild(c) {
       const i = this.children.indexOf(c);
       if (i >= 0) this.children.splice(i, 1);
       c.parent = null;
       return c;
     },
-    insertBefore(c) { return this.appendChild(c); },
+    insertBefore(c, before) {
+      if (!before) return this.appendChild(c);
+      c.parent?.removeChild(c);
+      c.parent = this;
+      this.children.splice(this.children.indexOf(before), 0, c);
+      return c;
+    },
+    replaceChildren(...children) {
+      while (this.children.length) this.removeChild(this.children[0]);
+      children.forEach(c => this.appendChild(c));
+    },
+    get parentElement() { return this.parent; },
+    get firstElementChild() { return this.children[0] ?? null; },
+    get childElementCount() { return this.children.length; },
+    get step() { return this.attrs.step ?? '1'; },
+    closest() { return null; },
     addEventListener(t, fn) { (this.listeners[t] || (this.listeners[t] = [])).push(fn); },
     removeEventListener(t, fn) {
       const a = this.listeners[t] || [];
@@ -86,6 +101,7 @@ export function install() {
   const docEl = makeEl('html');
   const store = new Map();
   globalThis.document = {
+    compatMode: 'CSS1Compat',
     documentElement: docEl,
     body: makeEl('body'),
     head: makeEl('head'),

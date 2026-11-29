@@ -2,7 +2,8 @@
    左图 z 平面：金色环带是洛朗级数能展开的区域 r<|z|<R，红点是孤立奇点，点 z 可拖并读出 f(z)。
    右图是洛朗系数 a_n 的条形图：n<0 的金色条是主部（负幂项），n≥0 的青色条是解析部分。
    三个预设：① 1/(z(1−z)) 一阶极点；② e^(1/z) 本性奇点；③ sin z / z 可去奇点。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const P = [
   { n: '① $\\dfrac1{z(1-z)}$', ri: 0, ro: 1,
@@ -36,13 +37,17 @@ const cn = (a, b, n = 3) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.values.classList.add('complex-readings');
+  B.proof.classList.add('paired-formulas');
+  B.sideFormula("洛朗展开")("$f(z)=\\sum_{n<0}a_nz^n$ $+\\sum_{n\\ge0}a_nz^n$");
+  B.setLegend([["red", "奇点", "point"], ["gold", "负幂系数"], ["mint", "非负幂系数"], ["orange", "取样点", "point"]]);
   const st = { k: 0, z: [0.5, 0.35] };
-  const mL = B.isoFit(-2.5, 2.5, -2.1, 2.1, [26, 16, 340, 392], 22);
-  const cT = B.chipM('奇点类型'), cP = B.chipM('主部'), cN = B.chipM('负幂项'), cF = B.chipM('$f(z)$'), cJ = B.chipM('判读');
+  const mL = B.isoFit(-2.5, 2.5, -2.1, 2.1, B.leftPlot, 22);
+  const cT = B.readout('奇点类型', 'red'), cP = B.sideFormula('主部'), cN = B.readout('负幂项', 'gold'), cF = B.readout('$f(z)$', 'orange'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
+    B.plotTitles("展开区域", "系数模（对数刻度）");
     const S = P[st.k];
     B.grid({ ...mL, sx: 0.5, sy: 0.5, lx: 1, ly: 1, axLab: 'x', ayLab: 'y' });
     const O = V(mL.px(0), mL.py(0));
@@ -60,17 +65,17 @@ export function createBoard(root) {
     }
     for (const [sx, sy] of S.sing) {
       const sp = V(mL.px(sx), mL.py(sy));
-      B.dot(sp, 4.5, { fill: '#ff6b6b', stroke: '#0a0d14', 'stroke-width': 1.2 });
-      B.tex(V(sp.x + 8, sp.y - 9), '$' + cn(sx, sy, 1) + '$', { size: 11.5, color: '#ff6b6b', w: 46 });
+      B.dot(sp, 4.5, { fill: '#ff7b8a', stroke: 'none', 'stroke-width': 1.2 });
+      B.tex(V(sp.x + 8, sp.y - 9), '$' + cn(sx, sy, 1) + '$', { size: 11.5, color: '#ff7b8a', w: 46 });
     }
     const Z = V(mL.px(st.z[0]), mL.py(st.z[1]));
-    B.dot(Z, 6, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.5 });
+    B.dot(Z, 6, { fill: '#ff9e4a', stroke: 'none', 'stroke-width': 1.5 });
     B.tex(V(Z.x + 13, Z.y - 10), '$z$', { size: 13, color: '#ff9e4a', w: 24 });
-    B.tex(V(mL.px(mL.X0) + 6, mL.py(mL.Y1) + 14), '$z$ 平面：展开区域 ' + S.thin, { size: 12, color: '#93a1b5', w: 250 });
 
     // 右图：洛朗系数条形图
     const NL = -4, NR = 6, n = NR - NL + 1;
-    const x0 = 424, x1 = 790, yb = 336, yt = 56;
+    const [x0, top, width, height] = B.rightPlot;
+    const x1 = x0 + width, yt = top + 32, yb = top + height - 22;
     B.seg(V(x0 - 8, yb), V(x1 + 6, yb), { stroke: '#93a1b5', 'stroke-width': 1.6 });
     B.seg(V(x0 - 8, yb), V(x0 - 8, yt - 10), { stroke: '#93a1b5', 'stroke-width': 1.6 });
     B.tex(V(x0 - 8, yt - 22), '$|a_n|$', { size: 12, color: '#93a1b5', w: 40 });
@@ -78,26 +83,24 @@ export function createBoard(root) {
     for (let i = 0; i < n; i++) {
       const k = NL + i;
       const av = Math.abs(S.a(k));
-      const hh = av <= 1e-9 ? 0 : Math.max(6, (Math.log10(av) + 4) / 4 * (yb - yt));
+      const hh = av === 0 ? 0 : (Math.log10(av) + 4) / 4 * (yb - yt);
       const cx = x0 + bw * (i + 0.5);
       if (hh > 0) {
         B.dyn.appendChild(mk('rect', { x: cx - bw * 0.32, y: yb - hh, width: bw * 0.64, height: hh, fill: k < 0 ? '#ffd166' : '#67e8f9', 'fill-opacity': 0.85, rx: 3 }, B.dyn));
-        B.tex(V(cx, yb - hh - 11), '$' + (av >= 0.01 ? fmt(av, 2) : '…') + '$', { size: 10.5, color: k < 0 ? '#ffd166' : '#67e8f9', w: 44 });
+        B.tex(V(cx, yb - hh - 11), '$' + (av >= .01 ? fmt(av, 2) : '1/' + Math.round(1 / av)) + '$', { size: 10.5, color: k < 0 ? '#ffd166' : '#67e8f9', w: 44, anchor: 'mid' });
       } else {
-        B.dot(V(cx, yb - 3), 2.2, { fill: '#5a6474', stroke: 'none' });
+        B.dot(V(cx, yb - 3), 2.2, { fill: '#93a1b5', stroke: 'none' });
       }
-      if (k % 2 === 0) B.tex(V(cx, yb + 15), '$' + (k < 0 ? '-' + (-k) : '' + k) + '$', { size: 11, color: '#93a1b5', w: 40 });
+      if (k % 2 === 0) B.tex(V(cx, yb + 15), '$' + (k < 0 ? '-' + (-k) : '' + k) + '$', { size: 11, color: '#93a1b5', w: 40, anchor: 'mid' });
     }
-    B.tex(V(x0 + 4, yb + 34), '负幂（主部）', { size: 11.5, color: '#ffd166', w: 100 });
-    B.tex(V(x1 - 92, yb + 34), '非负幂（解析部分）', { size: 11.5, color: '#67e8f9', w: 130 });
-    B.tex(V(x0 + 4, yt - 40), '洛朗系数 $a_n$（纵轴为对数刻度）', { size: 12, color: '#93a1b5', w: 300 });
 
-    const fz = S.f(st.z[0], st.z[1]);
-    cT(S.type, S.k === 2 ? 'good' : S.k === 1 ? 'warn' : '');
+    const singular = S.sing.some(([x, y]) => Math.hypot(x - st.z[0], y - st.z[1]) < 1e-9);
+    const fz = singular ? null : S.f(...st.z);
+    cT(S.type, st.k === 2 ? 'ok' : st.k === 1 ? 'warn' : '');
     cP(S.part, '');
     cN(S.cnt, '');
-    cF(`$${cn(fz[0], fz[1])}$`, '');
-    cJ(st.k === 0 ? '主部有一项，极点阶为 $1$' : st.k === 1 ? '负幂项无限多，本性奇点' : '主部为零，补上函数值就解析', st.k === 2 ? 'good' : 'warn');
+    cF(singular ? '未定义' : !fz.every(Number.isFinite) ? '超出数值范围' : `$${cn(fz[0], fz[1])}$`, '');
+    cJ(st.k === 0 ? '主部有一项，极点阶为 $1$' : st.k === 1 ? '负幂项无限多，本性奇点' : '主部为零，补上函数值就解析', st.k === 2 ? 'ok' : 'warn');
     B.hintM(S.v);
   };
 

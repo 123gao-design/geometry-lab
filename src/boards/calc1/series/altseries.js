@@ -2,25 +2,31 @@
    三档：Σ(−1)^{n−1}/n（趋于 ln2）、Σ(−1)^{n−1}/n²（趋于 π²/12）、
    Σ(−1)^{n−1}(n+1)/n（通项不趋于零，两支界不靠拢）。
    橙点是奇数项部分和，紫点是偶数项部分和，绿虚线是极限。
-   版面：坐标系 46..610 × 58..382，右栏 636 起。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+ */
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const F = [
   { t: '$\\sum\\dfrac{(-1)^{n-1}}{n}$', a: n => Math.pow(-1, n - 1) / n, lim: Math.log(2), read: '项在变小、正负相间，两支部分和夹着极限来回收拢' },
   { t: '$\\sum\\dfrac{(-1)^{n-1}}{n^2}$', a: n => Math.pow(-1, n - 1) / (n * n), lim: Math.PI * Math.PI / 12, read: '平方让项缩得更快，两支界靠得更紧' },
-  { t: '$\\sum(-1)^{n-1}\\dfrac{n+1}{n}$', a: n => Math.pow(-1, n - 1) * (n + 1) / n, lim: null, read: '通项趋于 1 而不趋于零，正负两支各停在一处，谁也不向谁靠' },
+  { t: '$\\sum(-1)^{n-1}\\dfrac{n+1}{n}$', a: n => Math.pow(-1, n - 1) * (n + 1) / n, lim: null, read: '通项的绝对值趋于 $1$，正负两支各停在一处，谁也不向谁靠' },
 ];
 const N = 30;
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  const seriesFormula = B.sideFormula('当前级数');
+  const errorBound = B.sideFormula('余项估计');
   const st = { k: 0, n: 10 };
-  const cO = B.chipM('奇项和'), cE = B.chipM('偶项和'), cJ = B.chipM('判读');
+  const cO = B.readout('奇项和'), cE = B.readout('偶项和'), cJ = B.chipM('判读');
+
+  B.setLegend([['orange', '奇数项部分和', 'point'], ['violet', '偶数项部分和', 'point'], ['gold', '当前项', 'point']]);
 
   B.renderFn = () => {
     const S = F[st.k];
-    const m = B.mapFit(0, N + 1, 0, 2.4, [46, 58, 564, 300], 14);
+    const m = B.mapFit(0, N + 1, 0, 2.4, [40, 28, 572, 326], 14);
     B.grid({ ...m, sx: 5, sy: 0.5, lx: 5, ly: 0.5, xt: [5, 10, 15, 20, 25], yt: [0.5, 1, 1.5, 2] });
     let sum = 0;
     const pts = [];
@@ -39,23 +45,18 @@ export function createBoard(root) {
     }
     const odd = st.n % 2 ? pts[st.n - 1][1] : pts[st.n - 2][1];
     const even = st.n % 2 ? pts[st.n - 2][1] : pts[st.n - 1][1];
-    B.dot(V(m.px(st.n), m.py(Math.max(0, Math.min(2.4, pts[st.n - 1][1])))), 5.2, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
+    B.dot(V(m.px(st.n), m.py(Math.max(0, Math.min(2.4, pts[st.n - 1][1])))), 5.2, { fill: '#ffd166' });
 
-    B.textM(V(636, 84), '交错级数', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 124), S.t, { size: 12.5, color: '#aebdd2', anchor: 'start', w: 250 });
-    B.tex(V(636, 176), `$n=${st.n}$`, { size: 12, color: '#93a1b5', anchor: 'start' });
-    B.tex(V(636, 216), `$S_{2k-1}=${fmt(odd, 4)}$`, { size: 12, color: '#ff9e4a', anchor: 'start' });
-    B.tex(V(636, 252), `$S_{2k}=${fmt(even, 4)}$`, { size: 12, color: '#c084fc', anchor: 'start' });
-    B.tex(V(636, 292), S.lim !== null ? `$|S-S_n|\\le a_{n+1}=${fmt(Math.abs(S.a(st.n + 1)), 3)}$` : `$a_n=\\dfrac{n+1}{n}\\to1\\ne0$`, { size: 12, color: '#ffd166', anchor: 'start', w: 250 });
-    B.textM(V(636, 336), S.read, { 'font-size': 11.5, fill: '#8fa3bd', 'text-anchor': 'start', w: 215 });
+    seriesFormula(S.t);
+    errorBound(S.lim !== null ? `$|S-S_n|\\le |a_{n+1}|=${fmt(Math.abs(S.a(st.n + 1)), 3)}$` : `$|a_n|=\\dfrac{n+1}{n}\\to1\\ne0$`);
 
     cO(`$=${fmt(odd, 4)}$`);
     cE(`$=${fmt(even, 4)}$`);
-    if (S.lim !== null) cJ('通项递减且趋于零：两支部分和互相靠拢，级数收敛，截断误差不超过下一项', 'ok');
+    if (S.lim !== null) cJ('通项绝对值递减且趋于零：两支部分和互相靠拢，级数收敛，截断误差不超过下一项', 'ok');
     else cJ('通项不趋于零，两支部分和停在相距一段的地方 —— 必要条件不满足，级数发散');
   };
 
-  const bts = F.map((S, i) => B.btnM(S.t, () => {
+  const bts = F.map((S, i) => B.btnM('①②③④'[i] + ' ' + S.t, () => {
     st.k = i; bts.forEach((b, j) => b.classList.toggle('on', j === i)); B.render();
   }, { on: i === 0 }));
   B.slider('n =', 2, N, 1, st.n, v => { st.n = v; B.render(); }, 'n');

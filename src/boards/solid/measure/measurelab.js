@@ -1,18 +1,20 @@
 /* 图 积1 · 柱锥台体积与表面积机
    三档：① 正棱柱 ② 正棱锥 ③ 正棱台。n 滑块改边数，a 改底面边长，h 改高，a₂ 改上底边长。
    底面金色、上底绿色、侧面按面分色，全部半透明；徽章读底面积、侧面积、表面积与体积。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, FACE_COLORS } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit, FACE_COLORS } from '../../../lib/solid3d.js';
 
 const TAU = Math.PI * 2;
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
+  B.setLegend([['gold', '底面']]);
   const cam = makeCam({ cx: 400, cy: 215, s: 105, cz: 1.0 });
   const st = { mode: 0, n: 6, a: 1.4, h: 2.0, a2: 0.8 };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cA = B.chipM('底面积'), cB = B.chipM('侧面积'), cC = B.chipM('表面积'), cD = B.chipM('体积');
+  const cA = B.readout('底面积'), cB = B.readout('侧面积'), cC = B.readout('表面积'), cD = B.readout('体积');
 
   /* 正 n 边形顶点：外接半径 R，边心距 ρ */
   const polys = (n, R, z, off) => {
@@ -27,7 +29,7 @@ export function createBoard(root) {
   const rhoOf = a => a / (2 * Math.tan(Math.PI / st.n));
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     const { n, a, h } = st;
     const mode = st.mode;
     const a2 = Math.min(st.a2, a - 0.05);
@@ -99,7 +101,7 @@ export function createBoard(root) {
   sA = B.slider('底面边长 a', 0.6, 2.4, 0.05, st.a, v => { st.a = v; B.render(); }, 'a');
   sH = B.slider('高 h', 0.8, 2.6, 0.05, st.h, v => { st.h = v; B.render(); }, 'h');
   sA2 = B.slider('上底边长 a₂', 0.3, 2.0, 0.05, st.a2, v => { st.a2 = v; B.render(); }, 'a2');
-  B.btn('重置视角', () => { cam.yaw = Math.PI / 4; cam.pitch = 0.36; B.render(); });
+  B.presets.appendChild(B.btn('重置视角', () => { cam.yaw = Math.PI / 4; cam.pitch = 0.36; B.render(); }, { preset: false }));
 
   orbit(B, cam, () => B.render());
   B.hint('边数越推越多，侧面越来越接近一圈曲面');

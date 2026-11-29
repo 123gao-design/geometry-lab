@@ -1,62 +1,40 @@
-/* 图 不2 · 基本群：圆周上的绕数
-   圆周上的闭环路，只看它绕了几圈、朝哪边绕。
-   绕数 n 相同的两条路，能在圆周上连续变形，互相同伦；
-   所以圆周的基本群就是整数加法群，n 就是那个整数。
-   滑块把 n 调到 0：路缩成贴着基点的小圈，能直接收成一点。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, mk, fmt, TAU } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const C = V(330, 224), R = 130;
-  const st = { n: 1 };
-
-  const cP = B.chipM('绕数'), cJ = B.chipM('同伦类');
-
-  const at = (t, r) => V(C.x + r * Math.cos(t), C.y + r * Math.sin(t));
-
+  const B = new PairedPlotBoard(root);
+  const st = { n: 1, t: 1 };
+  const winding = B.readout('绕数 $n$', 'orange'), progress = B.readout('参数 $t$', 'blue');
+  const height = B.readout('提升值 $nt$', 'mint'), rule = B.sideFormula('环路与提升'), judge = B.chipM('同伦类');
+  const center = V(188, 157), r = 117;
+  const at = angle => V(center.x + r * Math.cos(angle), center.y - r * Math.sin(angle));
+  const m = B.mapFit(-.08, 1.12, -3.35, 3.35, B.rightPlot, 14);
+  B.setLegend([['gold', '基点', 'point'], ['mint', '当前位置', 'point'], ['orange', '环路与提升']]);
   B.renderFn = () => {
-    // 圆周与基点
-    mk('circle', { cx: C.x, cy: C.y, r: R, fill: '#5cadff', 'fill-opacity': .06, stroke: '#5cadff', 'stroke-width': 2 }, B.dyn);
-    B.dot(V(C.x + R, C.y), 6, { fill: '#ffd166', stroke: '#12161f', 'stroke-width': 1.5 });
-    B.tex(V(C.x + R + 10, C.y + 22), '基点', { size: 12, color: '#ffd166', w: 60 });
-
-    const n = st.n;
-    if (n === 0) {
-      // 贴着基点的小圈，可缩成一点
-      const r = 46, cx = C.x + R - r;
-      mk('circle', { cx, cy: C.y, r, fill: 'none', stroke: '#4ade80', 'stroke-width': 3 }, B.dyn);
-      B.arrow(V(cx + r * .7, C.y - r * .7), V(cx + r * .78, C.y - r * .6), { stroke: '#4ade80', fill: '#4ade80', 'stroke-width': 2, head: 12, wide: 5, line: false });
-      B.tex(V(cx, C.y + 20), '可缩', { size: 12, color: '#4ade80', anchor: 'mid', w: 50 });
-      B.tex(V(W / 2, H - 90), '绕数 $0$：这条小圈没兜住圆心，可以一直缩到一点', { size: 12.5, color: '#4ade80', w: 560, anchor: 'mid' });
-      cP('$0$', 'ok'); cJ('单位元', 'ok');
-    } else {
-      // 螺旋：绕 |n| 圈，半径一点点外扩，收尾处留一条接缝
-      const r0 = .34 * R, r1 = .8 * R;
-      const T = Math.abs(n) * Math.PI * 2;
-      const dir = n > 0 ? 1 : -1;
-      const N = Math.max(60, Math.abs(n) * 90);
-      let d = '';
-      for (let i = 0; i <= N; i++) {
-        const s = i / N, th = dir * T * s, r = r0 + (r1 - r0) * s;
-        const p = at(th, r);
-        d += (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ' ';
-      }
-      mk('path', { d, fill: 'none', stroke: '#ff9e4a', 'stroke-width': 3, 'stroke-linecap': 'round' }, B.dyn);
-      // 接缝：起点到终点
-      B.seg(at(0, r0), at(0, r1), { stroke: '#8fa3bd', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' });
-      // 方向箭头
-      const a1 = dir * T * .06, a2 = dir * T * .1;
-      B.arrow(at(a1, r0 + (r1 - r0) * .06), at(a2, r0 + (r1 - r0) * .1), { stroke: '#ff9e4a', fill: '#ff9e4a', 'stroke-width': 2, head: 12, wide: 5, line: false });
-      B.tex(V(C.x - 24, C.y + 8), `$n=${n}$`, { size: 18, color: '#ff9e4a', anchor: 'mid', w: 70 });
-
-      B.tex(V(W / 2, H - 90), n > 0 ? '逆时针绕了 ' + n + ' 圈，起点与终点只差一条接缝' : '顺时针绕了 ' + (-n) + ' 圈，绕数取负', { size: 12.5, color: '#8fa3bd', w: 560, anchor: 'mid' });
-      cP(`$${n}$`, 'ok'); cJ(`$\\pi_1(S^1)$ 中的 $${n}$`, 'ok');
+    const { n, t } = st;
+    mk('circle', { cx: center.x, cy: center.y, r, fill: 'none', stroke: '#5cadff', 'stroke-width': 1.7 }, B.dyn);
+    const turn = Math.min(1, Math.abs(n * t)) * Math.sign(n);
+    if (turn) {
+      const points = Array.from({ length: 91 }, (_, i) => at(TAU * turn * i / 90));
+      mk('polyline', { points: points.map(p => `${p.x},${p.y}`).join(' '), fill: 'none', stroke: '#ff9e4a', 'stroke-width': 2.8 }, B.dyn);
+      B.arrow(points[43], points[45], { stroke: '#ff9e4a', head: 9, wide: 4, line: false });
     }
+    B.dot(at(0), 5, { fill: '#ffd166' });
+    B.dot(at(n * t * TAU), 5, { fill: '#67e8f9' });
+    B.grid({ ...m, sx: .25, sy: 1, xt: [.5, 1], axLab: 't', ayLab: 'u' });
+    const start = V(m.px(0), m.py(0)), end = V(m.px(1), m.py(n)), pos = V(m.px(t), m.py(n*t));
+    B.seg(start, end, { stroke: '#ff9e4a', 'stroke-dasharray': '4 5', 'stroke-opacity': .52 });
+    B.seg(start, pos, { stroke: '#ff9e4a', 'stroke-width': 2.4 });
+    B.dot(start, 5, { fill: '#ffd166' }); B.dot(pos, 5, { fill: '#67e8f9' });
+    B.plotTitles('圆周上的环路', '提升到实数轴后的坐标');
+    winding(`$${n}$`); progress(`$${fmt(t, 2)}$`); height(`$${fmt(n*t, 2)}$`);
+    rule('$\\gamma(t)=e^{2\\pi i nt}$，$u(t)=nt$');
+    judge(n === 0 ? '常值环路停在基点，代表单位元' :
+      `完整走一遍时${n > 0 ? '逆' : '顺'}时针绕 $${Math.abs(n)}$ 圈，提升的终点为 $${n}$`);
   };
-
   B.slider('绕数 n', -3, 3, 1, st.n, v => { st.n = v; B.render(); });
-  B.hintM('把 $n$ 一层层加：每加一圈就多绕一圈，接缝始终留着；归零时路缩回基点');
+  B.slider('行走进度', 0, 1, .01, st.t, v => { st.t = v; B.render(); }, 't');
+  B.hintM('从零推进到一：左图每回到一次基点，右图的提升值就经过一个整数。');
   B.render();
   return B;
 }

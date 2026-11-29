@@ -26,7 +26,7 @@
     <h3 class="sec" id="c1-app">质量、质心与转动惯量</h3>
     <p>把 <Katex tex="f" /> 读成线密度 <Katex tex="\rho" />，第一类曲线积分就是曲线的质量：<Katex tex="M=\int_C\rho\,ds" />。重复重积分一章的做法，质心与转动惯量写成</p>
     <p style="text-align:center"><Katex display tex="\bar x=\frac{1}{M}\int_Cx\rho\,ds,\qquad I_x=\int_Cy^2\rho\,ds," /></p>
-    <p>下标换成 <Katex tex="y" /> 时用 <Katex tex="x^2" />，与平面薄片的公式逐项对应。画板右栏的阴影面积读的就是 <Katex tex="\int_C\rho\,ds" />，把点 <Katex tex="P" /> 拖到弧的末端，累加出来的正是总质量。</p>
+    <p>下标换成 <Katex tex="y" /> 时用 <Katex tex="x^2" />，与平面薄片的公式逐项对应。画板右栏的阴影面积读的就是 <Katex tex="\int_C\rho\,ds" />，点 <Katex tex="P" /> 标出局部线密度，整块阴影对应全弧质量。</p>
     <p>空间曲线的情形只是多加一项：<Katex tex="ds=\sqrt{x'^2+y'^2+z'^2}\,dt" />，其余写法不变。</p>
 
     <h3 class="sec" id="c1-pit">四条提示</h3>

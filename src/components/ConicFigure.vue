@@ -4,7 +4,7 @@
       <span class="conic-number">图 {{ number }}</span>
       <strong>{{ title }}</strong>
     </div>
-    <BoardMount :factory="factory" :id="id" />
+    <BoardMount :factory="factory" :id="id" :legend="legend" />
     <figcaption class="cap">
       <ul v-if="legend.length" class="conic-legend" aria-label="图例">
         <li v-for="[color, label, style] in legend" :key="label">

@@ -2,22 +2,23 @@
    数列 aₙ = f(n) 定义在正整数集上，图象是 (n, aₙ) 的一串孤立点；把通项放宽到实数，
    点就沿一条曲线排开（金色虚线）。五种预设的 y 量级相差很大（1/n 到 2ⁿ），横纵各用各的比例尺。
    局部坐标：图区 rect = [56, 58, 770, 292]，x 视野固定 [−0.25, 12.7]。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 430;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
   const st = { mode: 0, n: 3, curve: true, grid: true, labs: true };
   const PRE = [
-    { nm: '① $a_n=2n-1$', ex: '$a_n=2n-1$', f: n => 2 * n - 1, ya: -2, yb: 26, N: 12, jd: '递增，没有上界' },
-    { nm: '② $a_n=n^2$', ex: '$a_n=n^2$', f: n => n * n, ya: -6, yb: 97, N: 12, jd: '递增，增长越来越快' },
-    { nm: '③ $a_n=2^n$', ex: '$a_n=2^n$', f: n => 2 ** n, ya: -22, yb: 300, N: 8, jd: '递增，每项是前一项的两倍' },
-    { nm: '④ $a_n=\\dfrac{1}{n}$', ex: '$a_n=\\dfrac{1}{n}$', f: n => 1 / n, ya: -0.12, yb: 1.06, N: 12, jd: '递减，有上界 1，趋近于 0' },
-    { nm: '⑤ $a_n=(-1)^n\\dfrac{1}{n}$', ex: '$a_n=(-1)^n\\dfrac{1}{n}$', f: n => (n % 2 ? -1 : 1) / n, ya: -0.62, yb: 0.62, N: 12, jd: '正负交替，趋近于 0' },
+    { nm: '① 奇数', ex: '$a_n=2n-1$', f: n => 2 * n - 1, ya: -2, yb: 26, N: 12, jd: '递增，没有上界' },
+    { nm: '② 平方', ex: '$a_n=n^2$', f: n => n * n, ya: -6, yb: 97, N: 12, jd: '递增，增长越来越快' },
+    { nm: '③ 指数', ex: '$a_n=2^n$', f: n => 2 ** n, ya: -22, yb: 300, N: 8, jd: '递增，每项是前一项的两倍' },
+    { nm: '④ 倒数', ex: '$a_n=\\dfrac{1}{n}$', f: n => 1 / n, ya: -0.12, yb: 1.06, N: 12, jd: '递减，有上界 1，趋近于 0' },
+    { nm: '⑤ 交错倒数', ex: '$a_n=(-1)^n\\dfrac{1}{n}$', f: n => (n % 2 ? -1 : 1) / n, ya: -0.62, yb: 0.62, N: 12, jd: '正负交替，趋近于 0' },
   ];
   const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); const r = v / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; };
   const fit = () => { const p = PRE[st.mode]; return B.mapFit(-0.25, 12.7, p.ya, p.yb, [56, 58, 770, 292], 0); };
-  const cT = B.chipM('通项'), cV = B.chipM('第 n 项'), cJ = B.chipM('判读');
+  const cT = B.readout('通项'), cV = B.readout('第 n 项'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const p = PRE[st.mode], m = fit();
@@ -38,10 +39,10 @@ export function createBoard(root) {
     B.tex(V(m.px(n) + (right ? 10 : -10), m.py(yv) - 18), `$(${n},\\ ${fmt(yv, 2)})$`,
       { size: 12.5, anchor: right ? 'start' : 'end', color: '#ffd166', w: 130 });
     // 标题
-    B.tex(V(56, 24), p.nm, { size: 15.5, anchor: 'start', w: 260 });
-    B.tex(V(826, 24), st.mode === 4 ? '正负交替：$(-1)^n$ 只在整数序号处有定义'
-      : st.curve ? '金色虚线：把通项放宽到实数后连成的曲线' : '点集 $\\{(n,a_n)\\}$',
-      { size: 12.5, anchor: 'end', color: '#93a1b5', w: 330 });
+    B.tex(V(56, 24), p.ex, { size: 15.5, anchor: 'start', w: 260 });
+    const keys = [['blue', '数列项', 'point'], ['orange', '当前项', 'point']];
+    if (st.curve && st.mode !== 4) keys.push(['gold', '通项的连续延拓', 'dashed']);
+    B.setLegend(keys);
     // 徽章
     cT(p.ex);
     cV(`$a_{${n}}=${fmt(yv, 2)}$`);

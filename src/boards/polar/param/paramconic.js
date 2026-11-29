@@ -3,25 +3,24 @@
    双曲线：x=a secθ，y=b tanθ（θ≠90°、270°，两支由 θ 的象限分开）。
    抛物线：x=2pt²，y=2pt（t 可取负，上下两支合成整条抛物线）。
    拖动 P 沿曲线走，三种曲线共用一套「参数每取一值给一点」的读法。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['gold', '参数曲线'], ['blue', '位置向量', 'dashed']]);
   const st = { mode: 'ellipse', a: 2, b: 1, p: 1, deg: 45, t: 1, grid: true, labs: true };
   const m = B.isoFit(-4.2, 4.2, -3.2, 3.2, [44, 30, 780, 390], 10);
-  const cE = B.chipM('参数方程'), cN = B.chipM('普通方程'), cP = B.chipM('点 M'), cJ = B.chipM('判读');
+  const cE = B.readout('参数方程'), cN = B.readout('普通方程'), cP = B.readout('点 M'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const th = () => st.deg * Math.PI / 180;
-  const hyperOK = () => Math.abs(Math.cos(th())) > 0.2;
+  const hyperOK = () => st.deg % 180 !== 90;
 
   const P = () => {
     if (st.mode === 'ellipse') return V(st.a * Math.cos(th()), st.b * Math.sin(th()));
     if (st.mode === 'hyperbola') {
-      if (!hyperOK()) return st.lastP || V(st.a, st.b);
-      const p = V(st.a / Math.cos(th()), st.b * Math.tan(th()));
-      st.lastP = p;
-      return p;
+      return hyperOK() ? V(st.a / Math.cos(th()), st.b * Math.tan(th())) : null;
     }
     return V(2 * st.p * st.t * st.t, 2 * st.p * st.t);
   };
@@ -54,16 +53,18 @@ export function createBoard(root) {
     } else {
       const N = 80;
       for (let i = 0; i < N; i++) {
-        const t1 = -1.7 + 3.4 * i / N, t2 = -1.7 + 3.4 * (i + 1) / N;
+        const t1 = -1.8 + 3.6 * i / N, t2 = -1.8 + 3.6 * (i + 1) / N;
         B.seg(V(m.px(2 * st.p * t1 * t1), m.py(2 * st.p * t1)),
           V(m.px(2 * st.p * t2 * t2), m.py(2 * st.p * t2)),
           { stroke: '#ffd166', 'stroke-width': 2.2, 'stroke-opacity': .9 });
       }
     }
 
-    const Pw = P(), Pp = V(m.px(Pw.x), m.py(Pw.y));
-    const showP = st.mode !== 'hyperbola' || hyperOK();
+    const Pw = P();
+    const showP = Pw && Pw.x >= m.X0 && Pw.x <= m.X1 && Pw.y >= m.Y0 && Pw.y <= m.Y1;
+    handle.style.display = showP ? '' : 'none';
     if (showP) {
+      const Pp = V(m.px(Pw.x), m.py(Pw.y));
       B.arrow(V(m.px(0), m.py(0)), Pp, { stroke: '#5cadff', 'stroke-width': 1.4, 'stroke-opacity': .55, 'stroke-dasharray': '5 5' });
       B.dot(Pp, 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
       B.text(V(Pp.x + 10, Pp.y - 12), 'M', { 'font-size': 13, 'font-weight': 700, fill: '#ffd166' });
@@ -82,8 +83,8 @@ export function createBoard(root) {
     if (st.mode === 'ellipse') {
       cJ('θ 是离心角：x 的系数 a 与 y 的系数 b 分别管横向、纵向的伸缩；θ 从 0 到 360° 走一圈，椭圆闭合');
     } else if (st.mode === 'hyperbola') {
-      cJ(hyperOK()
-        ? `$\\theta$ 在 $(-90^\\circ,90^\\circ)$ 时 P 在右支，在 $(90^\\circ,270^\\circ)$ 时在左支；越接近 $90^\\circ$，P 越沿渐近线远去`
+      cJ(Pw && !showP ? '点在当前视窗外，可从坐标读出其位置。' : hyperOK()
+        ? `$\\theta$ 在 $(-90^\\circ,90^\\circ)$ 时 M 在右支，在 $(90^\\circ,270^\\circ)$ 时在左支；越接近 $90^\\circ$，M 越沿渐近线远去`
         : `$\\theta=${st.deg}^\\circ$ 时 $\\cos\\theta=0$，$\\sec\\theta$ 与 $\\tan\\theta$ 都无定义，曲线上没有这一点`);
     } else {
       cJ('$t$ 可取负：$t>0$ 在上支，$t<0$ 在下支，$t=0$ 即顶点；$x=2pt^2\\ge0$，曲线开口向右');
@@ -109,33 +110,26 @@ export function createBoard(root) {
     st.mode = o.key;
     if (o.key === 'hyperbola' && !hyperOK()) st.deg = 45;
     if (o.key === 'para') st.t = 1;
-    st.lastP = null;
     vis(); sTh.sync(st.deg); sT.sync(st.t);
     btns.forEach((b2, j) => b2.classList.toggle('on', j === i));
     B.render();
   }, { on: i === 0 }));
   vis();
 
-  B.handle({
+  const handle = B.handle({
     color: '#ffd166', r: 7,
-    get: () => { const p = P(); return V(m.px(p.x), m.py(p.y)); },
+    get: () => { const p = P(); return p ? V(m.px(p.x), m.py(p.y)) : V(m.px(0), m.py(0)); },
     set: p => {
       const dx = (p.x - m.px(0)) / m.s, dy = (m.py(0) - p.y) / m.s;
-      if (st.mode === 'ellipse') {
-        let d = Math.atan2(dy / st.b, dx / st.a) * 180 / Math.PI;
-        if (d < 0) d += 360;
-        st.deg = Math.round(d) % 360;
-        sTh.sync(st.deg);
-      } else if (st.mode === 'hyperbola') {
-        let d = Math.atan2(dy / st.b, dx / st.a) * 180 / Math.PI;
-        if (d < 0) d += 360;
-        if (Math.abs(Math.cos(d * Math.PI / 180)) > 0.3) {
-          st.deg = Math.round(d) % 360;
-          sTh.sync(st.deg);
-        }
-      } else {
-        st.t = Math.max(-1.8, Math.min(1.8, dy / (2 * st.p)));
+      if (st.mode === 'para') {
+        st.t = Math.round(10 * Math.max(-1.8, Math.min(1.8, dy / (2 * st.p)))) / 10;
         sT.sync(st.t);
+      } else {
+        const branch = dx < 0 ? -1 : 1;
+        const angle = st.mode === 'ellipse' ? Math.atan2(dy / st.b, dx / st.a)
+          : Math.atan2(branch * dy / st.b, branch);
+        st.deg = (Math.round(angle * 180 / Math.PI / 5) * 5 + 360) % 360;
+        sTh.sync(st.deg);
       }
     },
   });

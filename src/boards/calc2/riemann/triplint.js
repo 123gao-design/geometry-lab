@@ -3,22 +3,26 @@
    ① 先一后二：在底面圆盘上取一点，沿竖直方向穿一根线，内层对 z 积完得到一个数；
    ② 先二后一：在高度 z₀ 处横切一片圆盘，先对这片圆盘积，再把结果对 z 积一遍。
    两种顺序把同一个三重积分拆成三层一元积分，结果都等于 4π。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, circle3 } from '../../../lib/solid3d.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
+import { SpaceScene } from '../../spacegeom/space-board.js';
+import { v3, makeCam, orbit, circle3 } from '../../../lib/solid3d.js';
 
 const R = 1, ZH = 2;   // 圆柱半径与高（勿用 H，createBoard 里的画板高度 H 会遮蔽它）
 const F = (x, y, z) => 1 + z;
 const TOTAL = 4 * Math.PI;
 
-const CAM0 = { yaw: 0.72, pitch: 0.34, s: 92, cx: 400, cy: 250, cz: 1 };
+const CAM0 = { yaw: 0.72, pitch: 0.34, cz: 1 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  B.sideFormula("积分区域")("$x^2+y^2\\le1$，$0\\le z\\le2$");
   const st = { m: 0, r: 0.55, th: 40, z: 1.1 };
   const cam = makeCam({ ...CAM0 });
-  const c1 = B.chipM('内层积分'), c2 = B.chipM('外层积分'), c3 = B.chipM('合计');
-  B.btn('重置视角', () => { Object.assign(cam, CAM0); B.render(); });
+  const c1 = B.readout('内层积分'), c2 = B.readout('外层积分'), c3 = B.readout('合计');
+  B.switchGroup.appendChild(B.btn('重置视角', () => { Object.assign(cam, CAM0); B.render(); }, { preset: false }));
 
   const ex = v3(1, 0, 0), ey = v3(0, 1, 0), ez = v3(0, 0, 1);
   const disk = z => {
@@ -28,7 +32,7 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new SpaceScene(B, cam);
 
     // 圆柱的上下底与侧棱
     cs.poly(disk(0), { fill: '#5cadff', op: .16 });
@@ -41,14 +45,15 @@ export function createBoard(root) {
     cs.path(circle3(v3(0, 0, ZH), ex, ey, R), { stroke: '#5cadff', w: 1.8, op: .9 });
 
     // 坐标轴
-    cs.line(v3(-1.5, 0, 0), v3(1.6, 0, 0), { stroke: '#8fa3bd', w: 1.2, op: .7 });
-    cs.line(v3(0, -1.5, 0), v3(0, 1.6, 0), { stroke: '#8fa3bd', w: 1.2, op: .7 });
-    cs.line(v3(0, 0, -0.4), v3(0, 0, 2.7), { stroke: '#8fa3bd', w: 1.2, op: .7 });
+    cs.arrow(v3(-1.5, 0, 0), v3(1.6, 0, 0), { stroke: '#8fa3bd', w: 1.2, op: .7 });
+    cs.arrow(v3(0, -1.5, 0), v3(0, 1.6, 0), { stroke: '#8fa3bd', w: 1.2, op: .7 });
+    cs.arrow(v3(0, 0, -0.4), v3(0, 0, 2.7), { stroke: '#8fa3bd', w: 1.2, op: .7 });
     cs.label(v3(1.65, 0, 0), 'x', { size: 12, fill: '#8fa3bd' });
     cs.label(v3(0, 1.65, 0), 'y', { size: 12, fill: '#8fa3bd' });
     cs.label(v3(0, 0, 2.85), 'z', { size: 12, fill: '#8fa3bd' });
 
     if (st.m === 0) {
+      B.setLegend([["blue", "圆柱边界"], ["gold", "竖直积分线"]]);
       const th = st.th * Math.PI / 180, x = st.r * Math.cos(th), y = st.r * Math.sin(th);
       cs.line(v3(x, y, 0), v3(x, y, ZH), { stroke: '#ffd166', w: 2.6, op: .95 });
       cs.dot(v3(x, y, 0), 4.5, { fill: '#ff9e4a' });
@@ -60,6 +65,7 @@ export function createBoard(root) {
       c2(`$\\iint_D ${fmt(inner, 1)}\\,d\\sigma=${fmt(inner * Math.PI, 2)}$`);
       c3(`$\\iiint_\\Omega(1+z)\\,dV=${fmt(TOTAL, 2)}$`);
     } else {
+      B.setLegend([["blue", "圆柱边界"], ["mint", "水平截面"]]);
       const z = st.z;
       cs.poly(disk(z), { fill: '#67e8f9', op: .26, stroke: '#67e8f9', w: 1.6, lineOp: .9 });
       cs.label(v3(1.02, 0, z), '切片', { size: 11, fill: '#67e8f9', dx: 10 });

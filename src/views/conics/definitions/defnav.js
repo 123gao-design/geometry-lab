@@ -5,5 +5,6 @@ export const DEF_CHAPTERS = [
   '抛物线 · 等距平衡',
   '统一定义 · 离心率',
   '第三定义 · 焦点三角形',
+  '丹德林模型',
 ];
 export const DEF_BASE = '/conics/def';

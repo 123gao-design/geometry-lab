@@ -1,99 +1,63 @@
-import { Board, V, mk } from '../../../lib/board.js';
+import { V } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { buildKoch, polyline } from '../fractal-board.js';
 
-/* 海岸线测量：同一条科赫海岸，用不同尺长 ε 去量，得到的长度不一样。
-   左图画海岸与当前尺长的折线量法，右图画 ln L 对 ln(1/ε) 的散点与拟合直线，
-   直线斜率加 1 就是海岸线的维数 —— 尺子越短，量出的海岸线越长。 */
-function coast(n) {
-  let pts = [V(0, 0), V(1, 0)];
-  const c = Math.cos(Math.PI / 3), s = Math.sin(Math.PI / 3);
-  for (let l = 0; l < n; l++) {
-    const out = [pts[0]];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const dx = (b.x - a.x) / 3, dy = (b.y - a.y) / 3;
-      const p1 = V(a.x + dx, a.y + dy), p3 = V(a.x + 2 * dx, a.y + 2 * dy);
-      out.push(p1, V(p1.x + dx * c - dy * s, p1.y + dx * s + dy * c), p3, b);
+// 从上一个落脚点出发，沿折线寻找首次走出半径 ε 的圆的位置。
+function measure(pts, eps) {
+  let foot = pts[0];
+  const path = [foot];
+  for (let i = 1; i < pts.length; i++) {
+    let a = pts[i - 1];
+    const b = pts[i];
+    while (Math.hypot(b.x - foot.x, b.y - foot.y) >= eps - 1e-12) {
+      const dx = b.x - a.x, dy = b.y - a.y, squared = dx * dx + dy * dy;
+      if (!squared) break;
+      const u = a.x - foot.x, v = a.y - foot.y, dot = u * dx + v * dy;
+      const t = Math.min(1, (-dot + Math.sqrt(Math.max(0, dot * dot + squared * (eps * eps - u * u - v * v)))) / squared);
+      foot = V(a.x + t * dx, a.y + t * dy);
+      path.push(foot);
+      a = foot;
     }
-    pts = out;
   }
-  return pts;
+  const steps = path.length - 1, end = pts.at(-1), rest = Math.hypot(end.x - foot.x, end.y - foot.y);
+  if (rest > 1e-10) path.push(end);
+  return { path, steps, rest, length: steps * eps + rest };
 }
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { k: 3 };
-  const cE = B.chipM('尺长 $\\varepsilon$');
-  const cL = B.chipM('测得长度 $L$');
-  const cD = B.chipM('斜率读数');
-  const pts = coast(6);
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-  const T = cum[cum.length - 1];
-  function at(s) {
-    let lo = 0, hi = cum.length - 1;
-    while (lo < hi - 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= s) lo = mid; else hi = mid; }
-    const u = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
-    return V(pts[lo].x + (pts[hi].x - pts[lo].x) * u, pts[lo].y + (pts[hi].y - pts[lo].y) * u);
-  }
-  function measure(e) {
-    let s = 0, prev = at(0), L = 0, cnt = 0;
-    const path = [prev];
-    while (s < T - 1e-9) {
-      s = Math.min(T, s + e);
-      const p = at(s);
-      L += Math.hypot(p.x - prev.x, p.y - prev.y);
-      path.push(p); prev = p; cnt++;
-    }
-    return { L, cnt, path };
-  }
-
+  const B = new PairedPlotBoard(root);
+  let k = 3;
+  const pts = buildKoch([V(0, 0), V(1, 0)], 6);
+  const data = Array.from({ length: 7 }, (_, j) => measure(pts, 2 ** (-j)));
+  const logs = data.map((m, j) => V(j * Math.log(2), Math.log(m.length)));
+  const meanX = logs.reduce((s, p) => s + p.x, 0) / logs.length, meanY = logs.reduce((s, p) => s + p.y, 0) / logs.length;
+  const slope = logs.reduce((s, p) => s + (p.x - meanX) * (p.y - meanY), 0) / logs.reduce((s, p) => s + (p.x - meanX) ** 2, 0);
+  const coastMap = B.isoFit(0, 1, -.08, .38, B.leftPlot, 10);
+  const axes = B.mapFit(-.05, 4.4, -.09, Math.max(...logs.map(p => p.y)) + .15, B.rightPlot, 24);
+  const scale = B.readout('尺长', 'gold'), length = B.readout('测得长度', 'mint'), fit = B.readout('拟合维数', 'violet');
+  const rule = B.sideFormula('分规测量'), judge = B.chipM('判读');
+  B.setLegend([['blue', '科赫海岸'], ['gold', '分规落脚点', 'point'], ['violet', '最小二乘拟合', 'dashed']]);
   B.renderFn = () => {
-    const k = st.k, e = Math.pow(2, -k);
-    const cur = measure(e);
-    // 左：海岸线与量尺折线
-    const x0 = 40, y0 = 64, GW = 470, GH = 300;
-    const S = Math.min((GW - 40) / 1, (GH - 30) / .58);
-    const px = x => x0 + (GW - S) / 2 + x * S, py = y => y0 + GH - 20 - y * S;
-    let d = '';
-    pts.forEach((p, i) => { d += (i ? 'L' : 'M') + px(p.x).toFixed(1) + ' ' + py(p.y).toFixed(1) + ' '; });
-    mk('path', { d, fill: 'none', stroke: '#5cadff', 'stroke-width': 1.3 }, B.dyn);
-    for (let i = 0; i < cur.path.length - 1; i++) {
-      const a = cur.path[i], b = cur.path[i + 1];
-      B.seg(V(px(a.x), py(a.y)), V(px(b.x), py(b.y)), { stroke: 'rgba(255,158,74,.55)', 'stroke-width': 2.4 });
-    }
-    for (const p of cur.path) B.dot(V(px(p.x), py(p.y)), 1.9, { fill: '#ffd166' });
-    B.text(V(x0 + GW / 2, y0 + GH + 8), `尺长 ε=${e.toFixed(4)}，量了 ${cur.cnt} 段，得 L=${cur.L.toFixed(3)}`, { 'font-size': 12, fill: '#8fa3bd' });
-
-    // 右：ln L 对 ln(1/ε) 与拟合直线
-    const X0 = 550, Y0 = 80, PW = 230, PH = 250;
-    const data = [];
-    for (let j = 0; j <= 6; j++) { const ee = Math.pow(2, -j); const m = measure(ee); data.push({ x: Math.log(1 / ee), y: Math.log(m.L), j }); }
-    const xm = 0, xM = Math.log(128), yv = data.map(q => q.y), ym = Math.min(...yv) - .1, yM = Math.max(...yv) + .1;
-    const gx = x => X0 + (x - xm) / (xM - xm) * PW, gy = y => Y0 + PH - (y - ym) / (yM - ym) * PH;
-    B.seg(V(X0, Y0 + PH), V(X0 + PW, Y0 + PH), { stroke: '#8fa3bd', 'stroke-width': 1.4 });
-    B.seg(V(X0, Y0), V(X0, Y0 + PH), { stroke: '#8fa3bd', 'stroke-width': 1.4 });
-    B.text(V(X0 + PW, Y0 + PH + 18), 'ln(1/ε)', { 'font-size': 11, fill: '#8fa3bd', 'text-anchor': 'end' });
-    B.text(V(X0 - 10, Y0 + 6), 'ln L', { 'font-size': 11, fill: '#8fa3bd', 'text-anchor': 'middle' });
-    // 最小二乘（用前 6 个点，最后一点已进入平台）
-    let sx = 0, sy = 0, sxx = 0, sxy = 0, N = 6;
-    for (let i = 0; i < N; i++) { const q = data[i]; sx += q.x; sy += q.y; sxx += q.x * q.x; sxy += q.x * q.y; }
-    const slope = (N * sxy - sx * sy) / (N * sxx - sx * sx);
-    const itc = (sy - slope * sx) / N;
-    B.seg(V(gx(xm), gy(itc)), V(gx(xM), gy(itc + slope * xM)), { stroke: '#c084fc', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' });
-    data.forEach(q => {
-      const on = q.j === k;
-      B.dot(V(gx(q.x), gy(q.y)), on ? 5 : 3.2, { fill: on ? '#ff7b8a' : '#67e8f9', stroke: '#0a0d14', 'stroke-width': 1 });
-    });
-    B.text(V(X0 + PW / 2, Y0 - 14), '双对数图', { 'font-size': 12, fill: '#5c6a80' });
-    B.text(V(X0 + PW / 2, Y0 + PH + 34), `拟合斜率 ${slope.toFixed(3)}，维数约 ${(1 + slope).toFixed(3)}`, { 'font-size': 11, fill: '#8fa3bd' });
-    cE(`$${e.toFixed(4)}$`);
-    cL(`$${cur.L.toFixed(3)}$`);
-    cD(`$${(1 + slope).toFixed(3)}$`);
+    const m = data[k], eps = 2 ** (-k);
+    polyline(B, pts, coastMap, { stroke: '#5cadff', 'stroke-width': 1.6 });
+    polyline(B, m.path, coastMap, { stroke: '#ff9e4a', 'stroke-width': 1.3, 'stroke-opacity': .86 });
+    for (const p of m.path) B.dot(V(coastMap.px(p.x), coastMap.py(p.y)), 2, { fill: '#ffd166' });
+    const x = coastMap.px(0), y = coastMap.py(-.14), x2 = coastMap.px(eps);
+    B.seg(V(x, y), V(x2, y), { stroke: '#ffd166', 'stroke-width': 2 });
+    for (const xk of [x, x2]) B.seg(V(xk, y - 4), V(xk, y + 4), { stroke: '#ffd166' });
+    B.tex(V(x, y + 18), `$\\varepsilon=1/${2 ** k}$`, { w: 90, size: 13 });
+    B.grid({ ...axes, sx: 1, sy: .25, lx: 1, ly: .5, axLab: '', ayLab: '' });
+    B.plot(x => meanY + slope * (x - meanX), axes, { x0: 0, x1: 6 * Math.log(2), stroke: '#c084fc', 'stroke-dasharray': '5 4' });
+    logs.forEach((p, j) => B.dot(V(axes.px(p.x), axes.py(p.y)), j === k ? 5 : 3, { fill: j === k ? '#ffd166' : '#67e8f9' }));
+    B.plotTitles('沿同一条海岸量取弦长', '$\\ln L$ 对 $\\ln(1/\\varepsilon)$');
+    scale(`$1/${2 ** k}$`);
+    length(`$${m.length.toFixed(3)}$`);
+    fit(`$${(1 + slope).toFixed(3)}$`);
+    rule(`$L\\approx ${m.steps}\\,\\varepsilon+${m.rest.toFixed(4)}$（末段取实际弦长）`);
+    judge(`七个尺度的拟合斜率为 $${slope.toFixed(3)}$，加一得到维数估计`);
   };
-
-  B.slider('尺长指数 k（ε=2^-k）', 0, 6, 1, st.k, v => { st.k = v; B.render(); });
-  B.hintM('尺子越短，绕过的弯越多，量出的海岸线越长 —— $L(\\varepsilon)\\propto\\varepsilon^{1-D}$');
+  B.slider('尺长指数 k', 0, 6, 1, k, v => { k = v; B.render(); }, 'k');
+  B.hintM('每次从上一个落脚点量出相同的直线距离，观察较短的尺子能跟进哪些弯折。');
   B.render();
   return B;
 }

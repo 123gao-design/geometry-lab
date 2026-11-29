@@ -2,15 +2,19 @@
    半圆薄片 D：x²+y²≤R²、y≥0，面密度 ρ(x,y)=1+y（越靠上越重）。
    质量、质心与转动惯量都是密度加权的积分：M=∬ρ dA，ȳ=∬yρ dA / M，I_O=∬(x²+y²)ρ dA。
    拖半径 R，三个读数一起变；质心随密度上移，始终在对称轴上。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 import { heat } from '../../../lib/field2d.js';
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  B.sideFormula("密度加权")("$dm=(1+y)\\,dA$");
+  B.setLegend([["orange", "面密度"], ["blue", "薄片边界"], ["violet", "对称轴", "dashed"], ["red", "质心", "point"]]);
   const st = { R: 2 };
-  const cM = B.chipM('质量 $M$'), cY = B.chipM('质心'), cI = B.chipM('$I_O$'), cJ = B.chipM('判读');
-  const m = B.isoFit(-2.7, 2.7, -0.6, 2.7, [40, 24, 470, 350], 20);
+  const cM = B.readout('质量 $M$'), cY = B.readout('质心'), cI = B.readout('$I_O$'), cJ = B.chipM('判读');
+  const m = B.isoFit(-2.7, 2.7, -0.6, 2.7, [32, 22, 581, 336], 17);
 
   B.renderFn = () => {
     const R = st.R;
@@ -29,7 +33,7 @@ export function createBoard(root) {
 
     // 质心与对称轴
     B.seg(V(m.px(0), m.py(0)), V(m.px(0), m.py(m.Y1)), { stroke: '#c084fc', 'stroke-width': 1.2, 'stroke-dasharray': '6 5', 'stroke-opacity': .8 });
-    B.dot(V(m.px(0), m.py(ybar)), 6, { fill: '#ff7b8a', stroke: '#0a0d14', 'stroke-width': 1.5 });
+    B.dot(V(m.px(0), m.py(ybar)), 6, { fill: '#ff7b8a' });
     B.tex(V(m.px(0) + 10, m.py(ybar) - 12), '$C$', { size: 12, color: '#ff7b8a', w: 24 });
     B.seg(V(m.px(0), m.py(ybar)), V(m.px(-1.05), m.py(ybar)), { stroke: '#ff7b8a', 'stroke-width': 1.3, 'stroke-dasharray': '4 4' });
 

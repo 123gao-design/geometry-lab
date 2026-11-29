@@ -2,7 +2,8 @@
    k 个相互独立的标准正态变量的平方和服从自由度为 k 的卡方分布，密度右偏、随 k 增大逐渐对称。
    滑块改自由度 k 与分位点 x₀，金色阴影是上侧面积 P(χ²>x₀)，即检验中的 p 值所在的那条尾巴。
    独立性检验用的临界值就查这张表：上侧面积小于显著性水平时拒绝原假设。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 // 对数伽马（Lanczos）
 const lgamma = x => {
@@ -42,9 +43,10 @@ const chisqQ = (k, x) => {
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '卡方密度'], ['gold', '上侧概率']]);
   const st = { k: 4, x0: 6 };
-  const cQ = B.chipM('上侧面积'), cM = B.chipM('均值与峰'), cJ = B.chipM('判读');
+  const cQ = B.readout('上侧面积'), cM = B.readout('均值与峰'), cJ = B.chipM('判读');
 
   const dens = x => x <= 0 ? 0
     : Math.exp((st.k / 2 - 1) * Math.log(x) - x / 2 - (st.k / 2) * Math.LN2 - lgamma(st.k / 2));
@@ -61,7 +63,7 @@ export function createBoard(root) {
       seg.push([m.px(x), m.py(Math.min(dens(x), .55))]);
     }
     const dpath = `M ${m.px(x0)} ${m.py(0)} ` + seg.map(([px, py]) => `L ${px} ${py}`).join(' ') + ` L ${m.px(16)} ${m.py(0)} Z`;
-    B.dyn.appendChild(mk('path', { d: dpath, fill: 'rgba(255,209,102,.55)', stroke: 'none' }, B.dyn));
+    B.dyn.appendChild(mk('path', { d: dpath, fill: B.wash('gold', .55), stroke: 'none' }, B.dyn));
 
     B.plot(dens, m, { stroke: '#5cadff', 'stroke-width': 2.2, x0: .02, pad: .6 });
 

@@ -20,7 +20,7 @@ export function createBoard(root) {
   B.btn('非共轭点对', () => preset(p0, q0));
   B.btn('两极线平行', () => preset([-1.65, 0, 1], [1.7, 0, 1]));
   B.toggleBtn('显示 M 与 PQ', showM, value => { showM = value; B.render(); });
-  const incQ = B.chip('Q ∈ p'), incP = B.chip('P ∈ q'), value = B.chip('双线性式'), where = B.chip('M = p ∩ q');
+  const incQ = B.readout('Q ∈ p'), incP = B.readout('P ∈ q'), value = B.readout('双线性式'), where = B.readout('M = p ∩ q');
   B.renderFn = () => {
     const p = toLocal(frame, P), q = toLocal(frame, Q);
     const lp = unitPolar(p), lq = unitPolar(q);

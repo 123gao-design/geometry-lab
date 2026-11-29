@@ -2,13 +2,15 @@
    分类：从甲地到乙地，m 种火车与 n 种飞机互不重叠，任选其一即可到达，总数 m+n。
    分步：先到中转站再到底站，第一段 m 条、第二段 n 条，两段依次选定，总数 m×n。
    蓝为第一类 / 第一步，橙为第二类 / 第二步。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.values.classList.add('single-reading-row');
   const st = { mode: 0, m: 3, n: 2 };
-  const cN = B.chipM('计数结果'), cP = B.chipM('原理式'), cJ = B.chipM('判读');
+  const cN = B.readout('计数结果'), cP = B.readout('原理式'), cJ = B.chipM('判读');
 
   const head = (P, ang, color, s = 8) => {
     const tx = Math.cos(ang), ty = Math.sin(ang), nx = -ty, ny = tx;
@@ -24,7 +26,12 @@ export function createBoard(root) {
     fill: 'none', stroke: color, 'stroke-width': wd, 'stroke-opacity': op,
   }, B.dyn));
 
+  const legends = [
+    [['blue', '火车路线'], ['orange', '飞机路线']],
+    [['blue', '第一段'], ['orange', '第二段'], ['gold', '所选路线']],
+  ];
   B.renderFn = () => {
+    B.setLegend(legends[st.mode]);
     const m = st.m, n = st.n;
     if (st.mode === 0) {
       const A = V(92, 240), C = V(728, 240);

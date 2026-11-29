@@ -1,32 +1,7 @@
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { cantorIntervals, buildKoch, polyline, presets } from '../fractal-board.js';
 
-/* 盒维数机：用边长 ε 的方格网盖住分形，数出与集合相交的格子数 N(ε)，
-   再由 ln N / ln(1/ε) 读出盒维数。三种集合各有天然取法：康托与科赫用 3^-k，谢尔宾斯基用 2^-k。 */
-function cantorIntervals(n) {
-  let a = [[0, 1]];
-  for (let l = 0; l < n; l++) {
-    const b = [];
-    for (const [x, y] of a) { const d = (y - x) / 3; b.push([x, x + d], [y - d, y]); }
-    a = b;
-  }
-  return a;
-}
-function kochLine(n) {
-  let pts = [V(0, 0), V(1, 0)];
-  const c = Math.cos(Math.PI / 3), s = Math.sin(Math.PI / 3);
-  for (let l = 0; l < n; l++) {
-    const out = [pts[0]];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const dx = (b.x - a.x) / 3, dy = (b.y - a.y) / 3;
-      const p1 = V(a.x + dx, a.y + dy), p3 = V(a.x + 2 * dx, a.y + 2 * dy);
-      const p2 = V(p1.x + dx * c - dy * s, p1.y + dx * s + dy * c);
-      out.push(p1, p2, p3, b);
-    }
-    pts = out;
-  }
-  return pts;
-}
 function sierTriangles(n) {
   let t = [[V(0, 0), V(1, 0), V(.5, Math.sqrt(3) / 2)]];
   for (let l = 0; l < n; l++) {
@@ -42,86 +17,69 @@ function sierTriangles(n) {
   return t;
 }
 
-export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { shape: 0, k: 2 };
-  const cE = B.chipM('格边长 $\\varepsilon$');
-  const cN = B.chipM('格数 $N(\\varepsilon)$');
-  const cD = B.chipM('盒维数');
-  const NAME = ['三分康托集', '科赫曲线', '谢尔宾斯基三角形'];
-  const BASE = [3, 3, 2];
 
-  function clouds() {
-    const P = [];
-    if (st.shape === 0) {
-      for (const [a, b] of cantorIntervals(6)) {
-        for (let t = 0; t <= 10; t++) { const x = a + (b - a) * t / 10; P.push(V(x, .5), V(x, .48), V(x, .52)); }
-      }
-    } else if (st.shape === 1) {
-      const pts = kochLine(5);
-      for (let i = 0; i < pts.length - 1; i++) {
-        for (let t = 0; t < 8; t++) {
-          const u = t / 8;
-          P.push(V(pts[i].x + (pts[i + 1].x - pts[i].x) * u, pts[i].y + (pts[i + 1].y - pts[i].y) * u));
-        }
-      }
-    } else {
-      for (const [a, b, c] of sierTriangles(4)) {
-        P.push(a, b, c, V((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3));
-        P.push(V((a.x + b.x) / 2, (a.y + b.y) / 2), V((b.x + c.x) / 2, (b.y + c.y) / 2), V((c.x + a.x) / 2, (c.y + a.y) / 2));
-      }
+const names = ['三分康托集', '科赫曲线', '谢尔宾斯基三角'];
+function sample(shape) {
+  if (shape === 0) return cantorIntervals(6).map(([a, b]) => V((a + b) / 2, .5));
+  if (shape === 1) {
+    const pts = buildKoch([V(0, 0), V(1, 0)], 5), cloud = [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      for (let j = 0; j < 8; j++) cloud.push(V(a.x + (b.x - a.x) * j / 8, a.y + (b.y - a.y) * j / 8));
     }
-    return P;
+    return [...cloud, pts.at(-1)];
   }
-
+  return sierTriangles(6).map(([a, b, c]) => V((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3));
+}
+function boxes(pts, n) {
+  const cells = new Set();
+  const index = x => Math.max(0, Math.min(n - 1, Math.floor(x * n)));
+  for (const p of pts) cells.add(index(p.y) * n + index(p.x));
+  return cells;
+}
+export function createBoard(root) {
+  const B = new PairedPlotBoard(root), st = { shape: 0, k: 2 };
+  const count = B.readout('占用格数', 'blue'), scale = B.readout('格边长', 'mint'), estimate = B.readout('单尺度估计', 'gold');
+  const rule = B.sideFormula('计数公式'), judge = B.chipM('判读');
+  const cache = new Map();
+  const slider = B.slider('细分层数 k', 1, 4, 1, st.k, v => { st.k = v; B.render(); });
+  const mark = presets(B, names, i => { st.shape = i; st.k = 2; slider.sync(2); });
+  B.setLegend([['blue', '含样本的格子'], ['orange', '构造样本'], ['gold', '当前尺度', 'point']]);
   B.renderFn = () => {
-    const k = st.k, base = BASE[st.shape], eps = Math.pow(base, -k);
-    const S = 340, x0 = 240, y0 = 58;
-    const px = x => x0 + x * S, py = y => y0 + (1 - y) * S;
-    const P = clouds();
-    const n = Math.round(1 / eps);
-    const hit = new Set();
-    for (const p of P) {
-      const i = Math.min(n - 1, Math.floor(p.x / eps)), j = Math.min(n - 1, Math.floor((1 - p.y) / eps));
-      hit.add(i + ',' + j);
+    const { shape, k } = st, base = shape === 2 ? 2 : 3;
+    if (!cache.has(shape)) {
+      const pts = sample(shape);
+      cache.set(shape, { pts, levels: [1, 2, 3, 4].map(j => boxes(pts, base ** j)) });
     }
-    const N = hit.size, D = Math.log(N) / Math.log(1 / eps);
-
-    B.tex(V(410, 28), `${NAME[st.shape]}：$\\varepsilon=1/${Math.round(1 / eps)}$ 的方格网`, { size: 16, anchor: 'mid', w: 560 });
-    // 相交格：先铺淡色块，再压网格线与集合本身
+    const { pts, levels } = cache.get(shape), hit = levels[k - 1], n = base ** k, side = 278, cell = side / n;
+    const rows = Array.from(hit, key => Math.floor(key / n)), lo = Math.min(...rows), hi = Math.max(...rows);
+    const x0 = 188 - side / 2, bottom = 165 + (lo + hi + 1) * cell / 2;
+    const map = { px: x => x0 + side * x, py: y => bottom - side * y };
     for (const key of hit) {
-      const [i, j] = key.split(',').map(Number);
-      mk('rect', { x: px(i * eps), y: py((j + 1) * eps), width: eps * S, height: eps * S,
-        fill: 'rgba(92,173,255,.22)', stroke: 'none' }, B.dyn);
+      const i = key % n, j = Math.floor(key / n);
+      mk('rect', { x: x0 + i * cell, y: bottom - (j + 1) * cell, width: cell, height: cell, fill: '#5cadff', 'fill-opacity': .30 }, B.dyn);
     }
-    for (let i = 0; i <= n; i++) {
-      B.seg(V(px(i * eps), y0), V(px(i * eps), y0 + S), { stroke: '#2b3b53', 'stroke-width': .6, 'stroke-opacity': .75 });
-      B.seg(V(x0, py(i * eps)), V(x0 + S, py(i * eps)), { stroke: '#2b3b53', 'stroke-width': .6, 'stroke-opacity': .75 });
+    for (let j = lo; j <= hi + 1; j++) B.seg(V(x0, bottom - j * cell), V(x0 + side, bottom - j * cell), { stroke: '#93a1b5', 'stroke-opacity': .45, 'stroke-width': .65 });
+    for (let i = 0; i <= n; i++) B.seg(V(x0 + i * cell, bottom - lo * cell), V(x0 + i * cell, bottom - (hi + 1) * cell), { stroke: '#93a1b5', 'stroke-opacity': .45, 'stroke-width': .65 });
+    if (shape === 1) polyline(B, pts, map, { stroke: '#ff9e4a', 'stroke-width': 1.4 });
+    else {
+      const d = pts.map(p => `M${map.px(p.x).toFixed(2)},${map.py(p.y).toFixed(2)}h.25`).join('');
+      mk('path', { d, fill: 'none', stroke: '#ff9e4a', 'stroke-width': shape === 0 ? 2.4 : 1.2 }, B.dyn);
     }
-    mk('rect', { x: x0, y: y0, width: S, height: S, fill: 'none', stroke: '#ffd166', 'stroke-width': 1.5 }, B.dyn);
-    if (st.shape === 0) {
-      for (const [a, b] of cantorIntervals(6)) B.seg(V(px(a), py(.5)), V(px(b), py(.5)), { stroke: '#ff9e4a', 'stroke-width': 4 });
-    } else if (st.shape === 1) {
-      const pts = kochLine(5);
-      for (let i = 0; i < pts.length - 1; i++) B.seg(V(px(pts[i].x), py(pts[i].y)), V(px(pts[i + 1].x), py(pts[i + 1].y)), { stroke: '#ff9e4a', 'stroke-width': 1.8 });
-    } else {
-      for (const [a, b, c] of sierTriangles(3)) {
-        mk('polygon', { points: `${px(a.x)},${py(a.y)} ${px(b.x)},${py(b.y)} ${px(c.x)},${py(c.y)}`,
-          fill: 'rgba(255,158,74,.16)', stroke: '#ff9e4a', 'stroke-width': 1.4 }, B.dyn);
-      }
-    }
-    B.text(V(410, 424), `相交格数 ${N}，取对数之比得盒维数 ${D.toFixed(3)}`, { 'font-size': 12, fill: '#8fa3bd' });
-    cE(`$1/${Math.round(1 / eps)}$`);
-    cN(`${N}`);
-    cD(`$${D.toFixed(3)}$`);
+    const data = levels.map((h, i) => V((i + 1) * Math.log(base), Math.log(h.size)));
+    const axes = B.mapFit(0, data.at(-1).x + .25, 0, data.at(-1).y + .5, B.rightPlot, 25);
+    B.grid({ ...axes, sx: 1, sy: 1, axLab: '', ayLab: '' });
+    polyline(B, data, axes, { stroke: '#5cadff', 'stroke-width': 1.6 });
+    data.forEach((p, i) => B.dot(V(axes.px(p.x), axes.py(p.y)), i + 1 === k ? 5 : 3, { fill: i + 1 === k ? '#ffd166' : '#5cadff' }));
+    B.plotTitles(names[shape] + '的占用格', '$\\ln N$ 对 $\\ln(1/\\varepsilon)$');
+    mark(shape);
+    count(`$${hit.size}$`);
+    scale(`$1/${n}$`);
+    estimate(`$${(Math.log(hit.size) / Math.log(n)).toFixed(3)}$`);
+    rule('$D_\\varepsilon=\\ln N(\\varepsilon)/\\ln(1/\\varepsilon)$');
+    judge('左图按样本所在的方格计数。盒维数描述尺度不断变细时的增长率');
   };
-
-  B.btn('三分康托集', () => { st.shape = 0; st.k = 2; kS.sync(2); B.render(); });
-  B.btn('科赫曲线', () => { st.shape = 1; st.k = 2; kS.sync(2); B.render(); });
-  B.btn('谢尔宾斯基三角', () => { st.shape = 2; st.k = 2; kS.sync(2); B.render(); });
-  const kS = B.slider('细分层数 k', 1, 4, 1, st.k, v => { st.k = v; B.render(); });
-  B.hintM('盒维数 $=\\lim_{\\varepsilon\\to0}\\dfrac{\\ln N(\\varepsilon)}{\\ln(1/\\varepsilon)}$：数格子也能定维数');
+  B.hintM('固定图形并细分网格，沿右图四个数据点比较计数的变化。');
   B.render();
   return B;
 }

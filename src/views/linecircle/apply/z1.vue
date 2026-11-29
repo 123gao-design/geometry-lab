@@ -3,7 +3,7 @@
     title="对称与最值"
     sub="对称把两个点的位置绑在一起，也给折线提供了一条拉直的路。求折线最短时，把其中一个定点关于直线翻过去，折线就变成一条直线段；求圆上点到定点或定直线的距离最值，则把圆心到该对象的最值平移一个半径。"
     :toc="[{ id: 'z1-sym', t: '点与圆的对称' }, { id: 'z1-path', t: '折线最短' }, { id: 'z1-ext', t: '圆上的距离最值' }, { id: 'z1-pit', t: '对称与取等' }]">
-    <div class="note good">点 <Katex tex="P(x_0,y_0)" /> 关于直线 <Katex tex="l:Ax+By+C=0" /> 的对称点 <Katex tex="P'" /> 同时满足两个条件：<Katex tex="PP'\perp l" />，且 <Katex tex="PP'" /> 的中点在 <Katex tex="l" /> 上。圆关于直线对称，只须把圆心对称过去，半径不变。圆上点 <Katex tex="P" /> 到定点 <Katex tex="Q" /> 的距离界于 <Katex tex="\big||QC|-r\big|" /> 与 <Katex tex="|QC|+r" /> 之间；到定直线 <Katex tex="l" /> 的距离界于 <Katex tex="|d-r|" /> 与 <Katex tex="d+r" /> 之间，其中 <Katex tex="d=d(C,l)" />，直线与圆相交时最小值为 <Katex tex="0" />。</div>
+    <div class="note good">点 <Katex tex="P(x_0,y_0)" /> 关于直线 <Katex tex="l:Ax+By+C=0" /> 的对称点 <Katex tex="P'" /> 同时满足两个条件：<Katex tex="PP'\perp l" />，且 <Katex tex="PP'" /> 的中点在 <Katex tex="l" /> 上。圆关于直线对称，只须把圆心对称过去，半径不变。圆上点 <Katex tex="P" /> 到定点 <Katex tex="Q" /> 的距离界于 <Katex tex="\big||QC|-r\big|" /> 与 <Katex tex="|QC|+r" /> 之间；到定直线 <Katex tex="l" /> 的距离界于 <Katex tex="\max(0,d-r)" /> 与 <Katex tex="d+r" /> 之间，其中 <Katex tex="d=d(C,l)" />，直线与圆相交时最小值为 <Katex tex="0" />。</div>
 
     <h3 class="sec" id="z1-sym">点与圆的对称</h3>
     <p>对称有三种基本对象。点关于点对称，用中点公式：<Katex tex="P(x_0,y_0)" /> 关于 <Katex tex="M(a,b)" /> 的对称点是 <Katex tex="(2a-x_0,\ 2b-y_0)" />。</p>
@@ -24,10 +24,10 @@
     <h3 class="sec" id="z1-ext">圆上的距离最值</h3>
     <div class="board-wrap">
       <BoardMount :factory="createCircEx" />
-      <div class="cap">图 综1b · <b>与圆有关的最值</b>：金色圆、蓝色圆心 <Katex tex="C" />、橙色点 <Katex tex="P" /> 沿圆周走。看点：第一档拖动绿色定点 <Katex tex="Q" />，蓝圈与紫圈分别是最近点与最远点，<Katex tex="|PQ|" /> 在两者之间取值；第二档换成水平直线 <Katex tex="l" />，紫虚线是 <Katex tex="P" /> 到 <Katex tex="l" /> 的垂线段，上下拖动直线，最小值在 <Katex tex="d" /> 与 <Katex tex="r" /> 的大小关系改变时换一种算法。</div>
+      <div class="cap">图 综1b · <b>与圆有关的最值</b>：金色圆、蓝色圆心 <Katex tex="C" />、橙色点 <Katex tex="P" /> 沿圆周走。看点：①② 拖动绿色定点 <Katex tex="Q" />，蓝圈与紫圈分别是最近点与最远点，<Katex tex="|PQ|" /> 在两者之间取值；③ 换成水平直线 <Katex tex="l" />，紫虚线是 <Katex tex="P" /> 到 <Katex tex="l" /> 的垂线段，用滑块改变直线高度，最小值在 <Katex tex="d" /> 与 <Katex tex="r" /> 的大小关系改变时换一种算法。</div>
     </div>
     <p>圆上点到定点的距离最值，用圆心作中介。设圆心为 <Katex tex="C" />、半径为 <Katex tex="r" />，定点为 <Katex tex="Q" />。由三角形不等式，<Katex tex="|QC|-r\le|PQ|\le|QC|+r" />。取等的位置在射线 <Katex tex="CQ" /> 上：靠近 <Katex tex="Q" /> 的那一端给最小值，远离 <Katex tex="Q" /> 的那一端给最大值。若 <Katex tex="Q" /> 在圆内，<Katex tex="|QC|-r" /> 为负，最小值应写成 <Katex tex="r-|QC|" />，几何上是 <Katex tex="P" /> 落在射线 <Katex tex="QC" /> 的反向延长线与圆的交点。</p>
-    <p>圆上点到定直线的距离最值，同样用圆心。设圆心到直线的距离为 <Katex tex="d" />，则 <Katex tex="P" /> 到直线的距离界于 <Katex tex="|d-r|" /> 与 <Katex tex="d+r" /> 之间。直线与圆相交时 <Katex tex="d\le r" />，最小值是 <Katex tex="0" />，因为圆上已经有点落在直线上。</p>
+    <p>圆上点到定直线的距离最值，同样用圆心。设圆心到直线的距离为 <Katex tex="d" />，则 <Katex tex="P" /> 到直线的距离界于 <Katex tex="\max(0,d-r)" /> 与 <Katex tex="d+r" /> 之间。直线与圆相交时 <Katex tex="d\le r" />，最小值是 <Katex tex="0" />，因为圆上已经有点落在直线上。</p>
     <p>求斜率或截距的最值，可以化为距离问题。过定点 <Katex tex="Q" /> 的直线与圆有公共点，等价于 <Katex tex="Q" /> 到圆心的距离不超过 <Katex tex="r" />；对斜率设参数后，这条条件就是一个关于斜率的不等式，解出区间即得范围。截距型同理，把直线写成斜截式后让圆心到它的距离不超过半径。</p>
 
     <h3 class="sec" id="z1-pit">对称与取等</h3>

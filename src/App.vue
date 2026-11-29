@@ -70,7 +70,7 @@
   </footer>
 </template>
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { applyTheme, currentTheme, mountThemeButton } from './lib/theme.js';
 import GeoGebraDock from './components/GeoGebraDock.vue';
@@ -86,6 +86,7 @@ import BgMotion from './components/BgMotion.vue';
 import BgPoly from './components/BgPoly.vue';
 import ParticleField from './components/ParticleField.vue';
 import { PREFS } from './lib/settings.js';
+import { beginTransition, cancelTransition } from './lib/light-morph.js';
 import { playPageAnim } from './lib/pagetransition.js';
 
 // 顶栏「章节目录」抽屉：模块链接收进一枚按钮，点开左侧列出全部模块与阅读进度
@@ -166,8 +167,16 @@ onBeforeUnmount(() => {
 // 切页过渡：动画种类由设置页决定（main[data-anim]），这里只负责重放入场；
 // 顺手收起右侧的窗——整屏助手盖着整页时点站名会看不到新页面，像是「跳不过去」
 const mainEl = ref();
+watch(() => PREFS.bgMotionOn, v => { document.documentElement.dataset.paperBreath = v; }, { immediate: true });
+onBeforeUnmount(() => cancelTransition(mainEl.value));
 watch(() => route.path, () => {
-  playPageAnim();
+  if (PREFS.pageAnim === 'morph') {
+    const finish = beginTransition(mainEl.value, 'morph', true);
+    nextTick(() => requestAnimationFrame(finish));
+  } else {
+    cancelTransition(mainEl.value);
+    playPageAnim();
+  }
   chatOpen.value = false;
   notesOpen.value = false;
   moreOpen.value = false;   // 从「⋯」菜单跳走后把抽屉收起

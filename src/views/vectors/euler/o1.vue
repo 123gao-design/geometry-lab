@@ -5,7 +5,7 @@
     :toc="[{ id: 'e1-polar', t: '模与辐角' }, { id: 'e1-mul', t: '乘除的三角法则' }, { id: 'e1-geo', t: '旋转与伸缩' }, { id: 'e1-pit', t: '辐角多值、角要一致' }]">
     <div class="note good">把复数 <Katex tex="z=a+b\mathrm{i}" /> 对应到点 <Katex tex="Z" />，原点到 <Katex tex="Z" /> 的距离是模 <Katex tex="r=|z|" />，实轴正方向逆时针转到 <Katex tex="\overrightarrow{OZ}" /> 的角是辐角 <Katex tex="\theta" />。于是 <Katex tex="a=r\cos\theta" />、<Katex tex="b=r\sin\theta" />，复数写成<strong>三角形式</strong> <Katex tex="z=r(\cos\theta+\mathrm{i}\sin\theta)" />。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createPolarForm" />
+      <BoardMount class="vector-board" :factory="createPolarForm" />
       <div class="cap">图 欧1 · <b>三角形式与辐角</b>：金色向量是 <Katex tex="z" />，虚线圆半径就是模 <Katex tex="r" />，橙色弧是辐角 <Katex tex="\theta" />，横纵虚线给出 <Katex tex="r\cos\theta" /> 与 <Katex tex="r\sin\theta" />。看点：拖动 <Katex tex="Z" /> 绕原点转，<Katex tex="r" /> 不变时点沿虚线圆走，只有 <Katex tex="\theta" /> 在改；往里拖，圆缩小、模随之变小。<Katex tex="\theta" /> 扫过四个象限，余弦与正弦的符号按象限依次翻转。</div>
     </div>
 

@@ -2,19 +2,21 @@
    a 沿 x 轴，b 由「与 a 的夹角 θ」与「绕 a 的方位角 φ」两个滑块给出：
    b = |b|(cosθ, sinθcosφ, sinθsinφ)。橙色弧标夹角，紫色虚线是 b 在 a 方向上的投影，
    垂足 Q 处画直角。数量积两种算法并列：|a||b|cosθ 与 x₁x₂+y₁y₂+z₁z₂。
-   版面：三维图区整幅，右端 700 起放三行式子。 */
-import { Board, fmt } from '../../../lib/board.js';
-import { v3, add3, mul3, unit3, makeCam, Scene, arrow3, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
+ */
+import { SpaceBoard, SpaceScene } from '../space-board.js';
+import { v3, add3, mul3, unit3, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
 
 const L = 3.0;
 
 export function createBoard(root) {
-  const W = 880, H = 500;
-  const B = new Board(root, W, H);
-  const cam = makeCam({ cx: 400, cy: 250, s: 74 });
+  const B = new SpaceBoard(root);
+  const cam = B.camera;
   const st = { la: 2.2, lb: 2.0, th: 55, ph: 0 };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cD = B.chipM('数量积'), cC = B.chipM('余弦'), cP = B.chipM('投影'), cJ = B.chipM('判读');
+  const cD = B.readout('数量积'), cC = B.readout('余弦'), cP = B.readout('投影'), cJ = B.chipM('判读');
+  B.sideFormula('数量积')('$\\vec a\\cdot\\vec b=|\\vec a|\\,|\\vec b|\\cos\\theta$');
+  B.sideFormula('有向投影')('沿 $\\vec a$ 的投影为 $|\\vec b|\\cos\\theta$，符号由夹角决定。');
+  B.setLegend([['gold', '向量 a'], ['blue', '向量 b'], ['violet', '有向投影']]);
   const vecOf = () => {
     const th = st.th * Math.PI / 180, ph = st.ph * Math.PI / 180;
     return {
@@ -24,23 +26,13 @@ export function createBoard(root) {
     };
   };
 
-  const axis = (cs, to, col, lab) => {
-    cs.line(mul3(to, -0.3), to, { stroke: col, w: 1, op: 0.7 });
-    arrow3(cs, v3(0, 0, 0), to, { stroke: col, w: 1.5, op: 0.75 });
-    const q0 = cs.P(v3(0, 0, 0)), q1 = cs.P(to);
-    const dx = q1.x - q0.x, dy = q1.y - q0.y, len = Math.hypot(dx, dy) || 1;
-    cs.label(to, lab, { dx: dx / len * 14, dy: dy / len * 14 + 4, size: 13, fill: col });
-  };
-
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new SpaceScene(B, cam);
     const { a, b, th } = vecOf();
-    axis(cs, v3(L, 0, 0), '#ff7b8a', 'x');
-    axis(cs, v3(0, L, 0), '#67e8f9', 'y');
-    axis(cs, v3(0, 0, L), '#ffd166', 'z');
+    cs.axes(L);
 
-    const da = arrow3(cs, v3(0, 0, 0), a, { stroke: '#ffd166', w: 2.6 });
-    const db = arrow3(cs, v3(0, 0, 0), b, { stroke: '#5cadff', w: 2.6 });
+    const da = cs.arrow(v3(0, 0, 0), a, { stroke: '#ffd166', w: 2.6 });
+    const db = cs.arrow(v3(0, 0, 0), b, { stroke: '#5cadff', w: 2.6 });
     cs.label(a, 'a', { dx: da.ux * 20, dy: da.uy * 20 + 5, size: 15, fill: '#ffd166' });
     cs.label(b, 'b', { dx: db.ux * 20, dy: db.uy * 20 + 5, size: 15, fill: '#5cadff' });
 
@@ -48,7 +40,7 @@ export function createBoard(root) {
     const Q = v3(st.lb * Math.cos(th), 0, 0);
     cs.line(b, Q, { stroke: '#c084fc', w: 1.2, op: 0.9, dash: '4 4' });
     rightMark3(cs, Q, v3(0, 0, 0), b, 0.16, { stroke: '#c084fc' });
-    cs.dot(Q, 3.6, { fill: '#c084fc' });
+    cs.dot(Q, 4.2, { fill: '#c084fc' });
     cs.line(v3(0, 0, 0), Q, { stroke: '#c084fc', w: 3.4, op: 0.55 });
 
     arc3(cs, v3(0, 0, 0), a, b, 0.62, { stroke: '#ff9e4a', w: 1.8 });
@@ -58,10 +50,11 @@ export function createBoard(root) {
     const dot = a.x * b.x + a.y * b.y + a.z * b.z;
     const cs2 = Math.cos(th);
     const proj = st.lb * Math.cos(th);
-    cD(`$=${fz(dot)}$`);
+    cD(`$${fz(dot)}$`);
     cC(`$\\cos\\theta=${fz(cs2)}$`);
     cP(`$|b|\\cos\\theta=${fz(proj)}$`);
-    if (Math.abs(cs2) < 0.04) cJ('夹角为直角：数量积为零，投影缩成一个点', 'ok');
+    if (Math.abs(cs2) < 1e-9) cJ('夹角为直角：数量积为零，投影缩成一个点', 'ok');
+    else if (st.th === 0 || st.th === 180) cJ(st.th === 0 ? '两向量同向，数量积等于两模之积' : '两向量反向，数量积等于两模之积的相反数');
     else if (cs2 < 0) cJ('夹角为钝角：投影落在反方向上，数量积取负', 'warn');
     else cJ('夹角为锐角：投影与 a 同向，数量积为正', 'ok');
     cs.flush();
@@ -88,6 +81,7 @@ export function createBoard(root) {
   sT = B.slider('夹角 θ°', 0, 180, 1, st.th, v => { st.th = v; B.render(); }, 'th');
   sP = B.slider('方位 φ°', 0, 330, 5, st.ph, v => { st.ph = v; B.render(); }, 'ph');
 
+  B.resetView();
   orbit(B, cam, () => B.render());
   B.hint('θ 推到 90°：紫色投影缩成一点、数量积归零');
   apply(presets[0], 0);

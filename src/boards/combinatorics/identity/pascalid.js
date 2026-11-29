@@ -2,13 +2,16 @@
    从 (0,0) 走到 (m,n)，每步只能向右或向上，共 m+n 步，其中 m 步向右，
    路径数就是 C(m+n,m)。每个格点上的数等于它左边与下边两个数之和——
    这正是帕斯卡恒等式 C(n,k)=C(n−1,k−1)+C(n−1,k) 的网格版本。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.values.classList.add('single-reading-row');
+  B.setLegend([['gold', '一条格点路径'], ['blue', '终点的前驱']]);
   const st = { m: 2, n: 3 };
-  const cP = B.chipM('路径数'), cR = B.chipM('递推'), cJ = B.chipM('判读');
+  const cP = B.readout('路径数'), cR = B.readout('递推公式'), cSum = B.readout('递推结果'), cJ = B.chipM('判读');
 
   const CN = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
 
@@ -49,7 +52,7 @@ export function createBoard(root) {
         if (isEnd || near) {
           B.dyn.appendChild(mk('circle', {
             cx: p.x, cy: p.y, r: 13,
-            fill: isEnd ? 'rgba(255,209,102,.55)' : 'rgba(92,173,255,.05)',
+            fill: isEnd ? B.wash('gold', .55) : B.wash('blue', .05),
             'fill-opacity': isEnd ? .4 : 1,
             stroke: isEnd ? '#ffd166' : '#5cadff', 'stroke-width': 1.5,
           }, B.dyn));
@@ -67,8 +70,9 @@ export function createBoard(root) {
 
     const A = CN(m + n - 1, m - 1), Bv = CN(m + n - 1, m);
     cP(`$\\mathrm{C}_{${m + n}}^{${m}}=${CN(m + n, m)}$`);
-    cR(`$${CN(m + n, m)}=${A}+${Bv}$`);
-    cJ(`共 ${m + n} 步，向右的 ${m} 步位置任选，共 ${CN(m + n, m)} 条；终点的数由左边与下边两数相加得到`);
+    cR('$\\mathrm C_s^k=$ $\\mathrm C_{s-1}^{k-1}+\\mathrm C_{s-1}^{k}$');
+    cSum(`$${A}+${Bv}=${A + Bv}$`);
+    cJ(`总步数 $s=m+n=${m + n}$，向右步数 $k=m=${m}$。末步向右有 $${A}$ 条走法，末步向上有 $${Bv}$ 条走法。`);
   };
 
   B.slider('横向 m', 1, 5, 1, st.m, v => { st.m = v; B.render(); }, 'm');

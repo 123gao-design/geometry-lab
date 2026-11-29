@@ -3,24 +3,29 @@
    面积元 dS=√(1+z_x²+z_y²) dxdy，其中 z_x=−x、z_y=−y，所以 dS=√(1+x²+y²) dxdy：
    离轴越远，曲面越倾斜，同一块投影面积摊出的曲面面积越大。
    橙色小片是 P 附近的一块，淡蓝虚线框是它在 xOy 面上的投影。 */
-import { Board, fmt } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, circle3 } from '../../../lib/solid3d.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { fmt } from '../../../lib/board.js';
+import { SpaceScene } from '../../spacegeom/space-board.js';
+import { v3, makeCam, orbit, circle3 } from '../../../lib/solid3d.js';
 
 const F = (x, y) => 1 - (x * x + y * y) / 2;
-const CAM0 = { yaw: 0.74, pitch: 0.36, s: 152, cx: 400, cy: 244, cz: 0.55 };
+const CAM0 = { yaw: 0.74, pitch: 0.36, cz: 0.55 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  B.sideFormula("曲面面积元")("$dS=\\sqrt{1+f_x^2+f_y^2}\\,dA$");
+  B.setLegend([["orange", "曲面小片"], ["mint", "平面投影", "dashed"], ["violet", "法向"]]);
   const st = { r: 0.62, th: 40 };
   const cam = makeCam({ ...CAM0 });
-  const cA = B.chipM('投影 $\\Delta A$'), cK = B.chipM('放大因子'), cS = B.chipM('曲面 $\\Delta S$'), cT = B.chipM('总面积');
-  B.btn('重置视角', () => { Object.assign(cam, CAM0); B.render(); });
+  const cA = B.readout('投影 $\\Delta A$'), cK = B.readout('放大因子'), cS = B.readout('曲面 $\\Delta S$'), cT = B.readout('总面积');
+  B.switchGroup.appendChild(B.btn('重置视角', () => { Object.assign(cam, CAM0); B.render(); }, { preset: false }));
 
   const ex = v3(1, 0, 0), ey = v3(0, 1, 0);
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new SpaceScene(B, cam);
     // 曲面：环带拼成，半透明
     const NR = 6, NT = 20;
     for (let i = 0; i < NR; i++) {
@@ -37,9 +42,9 @@ export function createBoard(root) {
 
     // 投影圆盘
     cs.poly(circle3(v3(0, 0, 0), ex, ey, 1), { fill: '#8fa3bd', op: .07, stroke: '#8fa3bd', w: 1.2, lineOp: .6 });
-    cs.line(v3(-1.25, 0, 0), v3(1.25, 0, 0), { stroke: '#8fa3bd', w: 1, op: .55 });
-    cs.line(v3(0, -1.25, 0), v3(0, 1.25, 0), { stroke: '#8fa3bd', w: 1, op: .55 });
-    cs.line(v3(0, 0, -0.25), v3(0, 0, 1.5), { stroke: '#8fa3bd', w: 1, op: .55 });
+    cs.arrow(v3(-1.25, 0, 0), v3(1.25, 0, 0), { stroke: '#8fa3bd', w: 1, op: .55 });
+    cs.arrow(v3(0, -1.25, 0), v3(0, 1.25, 0), { stroke: '#8fa3bd', w: 1, op: .55 });
+    cs.arrow(v3(0, 0, -0.25), v3(0, 0, 1.5), { stroke: '#8fa3bd', w: 1, op: .55 });
     cs.label(v3(1.3, 0, 0), 'x', { size: 11, fill: '#8fa3bd' });
     cs.label(v3(0, 1.3, 0), 'y', { size: 11, fill: '#8fa3bd' });
     cs.label(v3(0, 0, 1.62), 'z', { size: 11, fill: '#8fa3bd' });
@@ -55,7 +60,7 @@ export function createBoard(root) {
     for (let i = 0; i < 4; i++) cs.line(proj[i], proj[(i + 1) % 4], { stroke: '#67e8f9', w: 1.4, op: .95, dash: '6 4' });
     // 法向
     const k = Math.sqrt(1 + r * r);
-    cs.line(v3(x0, y0, F(x0, y0)), v3(x0 + 0.42 * x0 / k, y0 + 0.42 * y0 / k, F(x0, y0) + 0.42 / k), { stroke: '#c084fc', w: 2, op: .95 });
+    cs.arrow(v3(x0, y0, F(x0, y0)), v3(x0 + 0.42 * x0 / k, y0 + 0.42 * y0 / k, F(x0, y0) + 0.42 / k), { stroke: '#c084fc', head: 7, w: 2, op: .95 });
     cs.dot(v3(x0, y0, F(x0, y0)), 4.5, { fill: '#ffd166' });
     cs.label(v3(x0, y0, F(x0, y0)), 'P', { size: 11, fill: '#ffd166', dx: 10, dy: -4 });
     cs.flush();

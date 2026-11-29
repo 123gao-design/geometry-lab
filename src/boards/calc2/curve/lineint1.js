@@ -3,15 +3,17 @@
    第一类曲线积分把曲线切成小弧段、用密度乘弧长再累加，所以
    M=∫_C ρ ds，它与曲线的走向无关（左右两向读同一个数）。
    左图：弧上一点 P 附近的橙色小弧段就是 ds；右图：把 ρ 沿弧长 s 画成曲线，阴影面积即总量。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.sideFormula("弧长与质量")("$ds=R\\,d\\theta$，$dm=(1+y)\\,ds$，$M=\\int_C(1+y)\\,ds$");
+  B.setLegend([["blue", "圆弧"], ["green", "走向"], ["gold", "弧长元"], ["orange", "线密度"]]);
   const st = { R: 1.5, t: 35, dir: 1 };
-  const cP = B.chipM('点 $P$'), cS = B.chipM('弧长元 $\\Delta s$'), cRho = B.chipM('$\\rho(P)$'), cM = B.chipM('总量 $\\int_C\\rho\\,ds$');
-  const mL = B.isoFit(-0.4, 2.1, -0.4, 2.1, [30, 22, 440, 392], 20);
-  const mR = B.mapFit(0, 3.1, 0, 3.0, [520, 64, 272, 296], 22);
+  const cP = B.readout('点 $P$', 'orange'), cS = B.readout('$\\Delta s$', 'gold'), cRho = B.readout('$\\rho(P)$', 'orange'), cM = B.readout('全弧质量 $M$', 'blue');
+  const mL = B.isoFit(-0.4, 2.1, -0.4, 2.1, B.leftPlot, 18);
+  const mR = B.mapFit(0, 3.1, -0.56, 2.94, B.rightPlot, 18);
 
   const arcPt = (R, t) => V(mL.px(R * Math.cos(t)), mL.py(R * Math.sin(t)));
 
@@ -34,7 +36,7 @@ export function createBoard(root) {
     const pa = arcPt(R, t), pb = arcPt(R, Math.min(t + dt, Math.PI / 2));
     B.seg(pa, pb, { stroke: '#ffd166', 'stroke-width': 5.5, 'stroke-opacity': .95 });
     B.seg(V(mL.px(0), mL.py(0)), pa, { stroke: '#93a1b5', 'stroke-width': 1.1, 'stroke-dasharray': '5 4', 'stroke-opacity': .8 });
-    B.dot(pa, 5.5, { fill: '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(pa, 5.5, { fill: '#ff9e4a' });
     B.tex(V(pa.x + 8, pa.y - 14), '$P$', { size: 13, color: '#ff9e4a', w: 22 });
     B.tex(V(pa.x + 10, pa.y + 6), '$\\rho=1+y$', { size: 11.5, color: '#ff9e4a', w: 92 });
 
@@ -43,7 +45,7 @@ export function createBoard(root) {
     const an = arcPt(R, Math.PI / 4 + 0.06);
     if (st.dir > 0) B.arrow(am, an, { stroke: '#4ade80', 'stroke-width': 1.6, head: 10, wide: 5 });
     else B.arrow(an, am, { stroke: '#4ade80', 'stroke-width': 1.6, head: 10, wide: 5 });
-    B.tex(V(mL.px(R * 0.86), mL.py(R * 0.86) - 18), st.dir > 0 ? '反向走' : '正向走', { size: 11, color: '#4ade80', w: 62 });
+    B.tex(V(mL.px(R * 0.86), mL.py(R * 0.86) - 18), st.dir > 0 ? '逆时针' : '顺时针', { size: 11, color: '#4ade80', w: 62 });
 
     const rho = 1 + R * Math.sin(t);
     const ds = R * dt;
@@ -61,19 +63,19 @@ export function createBoard(root) {
     mk('polygon', { points: poly.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), fill: '#ff9e4a', 'fill-opacity': .2, stroke: 'none' }, B.dyn);
     for (let i = 1; i < area.length; i++) B.seg(area[i - 1], area[i], { stroke: '#ff9e4a', 'stroke-width': 2.2 });
     B.seg(V(mR.px(0), mR.py(0)), V(mR.px(Math.PI * R / 2), mR.py(0)), { stroke: '#8fa3bd', 'stroke-width': 1.2 });
-    B.dot(V(mR.px(R * t), mR.py(rho)), 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
+    B.dot(V(mR.px(R * t), mR.py(rho)), 5, { fill: '#ffd166' });
     B.tex(V(mR.px(R * t) + 8, mR.py(rho) - 12), '$\\rho(P)$', { size: 11.5, color: '#ffd166', w: 60 });
 
     cP(`$(${fmt(R * Math.cos(t), 2)},\\ ${fmt(R * Math.sin(t), 2)})$`);
     cS(`$${fmt(ds, 3)}$`);
     cRho(`$${fmt(rho, 3)}$`);
-    cM(`$\\int_C(1+y)\\,ds=${fmt(total, 3)}$`, 'ok');
+    cM(`$${fmt(total, 3)}$`, 'ok');
   };
 
   B.slider('圆弧半径 R', 1, 1.8, 0.02, st.R, v => { st.R = v; B.render(); }, 'R');
   B.slider('点 P 的位置角', 0, 82, 1, st.t, v => { st.t = v; B.render(); }, 'th');
-  B.btn('换走向（读数不变）', () => { st.dir = -st.dir; B.render(); });
-  B.hintM('拖 P：橙色小弧段就是 $ds$，右栏阴影面积累加到 $P$ 处正好是这一段的质量');
+  B.switchGroup.appendChild(B.btn('换走向（读数不变）', () => { st.dir = -st.dir; B.render(); }, { preset: false }));
+  B.hintM('拖 P：金色弧段标出取样位置，密度图的整块阴影面积等于全弧质量');
   B.render();
   return B;
 }

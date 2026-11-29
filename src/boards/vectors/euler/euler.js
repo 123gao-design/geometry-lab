@@ -2,11 +2,13 @@
    单位圆上的点写成 e^{iθ}=cosθ+i sinθ：θ 是辐角，横纵投影正是余弦与正弦。
    把圆周 n 等分，各分点就是方程 z^n=1 的 n 个根 ζ_k=e^{2πki/n}，连起来是正 n 边形。
    拖动圆周上的 P 读欧拉公式；滑块调 n，等分点数与相邻夹角同时改。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['gold', '单位根', 'point'], ['blue', '单位圆上的动点', 'point']]);
   const st = { n: 6, deg: 60, grid: true, labs: true };
   const PRE = [
     { nm: '① 四等分', n: 4, deg: 90 },
@@ -14,7 +16,7 @@ export function createBoard(root) {
     { nm: '③ 三等分', n: 3, deg: 120 },
   ];
   const m = B.isoFit(-1.65, 1.65, -1.45, 1.45, [40, 30, 560, 388], 10);
-  const cE = B.chipM('欧拉'), cR = B.chipM('单位根'), cS = B.chipM('求和'), cJ = B.chipM('判读');
+  const cE = B.readout('欧拉'), cR = B.readout('单位根'), cS = B.readout('求和'), cJ = B.chipM('判读');
 
   const zs = (a, b) => Math.abs(b) < 1e-9 ? fmt(a, 2)
     : `${fmt(a, 2)}${b < 0 ? '-' : '+'}${fmt(Math.abs(b), 2)}\\mathrm{i}`;

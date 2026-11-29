@@ -2,11 +2,13 @@
    点 P 在直线 AB 上，且 AP = λ·PB（有向量意义）。由 A、B 的坐标解出 P = (A + λB)/(1 + λ)。
    λ>0 时 P 在 A、B 之间（内分），λ<0 时落在延长线上（外分），λ=−1 时方程无解。
    拖动 A、B 两个端点，滑块单独调 λ；金色点就是分点 P。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['green', '端点 $A$', 'point'], ['orange', '端点 $B$', 'point']]);
   const st = { ax: -1, ay: -1, bx: 1, by: 1, lam: -2, grid: true, labs: true };
   const PRE = [
     { nm: '① 中点', a: [-2, 0], b: [2, 1.5], lam: 1 },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ λ=−1', a: [-2, 0], b: [2, 1.5], lam: -1 },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cP = B.chipM('分点'), cR = B.chipM('比值'), cJ = B.chipM('判读');
+  const cP = B.readout('分点'), cR = B.readout('比值'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

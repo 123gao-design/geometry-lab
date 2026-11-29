@@ -1,42 +1,32 @@
-import { Board, V } from '../../../lib/board.js';
+import { AlgebraBoard, edge, label, math, ring, vertex } from '../algebra-board.js';
 
-/* 图的基本概念：六个顶点、一组预设边，逐条加边看两端度数同时加一。
-   握手定理：所有顶点的度数之和等于边数的两倍，奇数度的顶点必为偶数个。 */
-const POS = [[410, 70], [650, 170], [650, 330], [410, 408], [170, 330], [170, 170]];
-const EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 3], [1, 4]];
-
+const edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 3], [1, 4]];
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { m: 6 };
-  const cV = B.chipM('顶点数');
-  const cE = B.chipM('边数');
-  const cD = B.chipM('度数和');
-
+  const B = new AlgebraBoard(root);
+  let m = 6;
+  const count = B.readout('顶点数', 'blue'), size = B.readout('边数', 'gold'), sum = B.readout('度数和', 'mint');
+  const verdict = B.chipM('握手定理');
+  B.setLegend([['blue', '偶数度顶点'], ['orange', '奇数度顶点'], ['gold', '最后加入的边']]);
   B.renderFn = () => {
-    const m = st.m, deg = [...Array(6).keys()].map(() => 0);
-    EDGES.slice(0, m).forEach(([a, b]) => { deg[a]++; deg[b]++; });
-    B.textM(V(410, 32), '顶点与边：度数是与顶点相连的边的条数', { 'font-size': 15, fill: '#8fa3bd' });
-    EDGES.slice(0, m).forEach(([a, b]) => {
-      const p = V(...POS[a]), q = V(...POS[b]);
-      B.seg(p, q, { stroke: 'rgba(92,173,255,.75)', 'stroke-width': 2 });
+    const pts = ring(6, 118), outer = ring(6, 145), deg = Array(6).fill(0);
+    const last = edges[m - 1] || [];
+    edges.slice(0, m).forEach(([a, b], i) => {
+      deg[a]++;
+      deg[b]++;
+      edge(B, pts[a], pts[b], i === m - 1 ? 'gold' : 'blue', i === m - 1 ? 3 : 1.5);
     });
-    POS.forEach(([x, y], i) => {
-      const odd = deg[i] % 2 === 1;
-      B.dot(V(x, y), 19, { fill: odd ? 'rgba(255,158,74,.16)' : 'rgba(92,173,255,.14)', stroke: odd ? '#ff9e4a' : '#5cadff', 'stroke-width': 1.8 });
-      B.text(V(x, y + 5), `${deg[i]}`, { 'font-size': 14, fill: odd ? '#ff9e4a' : '#5cadff', 'text-anchor': 'middle' });
-      B.text(V(x, y - 28), `v${i + 1}`, { 'font-size': 11, fill: '#8fa3bd', 'text-anchor': 'middle' });
+    pts.forEach((p, i) => {
+      vertex(B, p, deg[i], deg[i] % 2 ? 'orange' : 'blue', last.includes(i));
+      label(B, outer[i], 'v_' + (i + 1), 'guide', 13);
     });
-    const sum = deg.reduce((s, d) => s + d, 0), oddN = deg.filter(d => d % 2 === 1).length;
-    B.tex(V(410, 440), `Σdeg = ${sum} = 2 × ${m}；奇数度顶点 ${oddN} 个（必为偶数），橙圈即奇数度`, { size: 12, color: '#4ade80', anchor: 'mid', w: 620 });
-
-    cV('6');
-    cE(`${m}`);
-    cD(`${sum}`);
+    const total = deg.reduce((a, b) => a + b, 0);
+    count('$6$');
+    size(math(m));
+    sum(math(total));
+    verdict(`$\\sum_v\\deg(v)=${total}=2\\times ${m}$，奇数度顶点共有 $${deg.filter(d => d % 2).length}$ 个`);
   };
-
-  B.slider('边数 m', 0, EDGES.length, 1, st.m, v => { st.m = v; B.render(); });
-  B.hint('每加一条边，两端圆里的度数各加 1，度数和总是加 2');
+  B.slider('边数 m', 0, edges.length, 1, m, v => { m = v; B.render(); });
+  B.hintM('圆盘里的数字是度数。逐条加边，跟踪两个端点的度数。');
   B.render();
   return B;
 }

@@ -5,7 +5,7 @@
     :toc="[{ id: 'c1-i', t: '虚数单位与代数形式' }, { id: 'c1-plane', t: '复平面' }, { id: 'c1-conj', t: '共轭与模' }, { id: 'c1-pit', t: '实虚部、纯虚数与比大小' }]">
     <div class="note good">规定虚数单位 <Katex tex="\mathrm{i}" /> 满足 <Katex tex="\mathrm{i}^2=-1" />。形如 <Katex tex="z=a+b\mathrm{i}" />（<Katex tex="a,b\in\mathbb{R}" />）的数叫做<strong>复数</strong>，<Katex tex="a" /> 叫实部，记作 <Katex tex="\operatorname{Re}z" />；<Katex tex="b" /> 叫虚部，记作 <Katex tex="\operatorname{Im}z" />。注意虚部是实数 <Katex tex="b" />，不是 <Katex tex="b\mathrm{i}" />。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createComplexPlane" />
+      <BoardMount class="vector-board" :factory="createComplexPlane" />
       <div class="cap">图 复1 · <b>复平面与共轭</b>：金色向量是 <Katex tex="z" />，横纵虚线把它拆到实轴、虚轴上，长度就是模 <Katex tex="|z|" />；紫色一点是共轭复数，与 <Katex tex="z" /> 关于实轴上下对称。看点：拖动 <Katex tex="Z" /> 沿虚轴走，实部归零、判读变成纯虚数；拖到实轴上，虚部归零，共轭点与自身重合，紫色箭头收进金色箭头里。</div>
     </div>
 

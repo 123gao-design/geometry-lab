@@ -9,7 +9,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createDivMod" />
-      <div class="cap">图 整1 · <b>整除与带余除法</b>：拖动两个滑块改变被除数与除数。看点：① 蓝块是排满的每一组 <Katex tex="m" />，橙块是最后一组不足 <Katex tex="m" /> 的部分，它的长度就是余数；② 数轴上的绿色竖线是 <Katex tex="m" /> 的倍数，<Katex tex="a" /> 永远落在相邻两条绿线之间；③ 把 <Katex tex="m" /> 调大，商变小而余数的范围 <Katex tex="[0,m)" /> 跟着变宽。</div>
+      <div class="cap">图 整1 · <b>整除与带余除法</b>。每框容纳 <Katex tex="m" /> 个点。未满框中的实心点数等于余数，也等于数轴上从 <Katex tex="mq" /> 到 <Katex tex="a" /> 的距离。</div>
     </div>
 
     <h3 class="sec" id="z1-div">带余除法</h3>
@@ -36,7 +36,7 @@
 
     <h3 class="sec" id="z1-class">按余数分类</h3>
     <p>把 <Katex tex="a" /> 换成不同的值，余数 <Katex tex="r" /> 只能取 <Katex tex="0,1,\dots,m-1" /> 这 <Katex tex="m" /> 个值。于是全部整数被分成 <Katex tex="m" /> 类：余数为 <Katex tex="r" /> 的所有整数组成一类，叫模 <Katex tex="m" /> 的一个<b>剩余类</b>。</p>
-    <p>画板上的绿色竖线就是这些类的分界。同一个类里的数相差整数个 <Katex tex="m" />，它们在数轴上按 <Katex tex="m" /> 等间隔重复出现。模 <Katex tex="2" /> 分出奇偶两类，模 <Katex tex="7" /> 分出「星期」的七类，模 <Katex tex="10" /> 只留下个位数字——这些都是同一种分法。</p>
+    <p>画板上标出的刻度都是模数的倍数，属于余数为零的那一类。同一个类里的数相差整数个 <Katex tex="m" />，它们在数轴上按 <Katex tex="m" /> 等间隔重复出现。模 <Katex tex="2" /> 分出奇偶两类，模 <Katex tex="7" /> 分出「星期」的七类，模 <Katex tex="10" /> 只留下个位数字——这些都是同一种分法。</p>
     <p>分类的好处是把无限多个整数压成有限个盒子。要证明「对一切整数 <Katex tex="n" /> 都有某性质」，可以只对 <Katex tex="m" /> 个余数逐一检验；余数只有有限个，这就把无限的问题变成了有限次检查。</p>
 
     <h3 class="sec" id="z1-tip">四条提示</h3>

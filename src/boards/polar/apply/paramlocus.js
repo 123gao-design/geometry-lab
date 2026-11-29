@@ -2,20 +2,23 @@
    P 在以原点为心、半径 2 的圆上，写成 P(2cosθ, 2sinθ)；A 固定 (4,0)，M 是 AP 的中点。
    M=((2cosθ+4)/2, (2sinθ+0)/2)=(2+cosθ, sinθ)。
    拖动 P 走一圈，M 画出以 (2,0) 为心、半径 1 的圆——消去 θ 即 (x−2)²+y²=1。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['gold', '动点 $P$ 的轨迹'], ['green', '中点 $M$ 的轨迹', 'dashed']]);
   const st = { deg: 60, grid: true, labs: true };
   const m = B.isoFit(-3.2, 4.6, -2.8, 2.8, [44, 30, 760, 390], 10);
-  const cE = B.chipM('点 P 的参数式'), cM = B.chipM('中点 M'), cL = B.chipM('M 的轨迹'), cJ = B.chipM('判读');
+  const cE = B.readout('点 P 的参数式'), cM = B.readout('中点 M'), cL = B.readout('M 的轨迹'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const th = () => st.deg * Math.PI / 180;
   const P = () => V(2 * Math.cos(th()), 2 * Math.sin(th()));
   const A = V(4, 0);
 
   B.renderFn = () => {
+    btns.forEach((btn, i) => btn.classList.toggle('on', PRE[i].deg === st.deg % 360));
     B.grid({ ...m, grid: st.grid, labs: st.labs, sx: 1, sy: 1 });
     // 原圆
     const N = 96;
@@ -47,7 +50,7 @@ export function createBoard(root) {
     B.text(V(m.px(2) + 8, m.py(0) + 18), 'C', { 'font-size': 12, 'font-weight': 700, fill: '#7ee787' });
 
     cE(`$P(${fz(Pw.x)},\\ ${fz(Pw.y)})$，$P$ 在 $x^2+y^2=4$ 上，$\\theta=${fmt(st.deg, 0)}^\\circ$`);
-    cM(`$M\\left(\\dfrac{${fz(Pw.x)}+4}{2},\\ \\dfrac{${fz(Pw.y)}+0}{2}\\right)=(${fz(Mw.x)},\\ ${fz(Mw.y)})$`);
+    cM(`$x_M=\\tfrac{x_P+4}{2}\\approx${fz(Mw.x)}$，$y_M=\\tfrac{y_P}{2}\\approx${fz(Mw.y)}$`);
     cL('$x=2+\\cos\\theta,\\ y=\\sin\\theta\\ \\Longrightarrow\\ (x-2)^2+y^2=1$');
     cJ(st.deg === 0 ? 'θ=0：P=(2,0)，M 在 (3,0)——轨迹圆的最右点'
       : st.deg === 180 ? 'θ=180°：P=(−2,0)，M 在 (1,0)——轨迹圆的最左点'
@@ -55,12 +58,11 @@ export function createBoard(root) {
   };
 
   const PRE = [{ nm: '① θ=0', deg: 0 }, { nm: '② θ=90°', deg: 90 }, { nm: '③ θ=180°', deg: 180 }];
-  const btns = PRE.map((o, i) => B.btn(o.nm, () => {
+  const btns = PRE.map(o => B.btn(o.nm, () => {
     st.deg = o.deg;
     sA.sync(st.deg);
-    btns.forEach((b2, j) => b2.classList.toggle('on', j === i));
     B.render();
-  }, { on: i === 0 }));
+  }));
   const sA = B.slider('θ (°)', 0, 360, 5, st.deg, v => { st.deg = v; B.render(); }, 'glc');
 
   B.handle({
@@ -70,7 +72,7 @@ export function createBoard(root) {
       const dx = (p.x - m.px(0)) / m.s, dy = (m.py(0) - p.y) / m.s;
       let d = Math.atan2(dy, dx) * 180 / Math.PI;
       if (d < 0) d += 360;
-      st.deg = Math.round(d) % 360;
+      st.deg = Math.round(d / 5) * 5 % 360;
       sA.sync(st.deg);
     },
   });

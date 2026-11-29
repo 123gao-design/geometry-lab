@@ -7,7 +7,7 @@
     <h3 class="sec" id="t2-lab">聚光的反射性质</h3>
     <ConicFigure head="bottom" number="T2" title="沿椭圆反射的两段光路" :factory="createEllRefl"
       :legend="[['mint', '椭圆'], ['orange', '入射光'], ['green', '反射光'], ['ink', '切线']]">
-      黄色光脉冲从 <Katex tex="F_1" /> 出发，打到曲面上的 P 后折向 <Katex tex="F_2" /> —— 拖动 P，折点随便选，光路永远 <Katex tex="F_1 \to P \to F_2" />。两段金色圆弧标出入射角与反射角（都相对切线度量），读数恒相等；光程一栏始终是 <Katex tex="2a" />。
+      黄色光脉冲从 <Katex tex="F_1" /> 出发，打到曲面上的 P 后折向 <Katex tex="F_2" /> —— 拖动 P，折点随便选，光路永远 <Katex tex="F_1 \to P \to F_2" />。橙色和绿色圆弧分别标出入射光、反射光与切线的夹角，两角相等。拖动反射点时，两段路程各自改变，总光程始终等于 <Katex tex="2a" />。
     </ConicFigure>
     <p>把这个结论倒过来看：因为无论 P 在哪，光程 <Katex tex="|F_1P| + |PF_2|" /> 都等于 <Katex tex="2a" />，光"走哪条路都一样耗时" —— 反射点便可以取遍整个椭圆。这正是下面证明的物理直觉，也是"椭圆台球桌"的规则：从一个焦点开杆的球，无论往哪打，一次反弹后必进另一个焦点。</p>
 

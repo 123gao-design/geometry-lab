@@ -1,0 +1,405 @@
+.board.chapter-board { grid-template-columns: minmax(0, 1fr); }
+.board.chapter-board::before {
+  content: ""; grid-area: 3 / 1 / 5 / -1; margin: 0 8px; pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--pj-accent) 58%, transparent); border-radius: 13px;
+}
+.board.chapter-board > svg { width: calc(100% - 20px); margin: 2px auto 0; }
+.board.chapter-board > .chapter-legend { grid-area: 4 / 1 / 5 / -1; }
+.board.chapter-board > .ctrl.chips { grid-row: 5; padding-top: 5px !important; border: 0 !important; }
+.board.chapter-board > .fn-board-guide { grid-row: 6; padding-block: 3px 6px; font: 13px/1.45 var(--font-song); }
+.board.chapter-board .hnd { stroke: transparent; stroke-width: 15px; }
+.board.chapter-board .hnd:is(:hover,.drag) { r: 4.2px; stroke-width: 15px; }
+.chapter-board .ctrl > .slider { order: -2; }
+.chapter-board .chapter-presets {
+  display: grid; flex: 1 0 100%; order: -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); gap: 4px;
+}
+.board.chapter-board .ctrl .btn { position: relative; min-height: 27px; padding-block: 2px; line-height: 1.35; font-family: var(--font-song); }
+.board.chapter-board .chapter-presets .btn { padding-inline: 14px 8px; }
+.board.chapter-board .chapter-presets .btn.on::before {
+  position: absolute; content: ""; left: 5px; top: calc(50% - 2px);
+  width: 4px; height: 4px; border-radius: 50%; background: var(--pj-green); box-shadow: 0 0 4px var(--pj-green);
+}
+.chapter-legend {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 12px;
+  margin: 0 10px; padding: 0 4px 5px; font: 12px/1.35 var(--font-song);
+}
+.chapter-key { display: inline-flex; align-items: center; gap: 4px; }
+.chapter-key > i { width: 13px; border-top: 1.6px solid currentColor; }
+.chapter-key > .dashed { border-top-style: dashed; }
+.chapter-key > .point { width: 5px; height: 5px; border: 0; border-radius: 50%; background: currentColor; }
+.chapter-key > .ring { width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; }
+.chapter-legend:empty, .chapter-board .fn-reading-group:empty, .chapter-board .fn-board-guide:empty { display: none; }
+.chapter-board .chip > b, .chapter-board .chip > span { font-family: var(--font-song); }
+.board.chapter-board .chips > .chip[data-reading-style="light"],
+.board.chapter-print .chips > .chip[data-reading-style="light"] {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; grid-column: 1/-1;
+  background: color-mix(in srgb, var(--pj-blue) 8%, transparent); border: 0; padding: 6px 10px;
+}
+:is(.chapter-board,.chapter-print) .chip[data-reading-style="light"]::before { display: none; }
+.board:is(.chapter-board,.chapter-print) .chips > .chip[data-reading-style="light"] > b { background: transparent; color: var(--pj-blue); padding: 0; }
+.board-wrap:has(> .chapter-board) > .cap { margin: 0; padding: 4px 12px 5px; font: 14px/1.45 var(--font-song); }
+.conic-figure:has(> .chapter-board) .cap > .conic-legend { display: none; }
+.board.chapter-side { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+.board.chapter-side > .ctrl.chips:empty { display: none; }
+@container fn-board (min-width: 650px) {
+  .board.chapter-side::before, .board.chapter-side > svg, .board.chapter-side > .chapter-legend { grid-column: 1; }
+  .board.chapter-side > .fn-reading-group { grid-area: 3/2/5/3; align-self: center; display: grid; gap: 8px; }
+}
+.board.chapter-side > .fn-reading-group { margin: 5px 10px; }
+.chapter-side > .fn-reading-group .chip { display: flex; flex-direction: column; background: none; border: 0; min-width: 0; gap: 3px; }
+.chapter-side > .fn-reading-group .chip b { color: var(--reading-color); }
+.chapter-side > .fn-reading-group .chip > span { color: var(--pj-ink); overflow-wrap: anywhere; }
+@container fn-board (max-width: 649px) {
+  .board.chapter-side > .fn-reading-group { grid-area: 5 / 1 / 6 / -1; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,130px),1fr)); }
+  .board.chapter-side > .ctrl.chips { grid-row: 6; }
+  .board.chapter-side > .fn-board-guide { grid-row: 7; }
+}
+.board.chapter-print { display: block; box-sizing: border-box; border: 0; margin: 0; padding: 4px 12px; color: var(--pj-ink); background: var(--pj-paper); font: 14px/1.45 var(--font-song); }
+.chapter-print .ctrl.chips { display: grid; grid-template-columns: minmax(0,1fr); gap: 5px; padding: 4px 0; }
+.chapter-print .fn-reading-group { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 12px; }
+.chapter-print .fn-reading-group:has(> :last-child:nth-child(odd)) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.chapter-print .fn-reading-group:empty { display: none; }
+.chapter-print .chip { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.chapter-print .chip[data-reading] b { color: var(--reading-color,var(--pj-blue)); }
+
+.board.chapter-side > .fn-reading-group > .chip {
+  box-sizing: border-box; text-align: start; align-items: flex-start; justify-content: center;
+  box-shadow: none; border-radius: 0; padding: 5px 0; margin: 0;
+}
+.board.chapter-side > .fn-reading-group > .chip[data-reading] {
+  background: none; border: 0; border-bottom: 1px solid var(--pj-axis); animation: none;
+}
+.board.chapter-side > .fn-reading-group > .chip[data-reading-style="light"] {
+  border: 0; border-radius: 8px; padding: 7px 9px; background: color-mix(in srgb, var(--pj-blue) 8%, transparent);
+}
+@container fn-board (min-width: 650px) {
+  .board.chapter-side > .fn-reading-group { grid-template-columns: minmax(0, 1fr); }
+}
+.chapter-print .chip[data-reading-style="light"] { padding: 7px 9px; }
+
+/* 向量章的同组量横向核对；侧栏为根式、共轭或夹角留出列宽。 */
+.board.vector-board.chapter-side { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+.board.vector-board .fn-reading-group {
+  display: grid;
+  grid-template-columns: repeat(var(--reading-columns, 2), minmax(0, 1fr));
+  align-items: start;
+  gap: 5px 8px;
+}
+.board.vector-board .fn-reading-group:has(> :last-child:nth-child(odd)) {
+  grid-template-columns: repeat(var(--reading-columns, 3), minmax(0, 1fr));
+}
+.board.vector-board .fn-reading-group > .chip[data-reading] { padding-inline: 3px; }
+.board.vector-board .fn-reading-group > .chip[data-reading] > span {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.5;
+}
+@container fn-board (max-width: 599px) {
+  .board.vector-board .fn-reading-group:has(> :last-child:nth-child(odd)) {
+    grid-template-columns: repeat(var(--reading-columns, 2), minmax(0, 1fr));
+  }
+  .board.vector-board .fn-reading-group > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container fn-board (max-width: 279px) {
+  .board.vector-board .fn-reading-group,
+  .board.vector-board .fn-reading-group:has(> :last-child:nth-child(odd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vector-board .vertical-readings { --reading-columns: 1; }
+.board.chapter-print .fn-reading-group.vertical-readings { grid-template-columns: minmax(0, 1fr); }
+.board:is(.vector-board, .sequence-board, .grouped-chapter-board, .conic-board, .chapter-print) > .ctrl.chips.paired-notes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.board:is(.vector-board, .sequence-board, .grouped-chapter-board, .conic-board, .chapter-print) > .ctrl.chips.paired-notes > .chip:not([data-reading]) {
+  grid-column: auto;
+}
+.chapter-print .paired-notes > .fn-reading-group { grid-column: 1 / -1; }
+
+/* 滑块和显示开关共用首行；没有滑块时，首行留给编号预设和开关。 */
+:is(.vector-board, .vector-controls) > .ctrl:has(> .slider) {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto auto;
+  justify-content: start;
+}
+:is(.vector-board, .vector-controls) > .ctrl:has(> .slider ~ .slider) {
+  grid-template-columns: repeat(2, minmax(0, max-content)) auto auto;
+}
+:is(.vector-board, .vector-controls) > .ctrl:has(> .slider) > .chapter-presets { grid-column: 1 / -1; }
+:is(.vector-board, .vector-controls) > .ctrl:has(> .slider) > .btn[aria-pressed] { order: -2; }
+:is(.vector-board, .vector-controls) > .ctrl:not(:has(> .slider)):has(> .btn[aria-pressed]) > .chapter-presets {
+  flex: 1 1 0;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.2rem), 1fr));
+}
+:is(.vector-board, .vector-controls) > .ctrl:not(:has(> .slider)) > .btn[aria-pressed] {
+  order: -1;
+  align-self: flex-start;
+}
+@container fn-board (max-width: 540px) {
+  :is(.vector-board, .vector-controls) > .ctrl:has(> .slider) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  :is(.vector-board, .vector-controls) > .ctrl:has(> .slider ~ .slider) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+  }
+  :is(.vector-board, .vector-controls) > .ctrl:has(> .slider ~ .slider) .slider {
+    flex-direction: column; align-items: stretch; gap: 2px;
+  }
+  :is(.vector-board, .vector-controls) .slider input { min-width: 0; max-width: 100%; }
+  :is(.vector-board, .vector-controls) > .ctrl > .btn[aria-pressed] { padding-inline: 6px; }
+}
+/* 编号预设占满下一行，每个预设分得相同的列宽。 */
+.single-preset-row.vector-board > .ctrl:has(> .slider) {
+  grid-template-columns: minmax(0, max-content) auto auto minmax(0, 1fr);
+}
+.single-preset-row .chapter-presets {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+@container fn-board (max-width: 440px) {
+  .board.single-preset-row .chapter-presets .btn { min-width: 0; padding-inline: 9px 3px; }
+}
+
+/* 数列常有三至四个参数。先排滑块和显示开关，下一行完整留给例题。 */
+.sequence-board > .ctrl:has(> .chapter-presets):has(> .slider) {
+  display: grid;
+  grid-template-columns: repeat(var(--range-count, 1), minmax(0, 1fr)) var(--switch-tracks, );
+}
+.sequence-board > .ctrl:has(> .slider ~ .slider) { --range-count: 2; }
+.sequence-board > .ctrl:has(> .slider ~ .slider ~ .slider) { --range-count: 3; }
+.sequence-board > .ctrl:has(> .slider ~ .slider ~ .slider ~ .slider) { --range-count: 4; }
+.sequence-board > .ctrl:has(> [aria-pressed] ~ [aria-pressed]) { --switch-tracks: auto auto; }
+.sequence-board > .ctrl:has(> [aria-pressed] ~ [aria-pressed] ~ [aria-pressed]) { --switch-tracks: auto auto auto; }
+.sequence-board > .ctrl > .btn[aria-pressed] { order: -1; }
+.sequence-board > .ctrl > .chapter-presets { grid-column: 1 / -1; order: 0; }
+.sequence-board > .ctrl .slider input { flex: 1; min-width: 0; max-width: 130px; }
+.sequence-board > .ctrl .slider > span { flex: none; }
+.board:is(.sequence-board, .coordinate-board).chapter-side > .fn-reading-group { grid-template-columns: minmax(0, 1fr); }
+.board:is(.sequence-board, .coordinate-board) .fn-reading-group > .chip > span {
+  white-space: normal; overflow: visible; line-height: 1.5;
+}
+@container fn-board (max-width: 620px) {
+  .sequence-board > .ctrl:has(> .slider ~ .slider ~ .slider) { --range-count: 2; }
+  .sequence-board > .ctrl:has(> .slider ~ .slider ~ .slider) > .slider:has(~ .slider ~ .slider) { grid-row: 1; }
+  .sequence-board > .ctrl:has(> .slider ~ .slider ~ .slider) > :is(.slider:not(:has(~ .slider ~ .slider)), [aria-pressed]) { grid-row: 2; }
+  .sequence-board > .ctrl .slider { flex-direction: column; align-items: stretch; gap: 2px; }
+  .sequence-board > .ctrl .slider input { flex: none; width: 100%; }
+  .sequence-board > .ctrl > .btn[aria-pressed] { padding-inline: 6px; }
+}
+@container fn-board (min-width: 280px) and (max-width: 580px) {
+  .board:is(.sequence-board, .coordinate-board) .chips > .fn-reading-group:not(:has(> :only-child)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.sequence-board, .coordinate-board) .chips > .fn-reading-group > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* 切换题型后仅显示相关参数，图层开关与最后一行可见滑块对齐。 */
+.coordinate-controls { display: flex; flex: 1 0 100%; align-items: flex-end; gap: 6px; order: -2; }
+.coordinate-ranges { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; gap: 5px 9px; }
+.coordinate-switches { display: flex; gap: 4px; }
+.coordinate-controls:has(.coordinate-switches > .btn:only-child:not([aria-pressed])) .coordinate-ranges {
+  flex: 0 1 auto;
+}
+.coordinate-ranges > .slider { flex: 1 1 126px; max-width: 218px; }
+.coordinate-ranges > .slider input { flex: 1; width: 100%; min-width: 0; max-width: 130px; }
+.coordinate-ranges > .slider > span { flex: none; }
+.coordinate-ranges:empty { display: none; }
+.coordinate-controls:has(.coordinate-ranges:empty) { flex: none; order: 0; align-self: center; }
+.grouped-chapter-board > .ctrl:has(.coordinate-ranges:empty) > .chapter-presets { flex: 1 1 0; min-width: 0; }
+@container fn-board (max-width: 620px) {
+  .coordinate-ranges > .slider { flex: 1 1 85px; flex-direction: column; align-items: stretch; gap: 2px; }
+  .coordinate-ranges > .slider input { flex: none; }
+  .coordinate-switches > .btn { padding-inline: 5px; }
+}
+@container fn-board (max-width: 380px) {
+  .grouped-chapter-board .coordinate-switches > .btn { padding-inline: 3px; }
+  .board.grouped-chapter-board .ctrl:has(.coordinate-ranges:empty) .chapter-presets .btn { padding-inline: 3px; }
+  .board.grouped-chapter-board .ctrl:has(.coordinate-ranges:empty) .chapter-presets .on::before { top: 3px; left: 2px; }
+}
+
+.board.chapter-proof-board { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.board.chapter-proof-board > .chapter-proof {
+  align-self: stretch;
+  align-content: center;
+  gap: 7px;
+  padding: 9px;
+  margin: 0 8px;
+  border: 1px dashed color-mix(in srgb, var(--pj-accent) 52%, transparent);
+  border-radius: 13px;
+}
+.board.chapter-proof-board .chapter-proof > .chip:nth-child(even) {
+  background: color-mix(in srgb, var(--pj-gold) 8%, transparent);
+}
+.board.chapter-proof-board .chapter-proof > .chip b { color: var(--pj-blue); }
+.board.chapter-proof-board .chapter-proof > .chip:nth-child(even) b { color: var(--pj-gold); }
+.board.chapter-proof-board .chapter-proof > .chip { line-height: 1.45; }
+.board .chapter-proof:is(.quadrature-notes, .readable-notes) > .chip > b {
+  font-size: clamp(17px, 2.1cqi, 20px);
+}
+.board .chapter-proof:is(.quadrature-notes, .readable-notes) > .chip > span {
+  font-size: clamp(16px, 2cqi, 19px);
+  line-height: 1.55;
+}
+.board.chapter-proof-board:has(> :is(.compact-calculus-notes, .chapter-readout-panel)) {
+  grid-template-columns: minmax(0, 7fr) minmax(min(32%, 220px), 3fr);
+}
+.board .chapter-proof:is(.compact-calculus-notes, .compact-space-notes) > .chip > b { font-size: clamp(15px, 1.8cqi, 17px); }
+.board .chapter-proof:is(.compact-calculus-notes, .compact-space-notes) > .chip > span {
+  font-size: clamp(14px, 1.65cqi, 16px);
+  line-height: 1.5;
+}
+/* 数值沿用图下的三角样式。短读数并排，坐标与长公式按自身宽度占行。 */
+.chapter-readout-panel > .side-readouts:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 3px 8px;
+  min-width: 0;
+}
+.chapter-readout-panel > .side-readouts > .chip { flex: 1 1 max-content; }
+.board .chapter-readout-panel > .side-results { display: block; }
+.chapter-readout-panel > .side-results > .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.board.fn-board .chapter-readout-panel > .side-results > .chip > span {
+  font: 15px/1.5 var(--font-song);
+}
+.board .ctrl.chips.paired-notes > .chip:first-child ~ .chip:nth-child(3):last-child { grid-column: 1 / -1; }
+.board.chapter-print .chapter-proof { grid-column: 1 / -1; grid-template-columns: 1fr; }
+.board.chapter-print .chapter-proof.chapter-readout-panel { grid-template-columns: minmax(0, 1fr); }
+@container fn-board (max-width: 649px) {
+  .board.chapter-proof-board > .chapter-proof { margin-top: 5px; }
+}
+
+.board:is(.grouped-chapter-board,.conic-board,.chapter-print) > .ctrl.chips.three-notes {
+  --note-column: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.board.conic-board .chips.three-notes > .chip { padding-inline: 7px; }
+
+.board:is(.conic-board,.chapter-print) > .ctrl.chips.four-notes {
+  --note-column: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.board.conic-board .chips.four-notes > .chip { min-width: 0; padding-inline: 6px; }
+
+.board.conic-board .paired-notes .fn-reading-group > .chip:only-child > span { align-self: stretch; }
+
+/* 控件和数值按画板本身的宽度换行，分屏阅读时也能使用。 */
+.coordinate-controls:has(.coordinate-ranges:empty):has(.coordinate-switches:empty) { display: none; }
+@container fn-board (min-width: 650px) {
+  .board.grouped-chapter-board.chapter-side > .fn-reading-group:not(:empty) {
+    align-self: stretch; align-content: center;
+    padding: 8px 10px; margin: 0 8px 0 2px;
+    border: 1px dashed var(--pj-axis); border-radius: 13px;
+  }
+}
+.board.grouped-chapter-board > .ctrl:not(.chips) > .btn.on {
+  position: relative; padding-inline: 14px 9px;
+}
+.grouped-chapter-board > .ctrl > .btn.on::before {
+  content: ""; position: absolute; left: 5px; top: calc(50% - 2px);
+  width: 4px; height: 4px; border-radius: 50%; background: var(--pj-green);
+  box-shadow: 0 0 4px var(--pj-green);
+}
+.board.grouped-chapter-board .chip > span {
+  overflow: visible; white-space: normal; overflow-wrap: anywhere;
+}
+@container fn-board (max-width: 490px) {
+  .board.grouped-chapter-board .chapter-presets:has(> :nth-child(5)) {
+    grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fn-chapter-readings > .fn-reading-group.single-reading-row {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.board:is(.grouped-chapter-board,.chapter-print) > .ctrl.chips.three-notes > .chip:not([data-reading]) {
+  grid-column: auto; min-width: 0; padding-inline: 8px;
+}
+.chapter-print .three-notes > .fn-reading-group { grid-column: 1 / -1; }
+/* 三列带符号的小数构成的矩阵须完整显示，给大字号读数留出列宽。 */
+.board.chapter-proof-board:has(> .chapter-readout-panel > .determinant-readings) {
+  grid-template-columns: minmax(0, 7fr) minmax(min(43%, 280px), 3fr);
+}
+.board .chapter-readout-panel > .side-readouts:is(.determinant-readings, .quad-form-readings) > .chip > span {
+  font-size: clamp(18px, 2.4cqi, 22px);
+  line-height: 1.45;
+}
+.board .chapter-readout-panel > .quad-form-readings > .chip > b { font-size: clamp(16px, 2cqi, 19px); }
+.board .chapter-proof:where(.chapter-readout-panel) > .chip > b { font-size: clamp(16px, 1.85cqi, 18px); }
+.board .chapter-proof:where(.chapter-readout-panel) > .chip > span {
+  font-size: clamp(15px, 1.7cqi, 17px);
+  line-height: 1.5;
+}
+@container fn-board (max-width: 649px) {
+  .board.grouped-chapter-board > .chapter-proof { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 短读数奇数三列、偶数两列，列数由读数栏本身的可用宽度决定。 */
+.chapter-readout-panel:has(> .short-calculus-readings) { container: calculus-notes / inline-size; }
+.chapter-readout-panel > .side-readouts.short-calculus-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container calculus-notes (min-width: 215px) {
+  .short-calculus-readings:has(> :last-child:nth-child(odd)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.chapter-readout-panel > .side-readouts.vertical-readings {
+  grid-template-columns: minmax(0, 1fr);
+}
+.board.chapter-proof-board:has(> .chapter-readout-panel > .vertical-readings) {
+  grid-template-columns: minmax(0, 1fr) clamp(170px, 24%, 240px);
+}
+
+/* 双图对照的章节把整个绘图区留给图，公式、读数和判读依次在图例下方。 */
+.board.chapter-notes-below::before,
+.board.chapter-notes-below > :is(svg, .chapter-legend) { grid-column: 1 / -1; }
+.board.chapter-notes-below > .chapter-readout-panel {
+  grid-area: 5 / 1 / 6 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 5px;
+}
+.board .chapter-proof.chapter-readout-panel.paired-formulas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.paired-formulas > .side-readouts { grid-column: 1 / -1; }
+.board.chapter-notes-below > .ctrl.chips { grid-row: 6; }
+.board.chapter-notes-below > .fn-board-guide { grid-row: 7; }
+.board.chapter-notes-below.bd-float {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
+}
+
+.chapter-readout-panel > .side-readouts.single-reading-row:not(:empty) {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px clamp(2px, 1cqi, 10px);
+}
+.chapter-readout-panel > .single-reading-row > .chip {
+  min-width: 0;
+  padding-inline: clamp(2px, .6cqi, 7px);
+}
+
+/* 带符号的复数和度量球的长量名在窄屏上按两列展示。 */
+@container fn-board (max-width: 540px) {
+  .chapter-readout-panel > .single-reading-row:is(.complex-readings, .metric-readings):not(:empty) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .complex-readings > .chip:only-child,
+  .complex-readings > .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

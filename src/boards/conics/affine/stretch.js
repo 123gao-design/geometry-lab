@@ -10,7 +10,7 @@ export function createBoard(root) {
   const right = plotWindow(B, { x: 441, y: 47, width: 402, height: 396 }, 'after');
   let k = .7, theta = .66;
   const point = (O, ry) => V(O.x + R * Math.cos(theta), O.y - ry * Math.sin(theta));
-  const spacing = B.chip('纵向倍率'), relation = B.chip('圆切线 → 像切线'), area = B.chip('面积比');
+  const spacing = B.readout('纵向倍率'), relation = B.readout('圆切线 → 像切线'), area = B.readout('面积比');
 
   const scale = B.slider('k = b/a', .25, 1.5, .01, k, v => { k = v; B.render(); });
   for (const [label, value] of [['压缩 ½', .5], ['原尺寸', 1], ['拉伸 1.5 倍', 1.5]]) {

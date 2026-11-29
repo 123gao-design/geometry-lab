@@ -9,7 +9,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createCRT" />
-      <div class="cap">图 定4 · <b>中国剩余定理</b>：上面的刻度线是模 m₁ 的余数、下面一条是模 m₂ 的余数，拖动 x 时两条线上的落点一起走；方格表的行是 r₂、列是 r₁，格内写取得这对余数的最小非负 x。看点：① m₁ 与 m₂ 互素时每一格都填上了数，m₁·m₂ 个组合与 m₁·m₂ 个 x 一一对应；② 两模不互素时空格出现，表内数字重复，整体周期缩到最小公倍数；③ 无论怎么拖 x，它落在表里永远只有一格。</div>
+      <div class="cap">图 定4 · <b>中国剩余定理</b>。在左图读取两个余数，再按列、行到右表寻找最小非负解。两模有公因数时，部分余数组合无法到达。</div>
     </div>
 
     <h3 class="sec" id="d4-problem">一组同余式</h3>
@@ -21,7 +21,7 @@
     <p>唯一性最好证明。若 <Katex tex="x" /> 与 <Katex tex="x'" /> 都是解，则对每个 <Katex tex="i" /> 有 <Katex tex="m_i\mid x-x'" />。模数两两互素，而两个互素的数若都整除同一个数，它们的乘积也整除这个数（第二章的互素性质），逐步合并得 <Katex tex="M\mid x-x'" />。</p>
     <p>所以解在模 <Katex tex="M" /> 内至多一个。存在性需要构造，见下一节。两件事合起来，就得到「在 <Katex tex="0\le x<M" /> 内恰有一个解」，也就是 <Katex tex="M" /> 个余数、<Katex tex="M" /> 种组合一一对上。</p>
     <p>这张对应表本身值得一看。以 <Katex tex="m_1=3" />、<Katex tex="m_2=5" /> 为例，15 个 <Katex tex="x" /> 产生 15 对余数，两两不同；反过来说，<Katex tex="3\times5" /> 个组合一个不缺。这就是画板上表格填满的含义：互素时不会有两格填同一个数，也不会有一格空着。</p>
-    <p>不互素时这两条都断。取 <Katex tex="m_1=4" />、<Katex tex="m_2=6" />，有 24 种组合，但真正出现的只有 12 种，因为 <Katex tex="x\bmod2" /> 被两个模同时决定，从不独立的组合凑不出来。画板上把两个滑块调到 4 与 6 就能看到空格。</p>
+    <p>两个模数有公因子时，只有部分余数组合能够出现。取 <Katex tex="m_1=4" />、<Katex tex="m_2=6" />，有 24 种组合，但真正出现的只有 12 种，因为 <Katex tex="x\bmod2" /> 被两个模同时决定，两个余数必须同奇偶。画板上把两个滑块调到 4 与 6 就能看到空格。</p>
 
     <h3 class="sec" id="d4-solve">构造解法</h3>
     <p>记 <Katex tex="M_i=M/m_i" />。它与 <Katex tex="m_i" /> 互素，于是存在 <Katex tex="y_i" /> 使</p>
@@ -37,7 +37,7 @@
     <p>把互素条件拿掉，结论需要修改。两条同余式的情形最简明：<Katex tex="x\equiv a\pmod m" /> 与 <Katex tex="x\equiv b\pmod n" /> 有公共解，当且仅当</p>
     <p style="text-align:center"><Katex display tex="a\equiv b\pmod{\gcd(m,n)}." /></p>
     <p>必要性是显然的：<Katex tex="\gcd(m,n)" /> 同时整除 <Katex tex="m" /> 与 <Katex tex="n" />，也整除 <Katex tex="x-a" /> 与 <Katex tex="x-b" />，相减得它整除 <Katex tex="a-b" />。充分性可以由构造给出：把两条化成 <Katex tex="x=a+ms=b+nt" />，问题变成解 <Katex tex="ms-nt=b-a" />，由裴蜀等式，右端被 <Katex tex="\gcd(m,n)" /> 整除时才有整数解。</p>
-    <p>有解时，解在模 <Katex tex="\operatorname{lcm}(m,n)" /> 内唯一，而不是模 <Katex tex="mn" />。这与画板上的观察一致：两模不互素时周期变短、表内数字重复。多条的场合，只要两两之间的相容条件都能满足，逐对合并也能得到同样的结论。</p>
+    <p>有解时，解在模 <Katex tex="\operatorname{lcm}(m,n)" /> 内唯一，而不是模 <Katex tex="mn" />。这与画板上的观察一致：两模不互素时周期变短，拖动滑块会更早回到同一格。多条的场合，只要两两之间的相容条件都能满足，逐对合并也能得到同样的结论。</p>
 
     <h3 class="sec" id="d4-tip">四条提示</h3>
     <div class="note warn tip">

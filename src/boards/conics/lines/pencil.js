@@ -48,8 +48,8 @@ export function createBoard(root) {
     mk('polyline', { points: pts.join(' '), fill: 'none', ...at }, B.dyn);
   };
   const axes = () => {
-    B.seg(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.1 });
-    B.seg(V(C.x, 16), V(C.x, H - 16), { stroke: plotInk.axis, 'stroke-width': 1.1 });
+    B.arrow(V(20, C.y), V(W - 20, C.y), { stroke: plotInk.axis, 'stroke-width': 1.1, head: 7, wide: 3 });
+    B.arrow(V(C.x, H - 16), V(C.x, 16), { stroke: plotInk.axis, 'stroke-width': 1.1, head: 7, wide: 3 });
   };
 
   B.renderFn = () => {

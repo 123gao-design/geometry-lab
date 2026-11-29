@@ -4,7 +4,8 @@
    三组预设对应三种最常见的实积分：
      ① ∫dx/(1+x²) = π ② ∫dx/(1+x²)² = π/2 ③ ∫cos x/(1+x²)dx = π/e。
    拖 R 看两件事同时发生：回路始终只框住上半平面的极点，而截断积分向留数给出的值收拢。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const E = Math.E;
 const P = [
@@ -31,12 +32,12 @@ const cn = (a, b, n = 3) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.values.classList.add('complex-readings');
+  B.sideFormula("实轴截断")("$I_R=\\int_{-R}^{R} f(x)\\,dx$，$R\\to\\infty$ 时与留数结果比较。");
+  B.setLegend([["gold", "半圆围道"], ["orange", "上半平面极点", "point"], ["mint", "实轴积分"]]);
   const st = { k: 0, R: 2.4 };
-  const mL = B.isoFit(-10.7, 10.7, -0.9, 10.8, [24, 18, 372, 390], 22);
-  const mR = B.mapFit(-10.7, 10.7, -0.3, 1.25, [416, 18, 380, 390], 24);
-  const cS = B.chipM('留数和'), cC = B.chipM('回路积分'), cR = B.chipM('实轴截断'), cD = B.chipM('差');
+  const cS = B.readout('留数和', 'orange'), cC = B.readout('回路积分', 'gold'), cR = B.readout('实轴截断', 'mint'), cD = B.readout('差', 'red');
 
   // 复合辛普森：截断到 [−R, R] 的实积分
   function simpson(g, R) {
@@ -47,7 +48,12 @@ export function createBoard(root) {
   }
 
   B.renderFn = () => {
+    B.plotTitles("上半平面围道", "实轴截断积分");
     const S = P[st.k], R = st.R;
+    const span = Math.max(3, R + .6);
+    const mL = B.isoFit(-span, span, -.20 * span, 1.10 * span, B.leftPlot, 20);
+    const factor = 1.35 / mL.Y1;
+    const mR = B.mapFit(mL.X0, mL.X1, mL.Y0 * factor, mL.Y1 * factor, B.rightPlot, 0);
     B.grid({ ...mL, sx: 2, sy: 2, lx: 2, ly: 2, axLab: 'x', ayLab: 'y' });
 
     // 左图：实轴段 [−R, R] + 上半圆弧（逆时针）
@@ -68,11 +74,10 @@ export function createBoard(root) {
     for (const p of S.poles) {
       const inside = p.c[1] > 0;
       const Q = V(mL.px(p.c[0]), mL.py(p.c[1]));
-      B.dot(Q, 6, { fill: inside ? '#ff9e4a' : '#93a1b5', stroke: '#0a0d14', 'stroke-width': 1.4 });
+      B.dot(Q, 6, { fill: inside ? '#ff9e4a' : '#93a1b5', stroke: 'none', 'stroke-width': 1.4 });
       B.tex(V(Q.x + 12, Q.y - 12), inside ? '$z=i$' : '$z=-i$', { size: 12, color: inside ? '#ff9e4a' : '#93a1b5', w: 40 });
       if (inside) B.tex(V(Q.x + 12, Q.y + 8), '$\\mathrm{Res}=' + cn(p.r[0], p.r[1]) + '$', { size: 12, color: '#ff9e4a', w: 130 });
     }
-    B.tex(V(mL.px(mL.X0) + 6, mL.py(mL.Y1) + 14), '$|z|=R$ 上的半圆随 $R$ 长大，只框住上半平面', { size: 12, color: '#93a1b5', w: 300 });
 
     // 右图：被积函数与截断积分阴影
     B.grid({ ...mR, sx: 2, sy: 0.25, lx: 2, ly: 0.5, axLab: 'x', ayLab: 'y' });
@@ -89,14 +94,13 @@ export function createBoard(root) {
     // 截断端点
     B.seg(V(mR.px(-R), mR.py(-0.3)), V(mR.px(-R), mR.py(1.25)), { stroke: '#ffd166', 'stroke-width': 1, 'stroke-dasharray': '3 5', 'stroke-opacity': .55 });
     B.seg(V(mR.px(R), mR.py(-0.3)), V(mR.px(R), mR.py(1.25)), { stroke: '#ffd166', 'stroke-width': 1, 'stroke-dasharray': '3 5', 'stroke-opacity': .55 });
-    B.tex(V(mR.px(mR.X0) + 6, mR.py(mR.Y1) + 14), '阴影面积 $=\\int_{-R}^{R}f(x)\\,dx$', { size: 12, color: '#93a1b5', w: 230 });
 
     const sum = S.poles.filter(p => p.c[1] > 0).reduce((a, p) => [a[0] + p.r[0], a[1] + p.r[1]], [0, 0]);
     const I = simpson(S.g, R);
     cS(`$${cn(sum[0], sum[1])}$`, '');
-    cC(`$${fmt(S.val, 4)}$`, 'good');
+    cC(`$${fmt(S.val, 4)}$`, 'ok');
     cR(`$${fmt(I, 4)}$`, '');
-    cD(`$${fmt(Math.abs(I - S.val), 4)}$`, Math.abs(I - S.val) < 0.02 ? 'good' : '');
+    cD(`$${fmt(Math.abs(I - S.val), 4)}$`, Math.abs(I - S.val) < 0.02 ? 'ok' : '');
     B.hintM(S.v);
   };
 

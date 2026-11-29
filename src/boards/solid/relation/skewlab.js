@@ -1,8 +1,9 @@
 /* 图 位2 · 异面直线与角机
    单位正方体上三档：① 异面直线所成角（平移法）② 直线与平面所成的角（投影法）③ 点到平面的距离（垂足法）。
    平移出来的平行线用绿色虚线，角一律画圆弧并读出度数，垂足处画直角标记。 */
-import { Board } from '../../../lib/board.js';
-import { v3, add3, sub3, mul3, dot3, cross3, len3, makeCam, Scene, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, add3, sub3, mul3, dot3, cross3, len3, makeCam, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
 
 const V = {
   A: v3(0, 0, 0), B: v3(1, 0, 0), C: v3(1, 1, 0), D: v3(0, 1, 0),
@@ -18,10 +19,11 @@ const NAME = { A: 'A', B: 'B', C: 'C', D: 'D', A1: 'A₁', B1: 'B₁', C1: 'C₁
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
+  B.chipRow.classList.add('paired-notes');
   const cam = makeCam({ cx: 400, cy: 206, s: 160, cz: 0.5 });
   const st = { mode: 0 };
-  const cA = B.chipM('所成角 θ'), cB = B.chipM('距离 d'), cC = B.chipM('做法'), cD = B.chipM('判读');
+  const cA = B.readout('所成角 θ'), cB = B.readout('距离 d'), cC = B.chipM('做法'), cD = B.chipM('判读');
 
   // A₁ 到平面 BDC₁ 的垂足：把 A₁ 投影到平面上，垂足恰为 △BDC₁ 的重心
   const n = cross3(sub3(V.D, V.B), sub3(V.C1, V.B));
@@ -30,8 +32,14 @@ export function createBoard(root) {
   const dist = Math.abs(t) * len3(n);
   const deg = r => (Math.round(r * 180 / Math.PI * 10) / 10).toFixed(1);
 
+  const legends = [
+    [['gold', '所求角'], ['green', '平移后的直线', 'dashed']],
+    [['gold', '斜线与射影的夹角'], ['blue', '底面']],
+    [['gold', '点面距离', 'dashed'], ['ink', '垂足', 'point']],
+  ];
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    B.setLegend(legends[st.mode]);
+    const cs = new ChapterScene(B, cam);
     cam.cz = 0.5;
 
     for (const [a, b] of EDGES) cs.line(V[a], V[b], { stroke: '#8fa3bd', w: 1.1, op: 0.5 });

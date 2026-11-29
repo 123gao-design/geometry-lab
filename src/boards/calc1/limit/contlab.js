@@ -3,8 +3,9 @@
    绿点从左侧、紫点从右侧同时逼近 x₀（δ 滑块控制距离），右栏逐项读左极限、右极限与 f(x₀)：
    三者相等且都有限 → 连续；左右极限相等而 f(x₀) 另给 → 可去；左右极限不等 → 跳跃；
    趋于无穷 → 无穷；在两条水平线之间来回摆 → 振荡。空心圈表示曲线在该点缺席，实心点是 f(x₀)。
-   版面：左图 46..646 × 58..358，右栏 660 起。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+ */
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const X0 = 1;
 const P = [
@@ -52,14 +53,20 @@ const P = [
 ];
 
 export function createBoard(root) {
-  const W = 860, H = 440;
-  const B = new Board(root, W, H);
+  const W = 682, H = 387;
+  const B = new GroupedChapterBoard(root, W, H, { proof: true });
+  B.proof.classList.add('compact-calculus-notes');
+  const testPoint = B.sideFormula('考察点');
+  const continuityRule = B.sideFormula('连续性判据');
   const st = { k: 0, d: 0.35 };
-  const c1 = B.chipM('左极限'), c2 = B.chipM('右极限'), c3 = B.chipM('函数值'), cT = B.chipM('类型');
+  const c1 = B.readout('左极限'), c2 = B.readout('右极限'), c3 = B.readout('函数值'), cT = B.chipM('类型');
   const lim = v => (v === null ? '+\\infty' : fmt(v, 2));
 
   B.renderFn = () => {
-    const S = P[st.k], m = B.mapFit(...S.view, [46, 58, 600, 300], 18);
+    const S = P[st.k], m = B.mapFit(...S.view, [42, 28, 606, 326], 18);
+    const legend = [['green', '左探针', 'point'], ['violet', '右探针', 'point']];
+    if (S.fv !== null) legend.push(['gold', '函数值', 'point']);
+    B.setLegend(legend);
     B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 1 });
 
     // x₀ 的参考竖线
@@ -94,44 +101,33 @@ export function createBoard(root) {
     const yl = Math.sin(-1 / d), yr = Math.sin(1 / d);
     const near = (x, y, col, lab) => {
       const Y = m.py(y);
-      if (Y < m.py(m.Y1) - 40 || Y > m.py(m.Y0) + 40) return;
+      if (y < m.Y0 || y > m.Y1) return;
       B.seg(V(m.px(x), Y), V(m.px(x), m.py(0)), { stroke: col, 'stroke-width': 1.1, 'stroke-dasharray': '4 3', 'stroke-opacity': .8 });
-      B.dot(V(m.px(x), Y), 5.4, { fill: col, stroke: '#0a0d14', 'stroke-width': 1.2 });
-      B.tex(V(m.px(x), m.py(m.Y0) + 30), lab, { size: 11, anchor: 'mid', color: col });
+      B.dot(V(m.px(x), Y), 5.4, { fill: col });
+      B.tex(V(m.px(x), m.py(m.Y0) + 12), lab, { size: 11, anchor: x < X0 ? 'end' : 'start', color: col });
     };
     const fL = S.osc ? yl : S.parts[0].f(xl);
     const fR = S.osc ? yr : (S.parts[1] || S.parts[0]).f(xr);
-    near(xl, fL, '#4ade80', '$f(1^-)$');
-    near(xr, fR, '#c084fc', '$f(1^+)$');
+    near(xl, fL, '#4ade80', '$1-\\delta$');
+    near(xr, fR, '#c084fc', '$1+\\delta$');
 
     // 接缝：空心圈是曲线缺席的位置，实心点是函数值
     if (S.kind === '连续') {
-      B.dot(V(m.px(X0), m.py(S.fv)), 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
+      B.dot(V(m.px(X0), m.py(S.fv)), 5, { fill: '#ffd166' });
     } else if (S.kind === '可去间断') {
       B.dot(V(m.px(X0), m.py(S.limL)), 5, { fill: '#0a0d14', stroke: '#5cadff', 'stroke-width': 2 });
-      B.dot(V(m.px(X0), m.py(S.fv)), 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
+      B.dot(V(m.px(X0), m.py(S.fv)), 4.6, { fill: '#ffd166' });
       B.tex(V(m.px(X0) + 11, m.py(S.fv) + 4), '$f(1)$', { size: 11.5, anchor: 'start', color: '#ffd166' });
     } else if (S.kind === '跳跃间断') {
       B.dot(V(m.px(X0), m.py(S.limL)), 5, { fill: '#0a0d14', stroke: '#5cadff', 'stroke-width': 2 });
       B.dot(V(m.px(X0), m.py(S.limR)), 5, { fill: '#0a0d14', stroke: '#ff9e4a', 'stroke-width': 2 });
-      B.dot(V(m.px(X0), m.py(S.fv)), 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
+      B.dot(V(m.px(X0), m.py(S.fv)), 4.6, { fill: '#ffd166' });
       B.tex(V(m.px(X0) + 11, m.py(S.fv) - 6), '$f(1)$', { size: 11.5, anchor: 'start', color: '#ffd166' });
     }
 
     // 右栏：四项读数 + 判读
-    B.textM(V(664, 84), '在 $x_0=1$ 处逐项对照', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    const rows = [
-      ['左极限', S.osc ? '摆动' : lim(S.limL), '#4ade80'],
-      ['右极限', S.osc ? '摆动' : lim(S.limR), '#c084fc'],
-      ['$f(1)$', S.fv === null ? '无定义' : fmt(S.fv, 2), '#ffd166'],
-    ];
-    rows.forEach((r, i) => {
-      B.textM(V(668, 118 + i * 28), r[0], { 'font-size': 12, fill: '#93a1b5', 'text-anchor': 'start' });
-      B.textM(V(812, 118 + i * 28), r[1], { 'font-size': 12.5, fill: r[2], 'text-anchor': 'end' });
-    });
-    B.textM(V(668, 216), '类型', { 'font-size': 12, fill: '#93a1b5', 'text-anchor': 'start' });
-    B.textM(V(812, 216), S.kind, { 'font-size': 13, fill: S.col, 'text-anchor': 'end' });
-    S.why.forEach((ln, i) => B.tex(V(668, 252 + i * 24), ln, { size: 12, color: '#aebdd2', anchor: 'start', w: 186 }));
+    testPoint('在 $x_0=1$ 处逐项对照');
+    continuityRule(S.why.join(' '));
 
     c1(S.osc ? `$f(${fmt(xl, 2)})=${fmt(yl, 2)}$ 摆动` : `$f(${fmt(xl, 2)})=${fmt(fL, 2)}\\to${lim(S.limL)}$`);
     c2(S.osc ? `$f(${fmt(xr, 2)})=${fmt(yr, 2)}$ 摆动` : `$f(${fmt(xr, 2)})=${fmt(fR, 2)}\\to${lim(S.limR)}$`);

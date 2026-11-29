@@ -6,13 +6,13 @@ import { mk, V, add, mul, fmt } from '../../../lib/board.js';
 import { createConicLab, plotInk } from '../../../lib/conic-diagram.js';
 
 export function createBoard(root) {
-  const W = 860, H = 470;
+  const W = 710, H = 418;
   const B = createConicLab(root, W, H);
-  const F = V(565, 245);            // 极点 = 焦点
+  let closeUp = false;
   const st = { e: 0.65, d: 120, th: 35 };
 
-  const cE = B.chip('实际距离比'), cV = B.chip('顶点与半轴'), cL = B.chip('有符号极径');
-  const relation = B.chip('焦点直线'), reciprocal = B.chip('倒数和');
+  const cE = B.readout('实际距离比'), cV = B.readout('顶点与半轴'), cL = B.readout('有符号极径');
+  const relation = B.readout('焦点直线'), reciprocal = B.readout('倒数和');
 
   B.slider('离心率 e', 0.15, 2.4, 0.01, 0.65, v => { st.e = v; B.render(); });
   B.slider('焦准距 d', 60, 170, 2, 120, v => { st.d = v; B.render(); });
@@ -20,6 +20,7 @@ export function createBoard(root) {
   function setAngle(value) { sweep.set(false); st.th = value; sTh.sync(value); B.render(); }
   B.btn('沿极轴', () => setAngle(0));
   B.btn('通径方向', () => setAngle(90));
+  B.toggleBtn('焦点近景', false, value => { closeUp = value; B.render(); });
   const infinity = B.btn('对准无穷远方向', () => { if (st.e >= 1) setAngle(Math.acos(1 / st.e) * 180 / Math.PI); });
   const sweep = B.toggleBtn('θ 扫描', false, active => {
     B.cancelRaf();
@@ -34,48 +35,58 @@ export function createBoard(root) {
   });
 
   B.renderFn = () => {
-    const { e, d } = st, th = st.th * Math.PI / 180, ed = e * d;
-    const rho = a => ed / (1 - e * Math.cos(a));
+    const { e, d: distance } = st, th = st.th * Math.PI / 180, ed = e * distance;
+    const gap = 1 - e * e;
+    const a = gap ? ed / Math.abs(gap) : 0, b = gap ? ed / Math.sqrt(Math.abs(gap)) : 0;
+    const centerX = gap ? e * ed / gap : 0;
+    let left = -1.18 * distance, right = 2.6 * distance, halfHeight = 1.45 * distance;
+    if (!closeUp && gap !== 0) {
+      const span = (gap > 0 ? 1.1 : 1.55) * a;
+      left = Math.min(left, centerX - span);
+      right = Math.max(.16 * distance, centerX + span);
+      halfHeight = Math.max(.2 * distance, b * (gap > 0 ? 1.12 : 1.4));
+    }
+    const m = B.isoFit(left, right, -halfHeight, halfHeight, [22, 23, W - 44, H - 46], 10);
+    const F = V(m.px(0), m.py(0)), d = distance * m.s;
     infinity.disabled = e < 1;
     // 极轴与准线
-    B.seg(V(20, F.y), V(W - 20, F.y), { stroke: plotInk.axis, 'stroke-width': 1.2 });
+    B.arrow(V(20, F.y), V(W - 20, F.y), { stroke: plotInk.axis, 'stroke-width': 1.2, head: 7, wide: 3 });
     B.seg(V(F.x - d, 16), V(F.x - d, H - 16), { stroke: plotInk.guide, 'stroke-width': 1.6, 'stroke-dasharray': '6 6' });
-    B.text(V(F.x - d, 30), '准线 x=−d', { fill: plotInk.guide, 'font-size': 12 });
+    B.text(V(Math.max(50, F.x - d), 30), '准线 x=−d', { fill: plotInk.guide, 'font-size': 12 });
     B.seg(F, V(F.x - d, F.y), { stroke: plotInk.guide, 'stroke-width': 1.2, 'stroke-dasharray': '3 4' });
-    B.text(V(F.x - d / 2 - 4, F.y - 8), 'd', { fill: plotInk.guide, 'font-size': 12 });
+    if (d > 42) B.text(V(F.x - d / 2 - 4, F.y - 8), 'd', { fill: plotInk.guide, 'font-size': 12 });
     // 中心与第二焦点（e→1 时中心跑向无穷远）
-    if (Math.abs(1 - e * e) > 0.04) {
-      const c0 = e * e * d / (1 - e * e);
-      if (Math.abs(c0) < 850) {
-        const O = V(F.x + c0, F.y), F2 = V(F.x + 2 * c0, F.y);
-        B.dot(O, 3.5, { fill: plotInk.amber });
-        B.text(V(O.x, O.y - 10), '中心', { fill: plotInk.amber, 'font-size': 11 });
-        B.dot(F2, 3.5, { fill: plotInk.rose });
-        B.text(V(F2.x, F2.y + 18), 'F₂', { fill: plotInk.rose, 'font-size': 11 });
+    if (gap && Math.abs(centerX * m.s) > 36) {
+      for (const [x, label, color, dy] of [[centerX, '中心', plotInk.amber, -13], [2 * centerX, 'F₂', plotInk.rose, 18]]) {
+        if (m.px(x) < 32 || m.px(x) > W - 32) continue;
+        B.dot(V(m.px(x), F.y), 3.5, { fill: color });
+        B.text(V(m.px(x), F.y + dy), label, { fill: color });
       }
     }
     B.dot(F, 5, { fill: plotInk.rose, stroke: plotInk.ink, 'stroke-width': 1.5 });
-    B.text(V(F.x + 6, F.y + 18), '极点=焦点 F', { fill: plotInk.rose, 'font-size': 12, 'font-weight': 700 });
-    // 曲线：带符号 ρ 采样，笔断处理无穷远与渐近线
-    const polys = []; let cur = null, px = 0, py = 0;
-    for (let k = 0; k <= 1256; k++) {
-      const a = k * Math.PI / 628;
-      if (Math.abs(1 - e * Math.cos(a)) < 1e-3) { cur = null; continue; }
-      const r = rho(a), x = F.x + r * Math.cos(a), y = F.y + r * Math.sin(a);
-      if (x < -170 || x > W + 170 || y < -170 || y > H + 170) { cur = null; continue; }
-      if (cur && Math.abs(x - px) + Math.abs(y - py) > 60) cur = null;
-      const s = `${x.toFixed(1)},${y.toFixed(1)}`;
-      if (cur) cur.push(s); else { cur = [s]; polys.push(cur); }
-      px = x; py = y;
+    B.text(V(F.x + 6, F.y + 18), 'F', { fill: plotInk.rose, 'font-size': 12, 'font-weight': 700 });
+    // 隐式方程 x²+y²=e²(x+d)²。按高度分别绘制双曲线两支，避开极径的无穷间断。
+    if (gap > 0) {
+      mk('ellipse', { cx: m.px(centerX), cy: F.y, rx: a * m.s, ry: b * m.s, fill: 'none', stroke: plotInk.teal, 'stroke-width': 2.5 }, B.dyn);
+    } else {
+      for (const sign of (gap === 0 ? [1] : [1, -1])) {
+        const points = [];
+        for (let py = 14; py <= H - 14; py += 2) {
+          const y = (F.y - py) / m.s;
+          const x = gap === 0 ? (y * y - distance ** 2) / (2 * distance)
+            : centerX + sign * a * Math.hypot(1, y / b);
+          points.push(m.px(x).toFixed(2) + ',' + py);
+        }
+        mk('polyline', { points: points.join(' '), fill: 'none', stroke: plotInk.teal, 'stroke-width': 2.5 }, B.dyn);
+      }
     }
-    polys.forEach(pts => mk('polyline', { points: pts.join(' '), fill: 'none', stroke: plotInk.teal, 'stroke-width': 2.4 }, B.dyn));
-    const dir = V(Math.cos(th), Math.sin(th));
+    const dir = V(Math.cos(th), -Math.sin(th));
     const denominators = [1 - e * dir.x, 1 + e * dir.x];
     const radii = denominators.map(q => Math.abs(q) < 1e-10 ? null : ed / q);
     const drawEndpoint = (r, side, label, color) => {
       if (r == null) return null;
-      const p = add(F, mul(dir, side * r));
-      const screenLength = Math.min(W * 2, Math.abs(r)) * Math.sign(r);
+      const p = add(F, mul(dir, side * r * m.s));
+      const screenLength = Math.min(W * 2, Math.abs(r * m.s)) * Math.sign(r);
       B.seg(F, add(F, mul(dir, side * screenLength)), { stroke: color,
         'stroke-width': side > 0 ? 2.4 : 1.65, 'stroke-dasharray': side > 0 ? '' : '5 5' });
       if (p.x > 12 && p.x < W - 12 && p.y > 12 && p.y < H - 12) {
@@ -93,11 +104,9 @@ export function createBoard(root) {
       B.text(V((F.x - d + P.x) / 2, P.y + 15), 'd(P,ℓ)');
     }
     if (P) {
-      const distance = Math.abs(P.x - F.x + d);
-      const ratio = Math.abs(radii[0]) / distance;
+      const ratio = Math.abs(radii[0]) / Math.abs(distance + radii[0] * dir.x);
       cE('|PF|/d(P,ℓ) = ' + fmt(ratio, 3) + ' · e = ' + fmt(e, 2), 'ok');
     } else cE('P 在无穷远处，当前只读 Q');
-    const gap = 1 - e * e;
     cV(e === 1 ? '顶点在距 F 向左 d/2，通径 2ed = ' + fmt(2 * ed, 0)
       : 'a = ' + fmt(ed / Math.abs(gap), 0) + ' · b = ' + fmt(ed / Math.sqrt(Math.abs(gap)), 0));
     cL(radii.map((r, i) => 'ρ' + '₁₂'[i] + ' = ' + (r == null ? '无穷远' : fmt(r, 1))).join(' · '));

@@ -3,7 +3,8 @@
    做功 W=∫_C P dx+Q dy=∫_C x dy。三条路径对照：
    ① 上半圆 A→B　② 沿 x 轴的直线段　③ 整圆回到 A。
    同一个场、同一对端点，功不同（①与②），闭合一圈也不为零（③）——这与第一类的弧长积分正相反。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 const P = (x, y) => 0, Q = (x, y) => x;              // F=(0,x)
 const PATHS = [
@@ -13,12 +14,12 @@ const PATHS = [
 ];
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.sideFormula("沿曲线做功")("$dW=\\mathbf F\\cdot d\\mathbf r=x\\,dy$");
+  B.setLegend([["blue", "积分路径"], ["orange", "场力"], ["green", "运动切向"], ["violet", "累计功"]]);
   const st = { k: 0, R: 1.4, u: 0.42, dir: 1 };
-  const cP = B.chipM('当前点'), cI = B.chipM('被积式'), cW = B.chipM('累计功'), cT = B.chipM('全程功'), cJ = B.chipM('判读');
-  const mL = B.isoFit(-2.25, 2.25, -2.25, 2.25, [26, 18, 452, 410], 16);
-  const mR = B.mapFit(0, 1.02, -14.5, 14.5, [528, 60, 264, 300], 20);
+  const cP = B.readout('当前点 $P$', 'gold'), cI = B.readout('$dW/du$', 'orange'), cW = B.readout('累计功', 'violet'), cT = B.readout('全程功', 'blue'), cJ = B.chipM('判读');
+  const mL = B.isoFit(-2.25, 2.25, -2.25, 2.25, B.leftPlot, 18);
 
   const integrand = (k, u, R) => {
     const S = PATHS[k], [x, y] = S.pt(u, R);
@@ -53,8 +54,8 @@ export function createBoard(root) {
     for (let i = 0; i <= 160; i++) { const [x, y] = S.pt(a0 + (a1 - a0) * i / 160, R); done.push(V(mL.px(x), mL.py(y))); }
     for (let i = 1; i < done.length; i++) B.seg(done[i - 1], done[i], { stroke: '#5cadff', 'stroke-width': 4.2 });
     const pA = S.pt(0, R), pB = S.pt(1, R);
-    B.dot(V(mL.px(pA[0]), mL.py(pA[1])), 5, { fill: '#4ade80', stroke: '#0a0d14', 'stroke-width': 1.3 });
-    B.dot(V(mL.px(pB[0]), mL.py(pB[1])), 5, { fill: '#c084fc', stroke: '#0a0d14', 'stroke-width': 1.3 });
+    B.dot(V(mL.px(pA[0]), mL.py(pA[1])), 5, { fill: '#4ade80' });
+    if (st.k !== 2) B.dot(V(mL.px(pB[0]), mL.py(pB[1])), 5, { fill: '#c084fc' });
     B.tex(V(mL.px(pA[0]) + 8, mL.py(pA[1]) + 14), S.lab[0], { size: 12.5, color: '#4ade80', w: 20 });
     if (st.k !== 2) B.tex(V(mL.px(pB[0]) - 20, mL.py(pB[1]) + 14), S.lab[1], { size: 12.5, color: '#c084fc', w: 20 });
 
@@ -67,21 +68,25 @@ export function createBoard(root) {
     B.arrow(p, fEnd, { stroke: '#ff9e4a', 'stroke-width': 2, head: 10, wide: 4.5 });
     const tEnd2 = V(mL.px(x + 0.42 * tx), mL.py(y + 0.42 * ty));
     B.arrow(p, tEnd2, { stroke: '#4ade80', 'stroke-width': 1.8, head: 9, wide: 4 });
-    B.dot(p, 5.5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(p, 5.5, { fill: '#ffd166' });
     B.tex(V(p.x + 8, p.y - 14), '$P$', { size: 12.5, color: '#ffd166', w: 20 });
 
     // 右栏：累计功随行进进度 u 的曲线
-    B.grid({ ...mR, sx: 0.25, sy: 4, lx: 0.5, ly: 4, axLab: 'u', ayLab: 'W' });
+    const endWork = st.k === 1 ? 0 : Math.PI * R * R * (st.k === 2 ? 1 : 0.5);
+    const tick = endWork > 4 ? 2 : endWork > 2 ? 1 : .5;
+    const extent = Math.max(2 * tick, Math.ceil(endWork / tick) * tick);
+    const mR = B.mapFit(0, 1.08, -extent, extent, B.rightPlot, 18);
+    B.grid({ ...mR, sx: 0.25, sy: tick, lx: 0.5, ly: tick, axLab: 'u', ayLab: 'W' });
     const Wof = pp => st.dir > 0 ? cumul(st.k, pp, R) : cumul(st.k, 1 - pp, R) - cumul(st.k, 1, R);
     const cw = [];
     for (let i = 0; i <= 100; i++) { const pp = i / 100; cw.push(V(mR.px(pp), mR.py(Wof(pp)))); }
     for (let i = 1; i < cw.length; i++) B.seg(cw[i - 1], cw[i], { stroke: '#c084fc', 'stroke-width': 2.4 });
     B.seg(V(mR.px(0), mR.py(0)), V(mR.px(1), mR.py(0)), { stroke: '#8fa3bd', 'stroke-width': 1.1, 'stroke-opacity': .7 });
-    B.dot(V(mR.px(u), mR.py(Wof(u))), 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
+    B.dot(V(mR.px(u), mR.py(Wof(u))), 5, { fill: '#ffd166' });
 
     const tot = Wof(1);
     cP(`$(${fmt(x, 2)},\\ ${fmt(y, 2)})$`);
-    cI(`$x\\,dy=${fmt(Q(x, y) * S.dydu(uu, R) * st.dir, 3)}\\,du$`);
+    cI(`$${fmt(Q(x, y) * S.dydu(uu, R) * st.dir, 3)}$`);
     cW(`$${fmt(Wof(u), 3)}$`);
     cT(`$${fmt(tot, 3)}$`, Math.abs(tot) < 1e-9 ? 'ok' : '');
     if (st.k === 1) cJ('沿 $x$ 轴走时 $dy=0$，全程做功为 0：这个场只在竖直方向施力', 'ok');
@@ -92,8 +97,8 @@ export function createBoard(root) {
   const bts = PATHS.map((S, i) => B.btnM(S.n, () => { st.k = i; bts.forEach((b, j) => b.classList.toggle('on', j === i)); B.render(); }, { on: i === 0 }));
   B.slider('半径 R', 1.0, 1.6, 0.02, st.R, v => { st.R = v; B.render(); }, 'R');
   B.slider('点 P 的位置 u', 0, 1, 0.01, st.u, v => { st.u = v; B.render(); }, 'u');
-  B.btn('反向走（功变号）', () => { st.dir = -st.dir; B.render(); });
-  B.hintM('金色箭是质点位置，橙箭是场力，绿箭是切向：橙箭在绿箭上的分量才做功');
+  B.switchGroup.appendChild(B.btn('反向走（功变号）', () => { st.dir = -st.dir; B.render(); }, { preset: false }));
+  B.hintM('金点是质点位置，橙箭是场力，绿箭是切向：橙箭在绿箭上的分量才做功');
   B.render();
   return B;
 }

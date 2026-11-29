@@ -70,7 +70,7 @@ export function createFocalChord(root) {
   B.handle({get: () => pos(-1,k), set: p => set(toLocal(f,p)[1]), color: ink.rose});
   B.btn('通径', () => set(0));
   B.btn('复位', () => set(.8));
-  const result = B.chip('切线夹角');
+  const result = B.readout('切线夹角');
   B.renderFn = () => {
     drawLine(B,f,[0,1,0],lineStyle(ink.axis,1));
     drawLine(B,f,[1,0,1],lineStyle(ink.rose,1.6,'4 5'),'准线');

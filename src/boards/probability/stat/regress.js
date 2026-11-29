@@ -1,15 +1,18 @@
 /* 图 统3 · 一元线性回归
    平面上的散点由一条直线去贴近，最小二乘法让「竖直残差的平方和」最小，这条直线的斜率与截距就唯一确定。
    金色点可以拖动：拖动它，回归直线整体跟着转动，右侧读出斜率、相关系数与残差平方和。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const PTS = [[1, 1.2], [2, 1.7], [3, 2.5], [4, 3.0], [5, 4.3], [6, 4.6], [7, 5.5], [8, 6.3]];
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.chipRow.classList.add('paired-notes');
+  B.setLegend([['blue', '样本点', 'point'], ['gold', '回归直线'], ['red', '残差', 'dashed']]);
   const st = { x: 2.5, y: 4.2 };
-  const cE = B.chipM('回归方程'), cR = B.chipM('相关系数'), cS = B.chipM('残差平方和'), cJ = B.chipM('判读');
+  const cE = B.formula('回归方程'), cR = B.readout('相关系数'), cS = B.readout('残差平方和'), cJ = B.chipM('判读');
 
   const m = B.mapFit(0, 10, 0, 10, [96, 70, 560, 280], 0);
 
@@ -25,7 +28,7 @@ export function createBoard(root) {
     const r = sxy / Math.sqrt(sxx * syy);
     const sse = pts.reduce((s, p) => s + (p[1] - (a + b * p[0])) ** 2, 0);
 
-    B.dyn.appendChild(mk('rect', { x: 96, y: 70, width: 560, height: 280, fill: 'rgba(139,163,189,.04)', stroke: 'none' }, B.dyn));
+    B.dyn.appendChild(mk('rect', { x: 96, y: 70, width: 560, height: 280, fill: B.wash('guide', .04), stroke: 'none' }, B.dyn));
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(i => {
       B.dyn.appendChild(mk('line', { x1: m.px(i), y1: 70, x2: m.px(i), y2: 350, stroke: '#3f5f8f', 'stroke-width': 1, 'stroke-opacity': .45 }, B.dyn));
       B.dyn.appendChild(mk('line', { x1: 96, y1: m.py(i), x2: 656, y2: m.py(i), stroke: '#3f5f8f', 'stroke-width': 1, 'stroke-opacity': .45 }, B.dyn));

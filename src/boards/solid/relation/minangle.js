@@ -3,18 +3,20 @@
    记线面角 ∠PAO=θ₁、射影与 AB 的夹角 ∠OAB=θ₂、斜线与 AB 的夹角 ∠PAB=θ，
    则 cosθ = cosθ₁cosθ₂ ≤ cosθ₁，即 θ ≥ θ₁；AB 与射影重合时取等。
    拖动「方向 φ」滑块转动 AB：θ 随 φ 单调增大，φ=0 处落到最小值 θ₁。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, rightMark3, arc3, add3, mul3, unit3 } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit, rightMark3, arc3, add3, mul3, unit3 } from '../../../lib/solid3d.js';
 
 const OA = 2.0, L = 1.4;
 
 export function createBoard(root) {
   const W = 800, H = 460;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
+  B.setLegend([['gold', '线面角$\\theta_1$'], ['mint', '射影与动直线的夹角$\\theta_2$'], ['violet', '斜线与动直线的夹角$\\theta$']]);
   const cam = makeCam({ cx: 470, cy: 210, s: 105, cz: 0.75, yaw: 0.9, pitch: 0.36 });
   const st = { phi: 45, h: 1.5 };
   const fz = v => (Math.round(v * 10) / 10).toFixed(1);
-  const cA = B.chipM('线面角'), cB = B.chipM('两夹角'), cC = B.chipM('余弦关系'), cD = B.chipM('判读');
+  const cA = B.readout('线面角'), cB = B.readout('两夹角'), cC = B.formula('余弦关系'), cD = B.chipM('判读');
 
   const O = v3(0, 0, 0);
   const A = v3(OA, 0, 0);
@@ -25,7 +27,7 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     const p = P(), b = Bp();
     const ap = v3(-OA, 0, st.h), ao = v3(-OA, 0, 0), ab = v3(b.x - A.x, b.y, 0);
     const ang = (u, w) => Math.acos(Math.max(-1, Math.min(1,

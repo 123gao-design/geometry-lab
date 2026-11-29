@@ -2,13 +2,16 @@
    2×2 列联表的四个格子可以逐个改数，χ² 的观测值随之改变：
    χ² = n(ad−bc)² / [(a+b)(c+d)(a+c)(b+d)]。
    右侧画自由度 1 的 χ² 密度曲线，橙色竖线是观测值，紫色虚线是 3.841 与 6.635 两个临界值。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.values.classList.add('single-reading-row');
+  B.setLegend([['blue', '卡方密度'], ['orange', '观测值']]);
   const st = { a: 30, b: 20, c: 15, d: 35 };
-  const cX = B.chipM('χ² 的观测值'), cC = B.chipM('与临界值比较'), cJ = B.chipM('判读');
+  const cX = B.readout('χ² 的观测值'), cC = B.readout('与临界值比较'), cJ = B.chipM('判读');
 
   const D1 = x => (x <= 0 ? 0 : Math.exp(-x / 2) / Math.sqrt(2 * Math.PI * x));
 
@@ -32,7 +35,7 @@ export function createBoard(root) {
           const y = 120 + r * 40;
           B.dyn.appendChild(mk('rect', {
             x, y, width: w, height: 40,
-            fill: r === 0 || q === 0 ? 'rgba(139,163,189,.10)' : (r === 3 || q === 3 ? 'rgba(139,163,189,.06)' : '#0a0d14'),
+            fill: r === 0 || q === 0 ? B.wash('guide', .10) : (r === 3 || q === 3 ? B.wash('guide', .06) : '#0a0d14'),
             'fill-opacity': r === 0 || q === 0 || r === 3 || q === 3 ? 1 : .35,
             stroke: '#3f5f8f', 'stroke-width': 1,
           }, B.dyn));
@@ -64,9 +67,9 @@ export function createBoard(root) {
     B.dot(V(px(cc), py(D1(cc))), 4.5, { fill: '#ff9e4a' });
 
     cX(`$${chi.toFixed(2)}$`);
-    cC(chi >= 6.635 ? '大于 6.635，有 99% 的把握认为两者有关'
-      : chi >= 3.841 ? '大于 3.841，有 95% 的把握认为两者有关'
-        : '小于 3.841，没有充分证据认为两者有关');
+    cC(chi >= 6.635 ? '$\\chi^2\\ge 6.635$，达到 $1\\%$ 显著性水平'
+      : chi >= 3.841 ? '$3.841\\le\\chi^2<6.635$，达到 $5\\%$ 显著性水平'
+        : '$\\chi^2<3.841$，未达到 $5\\%$ 显著性水平');
     cJ(chi >= 3.841 ? '观测值落在紫线右侧，随机波动造成这么大偏差的可能性不足 5%'
       : '观测值落在紫线左侧，这样的偏差用随机波动就能解释，不能否定独立');
   };

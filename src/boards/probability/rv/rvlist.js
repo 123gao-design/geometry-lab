@@ -2,13 +2,15 @@
    袋里有三种颜色的球，摸出一球，把颜色编号成 1、2、3 —— 这就是一个离散型随机变量。
    三个滑块改各色球数，右侧柱高按「该色球数 ÷ 总球数」实时改写，柱高之和恒为 1。
    分布列的两个要件（每个概率非负、全部加起来等于 1）在这里是自动满足的。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['red', '$X=1$'], ['blue', '$X=2$'], ['gold', '$X=3$']]);
   const st = { n1: 3, n2: 3, n3: 3 };
-  const c1 = B.chipM('P(X=1)'), c2 = B.chipM('P(X=2)'), c3 = B.chipM('P(X=3)'), cJ = B.chipM('判读');
+  const c1 = B.readout('P(X=1)'), c2 = B.readout('P(X=2)'), c3 = B.readout('P(X=3)'), cJ = B.chipM('判读');
 
   const COL = ['#ff7b8a', '#5cadff', '#ffd166'];
   const f3 = v => v.toFixed(3);
@@ -20,7 +22,7 @@ export function createBoard(root) {
     // 左：袋子里的球
     B.dyn.appendChild(mk('rect', {
       x: 62, y: 62, width: 292, height: 232, rx: 16,
-      fill: 'rgba(139,163,189,.05)', stroke: '#3f5f8f', 'stroke-width': 1.2,
+      fill: B.wash('guide', .05), stroke: '#3f5f8f', 'stroke-width': 1.2,
     }, B.dyn));
     B.text(V(86, 88), '袋中有红、蓝、金三种球', { fill: '#8fa3bd', 'font-size': 12, 'text-anchor': 'start' });
 

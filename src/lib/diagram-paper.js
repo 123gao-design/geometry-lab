@@ -1,4 +1,5 @@
 import { hEl, mk } from './board.js';
+import { paperStars, starPhases } from './paper-stars.js';
 
 // 整板与 PNG 复用一份底纹。外层画板可随控件换行改变比例，星点随之铺开。
 export function paperHalo(board) {
@@ -10,19 +11,24 @@ export function paperHalo(board) {
     [.56, .56], [.72, .27], [.79, .28], [.94, .06], [1, 0]]
     .map(([offset, opacity]) => mk('stop', { offset, 'stop-opacity': opacity }, gradient));
 
-  const pattern = mk('symbol', { id: id + '-sheet', viewBox: `0 0 ${width} ${board.h}`,
-    preserveAspectRatio: 'none' }, defs);
-  const field = mk('rect', { width, height: board.h, fill: `url(#${id})` }, pattern);
-  const stars = mk('g', {}, pattern);
-  for (const [x, y, r] of [[.06, .10, .64], [.16, .21, .8], [.33, .08, .55], [.60, .16, .7],
-    [.82, .09, .85], [.94, .23, .55], [.09, .54, .65], [.96, .62, .8], [.14, .86, .7],
-    [.36, .92, .6], [.71, .88, .85], [.88, .94, .55]]) {
-    mk('circle', { cx: width * x, cy: board.h * y, r }, stars);
-  }
-
+  const view = { viewBox: `0 0 ${width} ${board.h}`, preserveAspectRatio: 'none' };
+  const pattern = mk('symbol', { ...view, id: id + '-sheet' }, defs);
   const backdrop = hEl('div', { class: 'diagram-backdrop', 'aria-hidden': 'true' }, board.root);
+  const screen = mk('svg', view, backdrop);
+  // Animate the visible circles directly. The export symbol keeps their resting geometry.
+  const layers = [pattern, screen].map(root => {
+    const field = mk('rect', { width, height: board.h, fill: `url(#${id})` }, root);
+    const stars = mk('g', root === screen ? { class: 'paper-star-field' } : {}, root);
+    const groups = root === screen
+      ? starPhases.map(phase => mk('g', { class: 'paper-star-phase star-' + phase }, stars))
+      : [stars];
+    paperStars.forEach(([x, y, r], i) => {
+      mk('circle', { cx: width * x, cy: board.h * y, r }, groups[i % groups.length]);
+    });
+    return { field, stars };
+  });
+
   const sheet = { href: '#' + id + '-sheet', width: '100%', height: '100%' };
-  mk('use', sheet, mk('svg', {}, backdrop));
   // 页面只画整板背景；独立 SVG 没有页面样式，导出时这份引用铺满主图。
   const exportLayer = mk('use', { ...sheet, class: 'diagram-export-halo', 'pointer-events': 'none' });
   board.svg.insertBefore(exportLayer, board.dyn);
@@ -33,9 +39,13 @@ export function paperHalo(board) {
     previous = ink;
     const light = board._famLight ?? document.documentElement.classList.contains('light');
     for (const stop of stops) stop.setAttribute('stop-color', ink.accent);
-    field.setAttribute('opacity', light ? .13 : .26);
-    stars.setAttribute('fill', ink.ink);
-    stars.setAttribute('opacity', light ? .24 : .40);
+    for (const { field, stars } of layers) {
+      field.setAttribute('opacity', light ? .13 : .26);
+      stars.setAttribute('fill', ink.ink);
+      stars.setAttribute('color', ink.ink);
+      stars.setAttribute('data-star-paper', light ? 'light' : 'dark');
+      stars.setAttribute('opacity', light ? .24 : .40);
+    }
   };
   return exportLayer;
 }

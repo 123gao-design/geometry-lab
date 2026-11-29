@@ -1,202 +1,112 @@
-/* numtheory 模块 12 台画板的无头测试（构造 / 徽章读数 / 滑块改参 / NaN 坐标审计）。
-   跑法：export PATH="$HOME/apps/node/bin:$PATH" && node scripts/numthentest.mjs
-   徽章读数比较的是 tex 源串（chipM 的「源串镜像」），\\dfrac、\\varphi 之类原样保留。 */
-import { install, rootEl, chips, chipVal, inputs, setSlider, audit, chk, done } from './boardmock.mjs';
+// 在项目目录运行 node scripts/numthentest.mjs。通过 Vite 加载含样式的真实画板入口。
+import assert from 'node:assert/strict';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer } from 'vite';
+import { audit, click, install, rootEl, setSlider } from './boardmock.mjs';
 
 install();
+const server = await createServer({
+  configFile: false, appType: 'custom', optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, watch: null, hmr: { server: createHttpServer() } },
+});
 
-const B = {};
-async function build(key, file) {
-  const mod = await import(file);
-  const root = rootEl();
-  B[key] = { B: mod.createBoard(root), root };
-  return B[key];
-}
-const R = key => B[key].root;
-const reRender = () => {};
+const cases = {
+  'basic/divmodlab': [
+    [[], { '商 $q$': '$6$', '余数 $r$': '$5$' }],
+    [[17, 5], { '商 $q$': '$3$', '余数 $r$': '$2$' }],
+    [[60, 2], { '商 $q$': '$30$', '余数 $r$': '$0$' }],
+    [[0, 12], { '商 $q$': '$0$' }],
+  ],
+  'basic/gcdlab': [
+    [[], { 最大公约数: '$6$', 除法步数: '$3$', 裴蜀等式: /\(-1\).*\(2\)=6/ }],
+    [[40, 15], { 最大公约数: '$5$' }], [[8, 24], { 最大公约数: '$8$' }],
+  ],
+  'basic/conglab': [
+    [[], { '$a-b$': '$21$', 判读: /两针同刻度/ }], [[7, 47, 30], { 判读: /两针异刻度/ }],
+  ],
+  'basic/linearcong': [
+    [[], { 解个数: '$4$', 模内解集: '$2$，$5$，$8$，$11$' }],
+    [[4, 5, 12], { 解个数: '$0$' }], [[12, 0, 12], { 解个数: '$12$' }],
+  ],
+  'theorem/primelab': [
+    [[], { 素数个数: /60\)=17/, 最后一个素数: '$59$' }],
+    [[10], { 最后一个素数: '$7$' }], [[13], { 最后一个素数: '$13$' }],
+  ],
+  'theorem/philab': [
+    [[], { 互素格数: '$8$', '$\\varphi(n)$': '$8$' }],
+    [[36], { 互素格数: '$12$' }], [[7], { 互素格数: '$6$' }],
+  ],
+  'theorem/fermatlab': [
+    [[], { 阶: '$6$' }], [[12, 5], { 阶: '$2$' }],
+    [[12, 6], { 阶: '未定义', 判读: /余数 \$0\$/ }],
+  ],
+  'theorem/crtlab': [
+    [[], { 第一余数: '$1$', 第二余数: '$2$', 解的周期: '$15$' }],
+    [[4, 6, 20], { 解的周期: '$12$', 最小非负解: '$8$' }],
+  ],
+  'theorem/mobius': [
+    [[], { '$\\tau(n)$': '$6$', '$\\sigma(n)$': '$28$', '除数上的 $\\mu$ 和': '$0$' }],
+    [[1], { '除数上的 $\\mu$ 和': '$1$' }], [[36], { '$\\tau(n)$': '$9$', '除数上的 $\\mu$ 和': '$0$' }],
+  ],
+  'residue/quadres': [
+    [[], { 二次剩余个数: '$3$', 平方根: /3,.*4/ }],
+    [[0, 3], { '判别值（模 $p$）': '$6$', 平方根: /无解/ }],
+    [[5, 22], { 二次剩余个数: '$11$' }],
+  ],
+  'residue/primroot': [
+    [[], { 阶: '$6$', 原根个数: /6\)=2/ }], [[0, 2], { 阶: '$3$' }],
+  ],
+  'residue/diophant': [
+    [[], { 特解: '$(2,1)$' }], [[4, 6, 15], { 特解: '无' }],
+    [[6, 5, 1], { 特解: '$(1,-1)$' }],
+  ],
+  'residue/rsalab': [
+    [[], { '公钥 $(n,e)$': '$(35,5)$', '私钥指数 $d$': '$5$', 判读: /还原 \$7/ }],
+    [[0, 1, 3, 12], { 判读: /还原 \$12/ }], [[2, 2], { '私钥指数 $d$': '—' }],
+    [[0, 1, 5, 35], { 判读: /还原 \$0/ }],
+  ],
+};
 
-/* ---------- 整1 带余除法 ---------- */
-await build('divmod', '../src/boards/numtheory/basic/divmodlab.js');
-{
-  const { root } = B.divmod;
-  chk(chips(root).length === 3, '整1 三个徽章');
-  chk(chipVal(root, '商') === '$q=6$', '整1 47÷7 商 6，读到 ' + chipVal(root, '商'));
-  chk(chipVal(root, '余数') === '$r=5$', '整1 47÷7 余 5，读到 ' + chipVal(root, '余数'));
-  chk(audit(root, '整1').length === 0, '整1 初始无 NaN 坐标');
-  const [a, m] = inputs(root);
-  setSlider(a, 17); setSlider(m, 5);
-  chk(chipVal(root, '商') === '$q=3$' && chipVal(root, '余数') === '$r=2$', '整1 17÷5 → 商 3 余 2');
-  setSlider(a, 60); setSlider(m, 2);
-  chk(chipVal(root, '余数') === '$r=0$' && chipVal(root, '判读').includes('整除'), '整1 60÷2 整除');
-  chk(audit(root, '整1').length === 0, '整1 改参后无 NaN 坐标');
-}
-
-/* ---------- 整2 欧几里得 ---------- */
-await build('gcd', '../src/boards/numtheory/basic/gcdlab.js');
-{
-  const { root } = B.gcd;
-  chk(chips(root).length === 3, '整2 三个徽章');
-  chk(chipVal(root, '最大公约数') === '$\\gcd(30,18)=6$', '整2 gcd(30,18)=6，读到 ' + chipVal(root, '最大公约数'));
-  chk(chipVal(root, '步数') === '3 步', '整2 三步，读到 ' + chipVal(root, '步数'));
-  chk(chipVal(root, '裴蜀等式') === '$30\\cdot(-1)+18\\cdot(2)=6$', '整2 裴蜀等式，读到 ' + chipVal(root, '裴蜀等式'));
-  const [a, b] = inputs(root);
-  setSlider(b, 12);
-  chk(chipVal(root, '最大公约数') === '$\\gcd(30,12)=6$' && chipVal(root, '步数') === '2 步', '整2 30 与 12 两步');
-  setSlider(a, 40); setSlider(b, 15);
-  chk(chipVal(root, '最大公约数') === '$\\gcd(40,15)=5$', '整2 gcd(40,15)=5');
-  chk(audit(root, '整2').length === 0, '整2 无 NaN 坐标');
-}
-
-/* ---------- 整3 同余 ---------- */
-await build('cong', '../src/boards/numtheory/basic/conglab.js');
-{
-  const { root } = B.cong;
-  chk(chips(root).length === 4, '整3 四个徽章');
-  chk(chipVal(root, 'a\\bmod m') === '$a\\bmod m=5$', '整3 47 mod 7=5，读到 ' + chipVal(root, 'a\\bmod m'));
-  chk(chipVal(root, 'b\\bmod m') === '$b\\bmod m=5$', '整3 26 mod 7=5');
-  chk(chipVal(root, 'a-b') === '$a-b=21$', '整3 a−b=21');
-  chk(chipVal(root, '判读') === '同余', '整3 47≡26 (mod 7) 判同余');
-  const [, , bIn] = inputs(root);
-  setSlider(bIn, 30);
-  chk(chipVal(root, '判读') === '不同余', '整3 47 与 30 不同余');
-  chk(audit(root, '整3').length === 0, '整3 无 NaN 坐标');
-}
-
-/* ---------- 整4 一次同余方程 ---------- */
-await build('lin', '../src/boards/numtheory/basic/linearcong.js');
-{
-  const { root } = B.lin;
-  chk(chips(root).length === 4, '整4 四个徽章');
-  chk(chipVal(root, 'd=\\gcd') === '$d=4$', '整4 d=4，读到 ' + chipVal(root, 'd=\\gcd'));
-  chk(chipVal(root, '解个数') === '3 个', '整4 4x≡8 (mod 12) 三类，读到 ' + chipVal(root, '解个数'));
-  chk(chipVal(root, '解集') === '$x=2,\\ 5,\\ 8$', '整4 解集 2,5,8，读到 ' + chipVal(root, '解集'));
-  const [, bIn] = inputs(root);
-  setSlider(bIn, 5);
-  chk(chipVal(root, '解个数') === '0 个' && chipVal(root, '解集') === '空集', '整4 4x≡5 (mod 12) 无解');
-  chk(chipVal(root, '判读') === '$d\\nmid b$', '整4 判读 d∤b');
-  chk(audit(root, '整4').length === 0, '整4 无 NaN 坐标');
-}
-
-/* ---------- 定1 素数与算术基本定理 ---------- */
-await build('prime', '../src/boards/numtheory/theorem/primelab.js');
-{
-  const { root } = B.prime;
-  chk(chips(root).length === 4, '定1 四个徽章');
-  chk(chipVal(root, '素数个数') === '$\\pi(60)=17$', '定1 π(60)=17，读到 ' + chipVal(root, '素数个数'));
-  chk(chipVal(root, '最后一个素数') === '$p=59$', '定1 末素数 59');
-  chk(chipVal(root, '$n$ 的分解') === '$60=2^{2}\\times3\\times5$', '定1 60 分解，读到 ' + chipVal(root, '$n$ 的分解'));
-  const [nIn] = inputs(root);
-  setSlider(nIn, 10);
-  chk(chipVal(root, '素数个数') === '$\\pi(10)=4$' && chipVal(root, '最后一个素数') === '$p=7$', '定1 n=10 四个素数');
-  setSlider(nIn, 13);
-  chk(chipVal(root, '判读') === '13 是素数', '定1 13 是素数');
-  chk(audit(root, '定1').length === 0, '定1 无 NaN 坐标');
+function inspect(board) {
+  assert.deepEqual(audit(board.dyn), []);
+  assert.equal(board.values.parentElement, board.proof);
+  assert(board.legend.childElementCount > 0);
+  function walk(el) {
+    assert(!el.innerHTML.includes('katex-error'), el.textContent);
+    if (el.tagName === 'CIRCLE') {
+      assert(+el.attrs.cx >= 0 && +el.attrs.cx <= board.w);
+      assert(+el.attrs.cy >= 0 && +el.attrs.cy <= board.h);
+    }
+    el.children.forEach(walk);
+  }
+  walk(board.root);
 }
 
-/* ---------- 定2 欧拉函数 ---------- */
-await build('phi', '../src/boards/numtheory/theorem/philab.js');
-{
-  const { root } = B.phi;
-  chk(chips(root).length === 3, '定2 三个徽章');
-  chk(chipVal(root, '\\varphi(n)') === '$\\varphi(24)=8$', '定2 φ(24)=8，读到 ' + chipVal(root, '\\varphi(n)'));
-  chk(chipVal(root, '按质因数算').includes('=8'), '定2 乘积式同读 8');
-  const [nIn] = inputs(root);
-  setSlider(nIn, 36);
-  chk(chipVal(root, '\\varphi(n)') === '$\\varphi(36)=12$', '定2 φ(36)=12');
-  setSlider(nIn, 7);
-  chk(chipVal(root, '\\varphi(n)') === '$\\varphi(7)=6$', '定2 φ(7)=6');
-  chk(audit(root, '定2').length === 0, '定2 无 NaN 坐标');
+try {
+  for (const [path, scenarios] of Object.entries(cases)) {
+    const { createBoard } = await server.ssrLoadModule('/src/boards/numtheory/' + path + '.js');
+    const board = createBoard(rootEl());
+    for (const [inputs, expected] of scenarios) {
+      inputs.forEach((v, i) => setSlider(board.sliders[i].s, v));
+      for (const [label, value] of Object.entries(expected)) {
+        const actual = board.chips.find(c => c.label === label)?.text;
+        if (value instanceof RegExp) assert.match(actual, value, path + ' ' + label);
+        else assert.equal(actual, value, path + ' ' + label);
+      }
+      inspect(board);
+    }
+    if (board.presets) for (const btn of board.presets.children) {
+      click(btn);
+      assert(btn.classList.contains('on'));
+      inspect(board);
+    }
+    for (const [bg, scheme] of [['#fff8ec', 'sand'], ['#142032', 'abyss']]) {
+      board._onAppearanceChange(board, bg, scheme);
+      board.render();
+      inspect(board);
+    }
+  }
+  console.log('初等数论 13 幅画板的交互、公式、数值与主题检查通过。');
+} finally {
+  await server.close();
 }
-
-/* ---------- 定3 费马小定理与欧拉定理 ---------- */
-await build('fermat', '../src/boards/numtheory/theorem/fermatlab.js');
-{
-  const { root } = B.fermat;
-  chk(chips(root).length === 3, '定3 三个徽章');
-  chk(chipVal(root, '阶') === '$6$', '定3 3 模 7 的阶 6，读到 ' + chipVal(root, '阶'));
-  chk(chipVal(root, 'a^{\\varphi(m)}\\bmod m') === '$1$', '定3 3^6 mod 7=1，读到 ' + chipVal(root, 'a^{\\varphi(m)}'));
-  const [, aIn] = inputs(root);
-  setSlider(aIn, 6);
-  chk(chipVal(root, '阶') === '$2$', '定3 6 模 7 的阶 2，读到 ' + chipVal(root, '阶'));
-  const [mIn] = inputs(root);
-  setSlider(mIn, 12); setSlider(aIn, 5);
-  chk(chipVal(root, '阶') === '$2$', '定3 5 模 12 的阶 2');
-  chk(audit(root, '定3').length === 0, '定3 无 NaN 坐标');
-}
-
-/* ---------- 定4 中国剩余定理 ---------- */
-await build('crt', '../src/boards/numtheory/theorem/crtlab.js');
-{
-  const { root } = B.crt;
-  chk(chips(root).length === 3, '定4 三个徽章');
-  chk(chipVal(root, 'x\\bmod m_1') === '$1$', '定4 7 mod 3=1，读到 ' + chipVal(root, 'x\\bmod m_1'));
-  chk(chipVal(root, 'x\\bmod m_2') === '$2$', '定4 7 mod 5=2');
-  chk(chipVal(root, '判读') === '模数互素，组合唯一', '定4 互素判读');
-  const [m1, m2, x] = inputs(root);
-  setSlider(x, 20);
-  chk(chipVal(root, 'x\\bmod m_1') === '$2$' && chipVal(root, 'x\\bmod m_2') === '$0$', '定4 x=20 余数 2 与 0');
-  setSlider(m1, 4); setSlider(m2, 6);
-  chk(chipVal(root, '判读') === '模数不互素，解不唯一', '定4 模 4 与 6 不互素');
-  chk(audit(root, '定4').length === 0, '定4 无 NaN 坐标');
-}
-
-/* ---------- 剩1 二次剩余 ---------- */
-await build('quad', '../src/boards/numtheory/residue/quadres.js');
-{
-  const { root } = B.quad;
-  chk(chips(root).length === 3, '剩1 三个徽章');
-  chk(chipVal(root, '二次剩余个数') === '$3=\\dfrac{7-1}{2}$', '剩1 模 7 三个剩余，读到 ' + chipVal(root, '二次剩余个数'));
-  chk(chipVal(root, '欧拉判别式') === '$1$', '剩1 2^3≡1 (mod 7)');
-  chk(chipVal(root, '判读').startsWith('两根'), '剩1 a=2 有两根');
-  const [pIn, aIn] = inputs(root);
-  setSlider(aIn, 3);
-  chk(chipVal(root, '欧拉判别式') === '$6$' && chipVal(root, '判读') === '非二次剩余', '剩1 3 是模 7 的非剩余');
-  setSlider(pIn, 3); setSlider(aIn, 22);
-  chk(chips(root)[2].cls.includes('warn'), '剩1 a 超过 p−1 时判读转警示');
-  chk(audit(root, '剩1').length === 0, '剩1 无 NaN 坐标');
-}
-
-/* ---------- 剩2 原根与指数 ---------- */
-await build('root2', '../src/boards/numtheory/residue/primroot.js');
-{
-  const { root } = B.root2;
-  chk(chips(root).length === 3, '剩2 三个徽章');
-  chk(chipVal(root, '阶') === '$6$', '剩2 3 模 7 的阶 6，读到 ' + chipVal(root, '阶'));
-  chk(chipVal(root, '原根个数') === '$\\varphi(6)=2$', '剩2 φ(6)=2，读到 ' + chipVal(root, '原根个数'));
-  const [, gIn] = inputs(root);
-  setSlider(gIn, 2);
-  chk(chipVal(root, '阶') === '$3$', '剩2 2 模 7 的阶 3，读到 ' + chipVal(root, '阶'));
-  chk(audit(root, '剩2').length === 0, '剩2 无 NaN 坐标');
-}
-
-/* ---------- 剩3 不定方程 ---------- */
-await build('dio', '../src/boards/numtheory/residue/diophant.js');
-{
-  const { root } = B.dio;
-  chk(chips(root).length === 3, '剩3 三个徽章');
-  chk(chipVal(root, '\\gcd(a,b)') === '$2$', '剩3 gcd(4,6)=2，读到 ' + chipVal(root, '\\gcd(a,b)'));
-  chk(/^\(-?\d+,-?\d+\)$/.test(chipVal(root, '特解')), '剩3 4x+6y=14 给出整数特解 ' + chipVal(root, '特解'));
-  chk(/个格点$/.test(chipVal(root, '判读')), '剩3 判读给出格点数 ' + chipVal(root, '判读'));
-  const [, , cIn] = inputs(root);
-  setSlider(cIn, 15);
-  chk(chipVal(root, '特解') === '无' && chipVal(root, '判读') === '无整数解', '剩3 4x+6y=15 无整数解');
-  chk(audit(root, '剩3').length === 0, '剩3 无 NaN 坐标');
-}
-
-/* ---------- 剩4 RSA ---------- */
-await build('rsa', '../src/boards/numtheory/residue/rsalab.js');
-{
-  const { root } = B.rsa;
-  chk(chips(root).length === 3, '剩4 三个徽章');
-  chk(chipVal(root, '公钥') === '$(35,5)$', '剩4 p=5,q=7 时 e 自动抬到 5 且与 φ 互素，读到 ' + chipVal(root, '公钥'));
-  chk(chipVal(root, '密文') === '$7$', '剩4 报文 7 加密后回到 7，读到 ' + chipVal(root, '密文'));
-  chk(chipVal(root, '判读') === '往返还原成功', '剩4 往返还原成功');
-  const [pIn, qIn, eIn, mIn] = inputs(root);
-  setSlider(mIn, 12);
-  chk(chipVal(root, '判读') === '往返还原成功', '剩4 报文 12 仍能还原');
-  setSlider(pIn, 2); setSlider(qIn, 2);
-  chk(chipVal(root, '判读') === '往返还原成功', '剩4 p=q=11 仍能还原');
-  chk(audit(root, '剩4').length === 0, '剩4 无 NaN 坐标');
-}
-
-done('numtheory');

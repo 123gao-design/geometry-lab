@@ -3,15 +3,17 @@
    若 m+n=p+q，则 a_m+a_n=a_p+a_q（两对项在同一高度上对称）。
    本板取以 c 为中心的两对：(c−1, c+1) 蓝、(c−2, c+2) 橙，下标和同为 2c，项和同为 2a_c。
    局部坐标：图区 rect=[92,62,640,300]，x 视野 [−0.4, 11.4]，右侧留 90px 放读数标签。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 440;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '数列项', 'point'], ['gold', '配对中心', 'point']]);
   const st = { a1: 2, d: 2, c: 5, grid: true, labs: true };
   const val = k => st.a1 + (k - 1) * st.d;
   const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); const r = v / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; };
-  const cSub = B.chipM('下标和'), cSum = B.chipM('项和'), cJ = B.chipM('判读');
+  const cSub = B.readout('下标和'), cSum = B.readout('项和'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const c = st.c, ac = val(c);
@@ -51,7 +53,7 @@ export function createBoard(root) {
     cJ(`$2a_{${c}}=${fmt(2 * ac, 1)}$：相邻三项也满足 $2a_{n+1}=a_n+a_{n+2}$`);
   };
 
-  const slA = B.slider('首项 a₁', -4, 10, 1, 2, v => { st.a1 = v; B.render(); });
+  const slA = B.slider('首项 a₁', -4, 12, 1, 2, v => { st.a1 = v; B.render(); });
   const slD = B.slider('公差 d', -3, 3, 0.5, 2, v => { st.d = v; B.render(); });
   B.slider('中心 c', 3, 8, 1, 5, v => { st.c = v; B.render(); });
   const PRE = [{ nm: '① 递增', a1: 2, d: 2 }, { nm: '② 递减', a1: 12, d: -2 }];

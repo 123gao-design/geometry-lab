@@ -3,11 +3,13 @@
    b_n=a_n−x，则 b_{n+1}=p b_n —— 上下两栏的点形状完全相同，只是竖直位置差一个常数 x。
    数列的走向（收敛、发散、摆动）由 p 的绝对值决定。
    局部坐标：上栏 rect=[64,56,700,140]，下栏 rect=[64,246,700,140]。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '原数列', 'point'], ['green', '平移后的数列', 'point']]);
   const st = { p: 2, q: 1, a1: 1, grid: true, labs: true };
   const PRE = [
     { nm: '① p=2', p: 2, q: 1, a1: 1 },
@@ -21,7 +23,7 @@ export function createBoard(root) {
     return a;
   };
   const fixed = () => (Math.abs(1 - st.p) < 1e-9 ? null : st.q / (1 - st.p));
-  const cRec = B.chipM('递推式'), cFix = B.chipM('不动点'), cJ = B.chipM('判读');
+  const cRec = B.readout('递推式'), cFix = B.readout('不动点'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const a = seqOf(), x = fixed();

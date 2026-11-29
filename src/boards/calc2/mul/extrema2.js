@@ -3,7 +3,8 @@
    原点处梯度为零，用海塞矩阵判它是极小、极大还是鞍点。
    四个预设：① 极小 ② 极大 ③ 鞍点 ④ AC−B²=0 判别式失效。
    拖 P 看梯度：P 处的金色箭头总是把点往「上坡」方向推。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 import { heat, isocurves } from '../../../lib/field2d.js';
 
 const P = [
@@ -18,11 +19,15 @@ const P = [
 ];
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  B.values.classList.add('short-calculus-readings');
+  B.sideFormula("驻点处的判别式")("$D=f_{xx}f_{yy}-f_{xy}^2$");
+  B.setLegend([["guide", "梯度场"], ["red", "驻点", "point"], ["gold", "探针处的梯度"]]);
   const st = { k: 0, x0: 0.7, y0: 0.5 };
-  const cA = B.chipM('$A=f_{xx}$'), cB = B.chipM('$B=f_{xy}$'), cC = B.chipM('$C=f_{yy}$'), cD = B.chipM('$AC-B^2$'), cJ = B.chipM('判读');
-  const m = B.isoFit(-1.75, 1.75, -1.35, 1.35, [34, 24, 500, 350], 18);
+  const cA = B.readout('$A=f_{xx}$'), cB = B.readout('$B=f_{xy}$'), cC = B.readout('$C=f_{yy}$'), cD = B.readout('$AC-B^2$'), cJ = B.chipM('判读');
+  const m = B.isoFit(-1.75, 1.75, -1.35, 1.35, [32, 22, 581, 336], 17);
 
   B.renderFn = () => {
     const S = P[st.k];
@@ -41,11 +46,11 @@ export function createBoard(root) {
     }
 
     // 驻点与可拖的 P
-    B.dot(V(m.px(0), m.py(0)), 6, { fill: '#ff7b8a', stroke: '#0a0d14', 'stroke-width': 1.5 });
+    B.dot(V(m.px(0), m.py(0)), 6, { fill: '#ff7b8a' });
     B.tex(V(m.px(0) + 10, m.py(0) - 12), '驻点', { size: 11.5, color: '#ff7b8a', w: 46 });
     const { x0, y0 } = st;
     const [gx, gy] = S.g(x0, y0), gl = Math.hypot(gx, gy) || 1;
-    B.dot(V(m.px(x0), m.py(y0)), 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.4 });
+    B.dot(V(m.px(x0), m.py(y0)), 5, { fill: '#ffd166' });
     B.arrow(V(m.px(x0), m.py(y0)), V(m.px(x0 + gx / gl * 0.55), m.py(y0 + gy / gl * 0.55)), { stroke: '#ffd166', 'stroke-width': 2.2 });
 
     cA(`$${fmt(S.A, 1)}$`);

@@ -8,7 +8,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createMatAdd" />
-      <div class="cap">图 矩1 · <b>矩阵的线性运算</b>：蓝框是 <Katex tex="A" />、橙框是 <Katex tex="B" />、绿框是结果，细虚线连起对应的格子。看点：切到 <Katex tex="A+B" /> 与 <Katex tex="A-B" />，只有格子里的数在变，位置一律不动；切到 <Katex tex="\lambda A" /> 后拖 <Katex tex="\lambda" />，整张表同时缩放，<Katex tex="\lambda" /> 取负时每个元素连符号一起翻；切到 <Katex tex="A^{T}" />，连线变成「行列对调」的交叉。</div>
+      <div class="cap">图 矩1 · <b>矩阵的线性运算</b>。点选蓝色矩阵 <Katex tex="A" /> 中的一格，观察它在绿色结果矩阵 <Katex tex="R" /> 中的位置。加减时，橙色矩阵给出同一位置的第二个数；数乘时，各格同乘一个系数；转置时，第 <Katex tex="i" /> 行第 <Katex tex="j" /> 列移到第 <Katex tex="j" /> 行第 <Katex tex="i" /> 列。右栏展示当前元素的计算。</div>
     </div>
 
     <h3 class="sec" id="m1-def">矩阵与它的形状</h3>

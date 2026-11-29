@@ -3,11 +3,13 @@
    点 P 的极坐标写成 (ρ,θ)：ρ 是 OP 的长，θ 是从极轴逆时针转到 OP 的角。
    同一枚点有无穷多组极坐标：(ρ,θ+2kπ)，以及负径约定下的 (−ρ,θ+π)。
    拖动 P 同时改 ρ 与 θ；极轴、同心圆与等分射线给出读数的参照。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H, { side: true });
+  B.setLegend([['blue', '极轴'], ['orange', '极角 $\\theta$'], ['gold', '极径 $\\rho$']]);
   const st = { r: 2, deg: 60, grid: true, labs: true };
   const PRE = [
     { nm: '① 60°', r: 2, deg: 60 },
@@ -16,8 +18,9 @@ export function createBoard(root) {
     { nm: '④ 0°', r: 2.5, deg: 0 },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [44, 30, 780, 390], 10);
-  const cA = B.chipM('极坐标'), cR = B.chipM('极径'), cE = B.chipM('等价表示'), cJ = B.chipM('判读');
+  const cA = B.readout('极坐标'), cR = B.readout('极径'), cE = B.formula('等价表示'), cJ = B.chipM('判读');
 
+  B.chipRow.classList.add('paired-notes');
   B.renderFn = () => {
     const O = V(m.px(0), m.py(0));
     const th = st.deg * Math.PI / 180;

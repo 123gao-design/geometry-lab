@@ -8,27 +8,29 @@ export function createBoard(root) {
   const vx = 211, cy = 250, screen = 717;
   const st = { p: 170, u: 61, front: true, normal: true, pulse: true };
   const points = [-195, -121, 117, 197];
-  let phase = .42;
+  let phase = 0, pulses = [];
   const ptOf = u => V(vx + u * u / (2 * st.p), cy + u);
   const focus = () => V(vx + st.p / 2, cy);
-  const angle = B.chip('相对切线的角'), path = B.chip('入射段 + 反射段'), wave = B.chip('同一波前的光程差');
+  const angle = B.readout('相对切线的角'), path = B.readout('入射段 + 反射段'), wave = B.readout('同一波前的光程差');
 
   B.slider('焦参数 p', 120, 200, 1, st.p, p => { st.p = p; B.render(); });
-  B.toggleBtn('显示光脉冲', true, value => { st.pulse = value; B.render(); });
-  B.toggleBtn('显示法线', true, value => { st.normal = value; B.render(); });
-  B.toggleBtn('显示发射面', true, value => { st.front = value; B.render(); });
-  B.btn('发送同一波前', () => {
+  function play() {
     B.cancelRaf();
-    let start;
+    if (!st.pulse) return;
+    let previous;
     const tick = now => {
-      start ??= now;
-      phase = Math.min(1, (now - start) / 3600);
-      B.render();
-      if (phase < 1) B.raf(tick);
-      else B.cancelRaf();
+      if (previous != null) phase += Math.min(now - previous, 80) / 3600;
+      previous = now;
+      if (phase >= 1.1) { phase = 0; B.cancelRaf(); }
+      for (const update of pulses) update(Math.min(1, phase));
+      B.raf(tick);
     };
     B.raf(tick);
-  }, { pri: true });
+  }
+  const light = B.toggleBtn('显示光脉冲', true, value => { st.pulse = value; B.render(); play(); });
+  B.toggleBtn('显示法线', true, value => { st.normal = value; B.render(); });
+  B.toggleBtn('显示发射面', true, value => { st.front = value; B.render(); });
+  B.btn('发送同一波前', () => { phase = 0; light.set(true); B.render(); play(); }, { pri: true });
   B.handle({
     get: () => ptOf(st.u), set: q => { st.u = Math.max(-214, Math.min(214, q.y - cy)); },
     color: plotInk.teal, label: 'P', lo: [13, -13],
@@ -44,7 +46,7 @@ export function createBoard(root) {
   B.renderFn = () => {
     const f = focus(), contact = ptOf(st.u), lx = vx - st.p / 2;
     const lightPath = P => screen - P.x + dist(P, f);
-    B.seg(V(20, cy), V(W - 27, cy), { stroke: plotInk.axis, 'stroke-width': 1.2 });
+    B.arrow(V(20, cy), V(W - 27, cy), { stroke: plotInk.axis, 'stroke-width': 1.2, head: 7, wide: 3 });
     for (const [x, label] of [[lx, '准线 ℓ'], [screen, '发射面']]) {
       if (x === screen && !st.front) continue;
       B.inf(V(x, 0), V(x, 1), { stroke: plotInk.guide, 'stroke-width': 1.25, 'stroke-dasharray': '5 7' });
@@ -55,18 +57,24 @@ export function createBoard(root) {
     mk('polyline', { points: trace, fill: 'none', stroke: plotInk.teal, 'stroke-width': 3 }, B.dyn);
 
     const total = lightPath(contact);
+    pulses = [];
     for (const [i, P] of [...points.map(ptOf), contact].entries()) {
       const selected = i === points.length;
       const source = V(screen, P.y);
       ray(source, P, selected ? plotInk.copper : plotInk.rule, selected);
       ray(P, f, selected ? plotInk.green : plotInk.rule, selected);
       if (!st.pulse) continue;
-      const incident = screen - P.x, traveled = phase * total;
-      const pulse = traveled < incident
-        ? lerp(source, P, traveled / incident)
-        : lerp(P, f, Math.min(1, (traveled - incident) / dist(P, f)));
-      mk('circle', { cx: pulse.x, cy: pulse.y, r: selected ? 8 : 6, fill: plotInk.pulse }, B.dyn);
-      B.dot(pulse, selected ? 3.8 : 2.6, { fill: plotInk.amber });
+      const incident = screen - P.x, reflected = dist(P, f);
+      const group = mk('g', { class: 'wave-pulse' }, B.dyn);
+      mk('circle', { r: selected ? 8 : 6, fill: plotInk.pulse }, group);
+      mk('circle', { r: selected ? 3.8 : 2.6, fill: plotInk.gold }, group);
+      const update = fraction => {
+        const traveled = fraction * total;
+        const q = traveled < incident ? lerp(source, P, traveled / incident) : lerp(P, f, (traveled - incident) / reflected);
+        group.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ')');
+      };
+      pulses.push(update);
+      update(Math.min(1, phase));
     }
     const v = contact.y - cy, tangent = V(v, st.p), normal = norm(V(st.p, -v));
     B.inf(contact, add(contact, tangent), { stroke: plotInk.ink, 'stroke-width': 1.65 });
@@ -92,5 +100,6 @@ export function createBoard(root) {
     wave(fmt(error, 4) + ' · 同时到达 F', 'ok');
   };
   B.render();
+  play();
   return B;
 }

@@ -3,14 +3,16 @@
    折线 A→P→B 的长度 |PA|+|PB| 不小于 |A′B|，取等时 P 恰好是 A′B 与 x 轴的交点；
    A、B 分居两侧时不必作对称点，直接连 AB，|PA|+|PB| 不小于 |AB|。
    拖动 A、B 让 B 越过 x 轴，可以看到两种情形互相转化。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '第一段折线'], ['green', '第二段折线']]);
   const st = { ax: 1, ay: 1.6, bx: 6.2, by: 2.2, px: 2.4, grid: true, labs: true };
   const m = B.isoFit(-0.8, 9.2, -2.7, 3.3, [44, 28, 760, 392], 10);
-  const cD = B.chipM('两段距离'), cL = B.chipM('下界'), cR = B.chipM('判读');
+  const cD = B.readout('两段距离'), cL = B.readout('下界'), cR = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const P2 = (x, y) => V(m.px(x), m.py(y));
 
@@ -80,16 +82,19 @@ export function createBoard(root) {
     return V(x, y);
   };
   B.handle({
+    showLabel: false,
     color: '#ffd166', r: 7, label: 'A', lo: [-18, -8],
     get: () => P2(st.ax, st.ay),
     set: p => { const q = clampA(p); st.ax = q.x; st.ay = q.y; },
   });
   B.handle({
+    showLabel: false,
     color: '#7ee787', r: 7, label: 'B', lo: [10, -8],
     get: () => P2(st.bx, st.by),
     set: p => { const q = clampA(p); st.bx = q.x; st.by = q.y; },
   });
   B.handle({
+    showLabel: false,
     color: '#ff9e4a', r: 7, label: 'P', lo: [2, 18],
     get: () => P2(st.px, 0),
     set: p => { st.px = Math.max(m.X0 + .2, Math.min(m.X1 - .2, (p.x - m.px(0)) / m.s)); },

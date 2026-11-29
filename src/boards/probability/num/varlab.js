@@ -2,13 +2,15 @@
    取值固定为 0..4，权重按「离中心 2 越远越轻」分配，集中程度由一个滑块控制。
    柱高是概率，金带是 μ±σ：分布越集中，带越窄，方差与标准差越小。
    方差是「偏离期望的平方」按概率加权求平均，标准差取它的算术平方根。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '概率'], ['gold', '标准差区间'], ['mint', '期望', 'dashed']]);
   const st = { c: .7 };
-  const cE = B.chipM('E(X)'), cD = B.chipM('D(X)'), cS = B.chipM('σ(X)'), cJ = B.chipM('判读');
+  const cE = B.readout('E(X)'), cD = B.readout('D(X)'), cS = B.readout('σ(X)'), cJ = B.chipM('判读');
 
   const f3 = v => v.toFixed(3);
 
@@ -25,7 +27,7 @@ export function createBoard(root) {
 
     // μ±σ 带
     const xl = PX(E - sd), xr = PX(E + sd);
-    B.dyn.appendChild(mk('rect', { x: xl, y: 66, width: xr - xl, height: YB - 66, fill: 'rgba(255,209,102,.55)', stroke: 'none' }, B.dyn));
+    B.dyn.appendChild(mk('rect', { x: xl, y: 66, width: xr - xl, height: YB - 66, fill: B.wash('gold', .55), stroke: 'none' }, B.dyn));
     B.dyn.appendChild(mk('line', { x1: PX(E), y1: 66, x2: PX(E), y2: YB, stroke: '#67e8f9', 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, B.dyn));
 
     ps.forEach((p, i) => {

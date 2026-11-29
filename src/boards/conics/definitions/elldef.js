@@ -11,7 +11,7 @@ export function createBoard(root) {
   const pt = t => V(st.cx + st.a * Math.cos(t), st.cy + bOf() * Math.sin(t));
   const F1 = () => V(st.cx - st.c, st.cy), F2 = () => V(st.cx + st.c, st.cy);
 
-  const cSum = B.chipM('$|PF_1|+|PF_2|$'), cPar = B.chip('参数'), cE = B.chip('离心率');
+  const cSum = B.readout('$|PF_1|+|PF_2|$'), cPar = B.readout('参数'), cE = B.readout('离心率');
 
   // a、c 需保持 c ≤ a − 25（否则 b 虚了）
   const syncSliders = () => {
@@ -39,8 +39,8 @@ export function createBoard(root) {
     const { cx, cy, a, c } = st, b = bOf(), f1 = F1(), f2 = F2(), P = pt(st.t);
     const tracing = st.trace > -4;
     // 坐标轴
-    B.seg(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
-    B.seg(V(cx, 18), V(cx, H - 18), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
+    B.arrow(V(cx, H - 18), V(cx, 18), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     // 椭圆（作图动画中：已画部分实线、未画部分虚线预告）
     if (tracing) {
       drawEll(-Math.PI, Math.PI, { stroke: plotInk.axis, 'stroke-width': 1.6, 'stroke-dasharray': '5 5' });

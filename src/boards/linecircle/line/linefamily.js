@@ -3,16 +3,18 @@
         ② 平行直线系（斜率固定，截距成串）
         ③ 过两直线交点的直线系 l₁+λl₂=0（λ 滑块转动，λ=1 得 x=2、λ=−1 得 y=1）
    读数：束心或交点 / 参数 / 当前直线 / 判读。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '当前直线']]);
   const st = { mode: 0, k: 0.8, b: 0.9, lam: 1, px: 1.3, py: 1.2, grid: true, labs: true };
   const m = B.isoFit(-4.6, 4.8, -3.2, 3.3, [44, 30, 760, 392], 10);
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const add = v => (v >= 0 ? '+' : '') + fz(v);
-  const cA = B.chipM('束心或交点'), cB = B.chipM('参数'), cC = B.chipM('当前直线'), cD = B.chipM('判读');
+  const cA = B.readout('束心或交点'), cB = B.readout('参数'), cC = B.readout('当前直线'), cD = B.chipM('判读');
 
   const lineAt = (A, Bq, C, at) => { // Ax+By+C=0 在视野内的一段
     if (Math.abs(Bq) < 1e-9) {
@@ -62,7 +64,7 @@ export function createBoard(root) {
       // l₁: x+y−3=0，l₂: x−y−1=0，交点 P(2,1)
       lineAt(1, 1, -3, { stroke: '#5cadff', 'stroke-width': 2.1, 'stroke-opacity': .95 });
       lineAt(1, -1, -1, { stroke: '#4ade80', 'stroke-width': 2.1, 'stroke-opacity': .95 });
-      B.text(V(m.px(4.3), m.py(4.3 - 3) - 9), 'l₁', { 'font-size': 12, 'font-weight': 700, fill: '#5cadff' });
+      B.text(V(m.px(4.3), m.py(3 - 4.3) - 9), 'l₁', { 'font-size': 12, 'font-weight': 700, fill: '#5cadff' });
       B.text(V(m.px(4.3), m.py(4.3 - 1) - 9), 'l₂', { 'font-size': 12, 'font-weight': 700, fill: '#4ade80' });
       const A = 1 + st.lam, Bq = 1 - st.lam, C = -3 - st.lam;
       lineAt(A, Bq, C, { stroke: '#ffd166', 'stroke-width': 2.4 });

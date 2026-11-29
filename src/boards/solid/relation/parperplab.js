@@ -2,8 +2,9 @@
    单位正方体 A B C D - A₁B₁C₁D₁ 当骨架，四档依次高亮：
    ① 线面平行 ② 线面垂直 ③ 面面平行 ④ 面面垂直。
    高亮的线用金色实线、面用半透明色块，垂直处画直角标记，面面垂直处再画二面角的平面角。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, arc3, rightMark3, orbit } from '../../../lib/solid3d.js';
 
 const V = {
   A: v3(0, 0, 0), B: v3(1, 0, 0), C: v3(1, 1, 0), D: v3(0, 1, 0),
@@ -24,13 +25,15 @@ const NAME = { A: 'A', B: 'B', C: 'C', D: 'D', A1: 'A₁', B1: 'B₁', C1: 'C₁
 
 export function createBoard(root) {
   const W = 800, H = 470;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H, { side: true });
+  B.chipRow.classList.add('paired-notes');
+  B.setLegend([['blue', '底面$ABCD$']]);
   const cam = makeCam({ cx: 400, cy: 208, s: 160, cz: 0.5 });
   const st = { mode: 0 };
-  const cA = B.chipM('对象'), cB = B.chipM('平面'), cC = B.chipM('关系'), cD = B.chipM('判据');
+  const cA = B.readout('对象'), cB = B.readout('平面'), cC = B.chipM('关系'), cD = B.chipM('判据');
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     cam.cz = 0.5;
 
     // 骨架：浅色面 + 全部棱

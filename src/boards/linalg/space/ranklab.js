@@ -2,14 +2,17 @@
    三个平面是三条方程。把它们画在同一块空间里，公共部分只有三种可能：
    交于一点（秩 3，唯一解）、交于一条直线（秩 2，无穷多解）、没有公共点（秩不等，无解）。
    拖 d₃ 移动第三个平面，看公共部分在点、线、空三态之间切换。 */
-import { Board, fmt } from '../../../lib/board.js';
-import { v3, makeCam, Scene, orbit, add3, mul3, dot3, unit3, len3, cross3, lerp3 } from '../../../lib/solid3d.js';
+import { fmt } from '../../../lib/board.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, orbit, add3, mul3, planePoly } from '../../../lib/solid3d.js';
 
 const R = 2.5;
 
 export function createBoard(root) {
-  const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const W = 526, H = 385;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.setLegend([['blue', '第一个平面'], ['orange', '第二个平面'], ['green', '第三个平面']]);
   const cam = makeCam({ cx: 320, cy: 250, s: 84, cz: .2, yaw: .86, pitch: .40 });
   const st = { pre: 0, d3: 1 };
   const PRE = [
@@ -18,33 +21,10 @@ export function createBoard(root) {
     { nm: '③ 无公共点', n3: [2, 2, 2], d3: 4 },
   ];
 
-  const cR = B.chipM('秩 (A)'), cQ = B.chipM('秩 (A|b)'), cS = B.chipM('解的个数'), cJ = B.chipM('判读');
+  const cR = B.readout('秩 (A)'), cQ = B.readout('秩 (A|b)'), cS = B.chipM('解的个数'), cJ = B.chipM('判读');
 
-  // 立方体棱（用于裁出平面多边形）
-  const CV = [];
-  for (let i = 0; i < 8; i++) CV.push(v3(i & 1 ? R : -R, (i >> 1) & 1 ? R : -R, (i >> 2) & 1 ? R : -R));
-  const CE = [];
-  for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) CE.push([CV[i], CV[i | b]]);
-
-  const planePoly = (n0, d0) => {
-    // 先把法向量单位化：后面 Gram-Schmidt 与叉积都假定 |n| = 1
-    const nn = len3(n0) || 1;
-    const n = mul3(n0, 1 / nn), d = d0 / nn;
-    const pts = [];
-    CE.forEach(([p, q]) => {
-      const fp = dot3(n, p) - d, fq = dot3(n, q) - d;
-      if (Math.abs(fp) < 1e-9) pts.push(p);
-      if (fp * fq < 0) pts.push(lerp3(p, q, fp / (fp - fq)));
-    });
-    if (pts.length < 3) return [];
-    const c = mul3(pts.reduce((a, p) => add3(a, p), v3(0, 0, 0)), 1 / pts.length);
-    let e1 = unit3(v3(1, 0, 0));
-    if (Math.abs(dot3(e1, n)) > .9) e1 = unit3(v3(0, 1, 0));
-    e1 = unit3(add3(e1, mul3(n, -dot3(e1, n))));
-    const e2 = cross3(n, e1);
-    return pts.map(p => ({ p, a: Math.atan2(dot3(add3(p, mul3(c, -1)), e2), dot3(add3(p, mul3(c, -1)), e1)) }))
-      .sort((u, v) => u.a - v.a).map(o => o.p);
-  };
+  B.chipRow.classList.add('paired-notes');
+  const equations = B.sideFormula('三个平面'), common = B.sideFormula('公共部分'), condition = B.sideFormula('有效约束');
 
   const rref = rows => {
     const M = rows.map(r => r.slice());
@@ -72,7 +52,7 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
     const pr = PRE[st.pre];
     const rows = [
       [1, 1, 1, 1.5],
@@ -84,10 +64,10 @@ export function createBoard(root) {
 
     // 三个平面
     const COL = ['#5cadff', '#ff9e4a', '#4ade80'];
-    rows.forEach((r, i) => {
-      const n = v3(r[0], r[1], r[2]);
-      const poly = planePoly(n, r[3]);
-      if (poly.length >= 3) cs.poly(poly, { fill: COL[i], op: .085, stroke: COL[i], w: 1.3, lineOp: .55 });
+    const faces = rows.map(([nx, ny, nz, d]) => planePoly(nx, ny, nz, -d, R));
+    cs.fitPoints(faces.flat(), 24);
+    faces.forEach((poly, i) => {
+      if (poly.length >= 3) cs.poly(poly, { fill: COL[i], op: .12, stroke: COL[i], w: 1.3, lineOp: .65 });
     });
 
     // 解集：一点、一条直线，或空
@@ -98,7 +78,7 @@ export function createBoard(root) {
       piv.forEach((c, i) => { x0[c] = M[i][3]; });
       if (!free.length) {
         const p = v3(x0[0], x0[1], x0[2]);
-        cs.dot(p, 7, { fill: '#ffd166', stroke: '#0a0d14', w: 1.6 });
+        cs.dot(p, 5, { fill: '#ffd166', bias: 10 });
         info = `交于一点 (${fmt(x0[0], 2)}, ${fmt(x0[1], 2)}, ${fmt(x0[2], 2)})`;
         cs.label(p, 'P', { dx: 14, dy: -8, size: 13, fill: '#ffd166' });
       } else {
@@ -125,14 +105,11 @@ export function createBoard(root) {
       info = '三块平面没有公共点';
     }
 
-    const X = 590;
-    B.textM({ x: X, y: 78 }, '$\\begin{cases}x+y+z=1.5\\\\x-y=0.4\\\\' + `${fmt(pr.n3[0], 0)}x+${fmt(pr.n3[1], 0)}y+${fmt(pr.n3[2], 0)}z=${fmt(st.d3, 1)}` + '\\end{cases}$', { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'start' });
-    B.textM({ x: X, y: 162 }, `$r(A)=${rankA},\\quad r(A|b)=${rankB}$`, { 'font-size': 14, fill: '#c084fc', 'text-anchor': 'start' });
-    B.textM({ x: X, y: 198 }, rankB > rankA ? '$r(A)<r(A|b)$：无解' : rankA === 3 ? '$r(A)=r(A|b)=3$：唯一解' : `$r(A)=r(A|b)=${rankA}<3$：无穷多解`, { 'font-size': 12.5, fill: rankB > rankA ? '#ff7b8a' : rankA === 3 ? '#4ade80' : '#ffd166', 'text-anchor': 'start' });
-    B.textM({ x: X, y: 236 }, info, { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM({ x: X, y: 274 }, '秩 = 线性无关的方程个数', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM({ x: X, y: 296 }, '= 有效约束的条数', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM({ x: X, y: 332 }, rankB > rankA ? '第三个平面与前两个平行且错开：永远碰不到那条交线' : rankA === 2 ? '两个平面相交于一条直线，第三个平面恰好包含它' : '三个平面两两相交，公共部分收缩成一点', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
+    const third = st.pre === 0 ? 'x+2y-z' : '2x+2y+2z';
+    equations(`$\\begin{cases}x+y+z=1.5\\\\x-y=0.4\\\\${third}=${fmt(st.d3, 1)}\\end{cases}$`);
+    common(info);
+    condition(rankB > rankA ? '第三个平面与第一个平行且错开，没有点能同时满足这两条方程。'
+      : rankA === 2 ? '第三个平面与第一个重合，只剩两条独立约束。' : '三个法向量线性无关，三条方程各提供一条独立约束。');
 
     cR(`$${rankA}$`);
     cQ(`$${rankB}$`);
@@ -153,7 +130,7 @@ export function createBoard(root) {
 
   const dsl = B.slider('第三个平面常数', -1, 4, .1, st.d3, v => { st.d3 = v; B.render(); }, 'd3');
 
-  B.btn('重置视角', () => { cam.yaw = .86; cam.pitch = .40; B.render(); });
+  B.switchGroup.appendChild(B.btn('重置视角', () => { cam.yaw = .86; cam.pitch = .40; B.render(); }, { preset: false }));
   orbit(B, cam, () => B.render());
   B.hint('拖动旋转：三块平面的公共部分只可能是点、直线或空');
   B.render();

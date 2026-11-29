@@ -2,14 +2,16 @@
    同一条直线由两点 A、B 确定。拖动 A、B，五种形式同步改写：
    点斜式、斜截式、两点式、截距式、一般式。
    截距式要求两个截距都存在且非零；竖直、水平与过原点的直线各自缺少某种形式。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['blue', '点 $A$', 'point'], ['green', '点 $B$', 'point']]);
   const st = { mode: 0, ax: 1, ay: 1, bx: 3, by: 2, grid: true, labs: true };
   const m = B.isoFit(-2.2, 5.2, -1.6, 4.6, [44, 30, 760, 390], 10);
-  const cAB = B.chipM('两点坐标'), cK = B.chipM('斜率与倾斜角'), cE = B.chipM('当前形式'), cJ = B.chipM('判读');
+  const cAB = B.readout('两点坐标'), cK = B.readout('斜率与倾斜角'), cE = B.readout('当前形式'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const near = v => Math.abs(v) < 5e-3;
   const vert = () => Math.abs(st.bx - st.ax) < 1e-9;
@@ -104,6 +106,7 @@ export function createBoard(root) {
     y: Math.max(m.py(4.4), Math.min(m.py(-1.4), p.y)),
   });
   B.handle({
+    showLabel: false,
     color: '#5cadff', r: 7, label: 'A', lo: [-9, -9],
     get: () => V(m.px(st.ax), m.py(st.ay)),
     set: p => {
@@ -114,6 +117,7 @@ export function createBoard(root) {
     },
   });
   B.handle({
+    showLabel: false,
     color: '#7ee787', r: 7, label: 'B', lo: [9, -9],
     get: () => V(m.px(st.bx), m.py(st.by)),
     set: p => {

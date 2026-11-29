@@ -5,7 +5,7 @@
     :toc="[{ id: 'a1-basis', t: '取基向量' }, { id: 'a1-mid', t: '中线与重心' }, { id: 'a1-para', t: '平行与垂直' }, { id: 'a1-pit', t: '等式、基底与方向' }]">
     <div class="note good">用向量解平面几何题，第一步是选一组<strong>基底</strong>：取两个不共线的向量 <Katex tex="\vec e_1" />、<Katex tex="\vec e_2" />，平面内任何一个向量都能写成 <Katex tex="\lambda_1\vec e_1+\lambda_2\vec e_2" />，而且系数唯一。常见做法是取三角形的两条边，或平行四边形的两条邻边。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createGeometry" />
+      <BoardMount class="vector-board" :factory="createGeometry" />
       <div class="cap">图 应1 · <b>三角形中线与重心</b>：以 <Katex tex="A" /> 为公共起点，记 <Katex tex="\overrightarrow{AB}=\vec a" />、<Katex tex="\overrightarrow{AC}=\vec b" />。金色虚线是 <Katex tex="BC" /> 边上的中线，紫、青两条是另外两条中线，红色点是三线交点 <Katex tex="G" />。看点：拖动 <Katex tex="B" />、<Katex tex="C" /> 改变三角形形状，三条中线始终交于一点，且 <Katex tex="AG:GM=2:1" /> 始终成立；④ 把三点拖成共线，中线重合，重心不再有意义。</div>
     </div>
 

@@ -3,18 +3,20 @@
    求和 Sₙ；右侧把 Sₙ 随 n 的变化画出来，与精确值那条绿线对照。
    区域上取 f=1+x²y²（非负，便于把积分读成曲顶柱体的体积；且中心点取值的误差按 h² 缩小，
    每加细一倍误差约为上次的四分之一，见右栏各点）。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const F = (x, y) => 1 + x * x * y * y;
 const L = 1.6, EXACT = L * L + (L ** 3 / 3) ** 2;
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.sideFormula("中点黎曼和")("$S_n=\\sum_{i,j} f(x_i^*,y_j^*)\\,\\Delta A$");
+  B.setLegend([["orange", "取样网格"], ["blue", "各次近似", "point"], ["green", "精确积分", "dashed"], ["gold", "当前近似", "point"]]);
   const st = { n: 8 };
-  const cN = B.chipM('分割'), cS = B.chipM('$S_n$'), cE = B.chipM('精确值'), cD = B.chipM('误差');
-  const mL = B.isoFit(-0.12, L + 0.12, -0.12, L + 0.12, [30, 26, 420, 342], 22);
-  const mR = B.mapFit(0, 21, 3.35, 4.5, [512, 62, 280, 290], 22);
+  const cN = B.readout('分割', 'orange'), cS = B.readout('$S_n$', 'gold'), cE = B.readout('精确值', 'green'), cD = B.readout('误差', 'blue');
+  const mL = B.isoFit(-0.12, L + 0.12, -0.12, L + 0.12, B.leftPlot, 18);
+  const mR = B.mapFit(0, 21, 3.35, 4.5, B.rightPlot, 18);
 
   B.renderFn = () => {
     const n = st.n, h = L / n;
@@ -31,10 +33,18 @@ export function createBoard(root) {
       const pts = `${px(xa).toFixed(1)},${py(ya).toFixed(1)} ${px(xa + h).toFixed(1)},${py(ya).toFixed(1)} ${px(xa + h).toFixed(1)},${py(ya + h).toFixed(1)} ${px(xa).toFixed(1)},${py(ya + h).toFixed(1)}`;
       mk('polygon', { points: pts, fill: '#ff9e4a', 'fill-opacity': op.toFixed(3), stroke: '#93a1b5', 'stroke-opacity': .45, 'stroke-width': .7 }, B.dyn);
     }
-    B.tex(V(mL.px(L / 2), mL.py(L) + 22), '$D$：$0\\le x\\le1.6$，$0\\le y\\le1.6$', { size: 12, color: '#ff9e4a', w: 260, anchor: 'mid' });
 
     // 右侧：Sₙ 随 n 收敛到精确值
-    B.grid({ ...mR, sx: 2, sy: 0.2, lx: 2, ly: 0.2, axLab: 'n', ayLab: 'S' });
+    B.grid({ ...mR, sx: 2, sy: 0.2, xt: [], ly: 0.2, axLab: 'n', ayLab: 'S' });
+    // 纵轴是放大后的积分值区间，分割数的刻度沿图底排列。
+    const baseline = mR.py(mR.Y0);
+    B.arrow(V(mR.px(0), baseline), V(mR.px(mR.X1), baseline),
+      { stroke: '#8fa3bd', 'stroke-width': 1.2, head: 8, wide: 4 });
+    for (let k = 4; k <= 20; k += 4) {
+      B.seg(V(mR.px(k), baseline), V(mR.px(k), baseline + 4), { stroke: '#8fa3bd' });
+      B.text(V(mR.px(k), baseline + 16), String(k), { fill: '#8fa3bd', 'font-size': 11 });
+    }
+    B.text(V(mR.px(mR.X1) - 7, baseline - 9), 'n', { fill: '#8fa3bd', 'font-size': 13 });
     B.seg(V(mR.px(0), mR.py(EXACT)), V(mR.px(20), mR.py(EXACT)), { stroke: '#4ade80', 'stroke-width': 1.8, 'stroke-dasharray': '6 4', 'stroke-opacity': .9 });
     B.tex(V(mR.px(20) - 6, mR.py(EXACT) - 8), '精确值', { size: 11.5, color: '#4ade80', w: 70, anchor: 'end' });
     for (let k = 1; k <= 20; k++) {
@@ -42,7 +52,7 @@ export function createBoard(root) {
       for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) s += F(i * hk + hk / 2, j * hk + hk / 2) * hk * hk;
       B.dot(V(mR.px(k), mR.py(s)), 2.6, { fill: '#5cadff', stroke: 'none' });
     }
-    B.dot(V(mR.px(n), mR.py(S)), 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
+    B.dot(V(mR.px(n), mR.py(S)), 5, { fill: '#ffd166' });
 
     cN(`$${n}\\times${n}$`);
     cS(`$${fmt(S, 4)}$`);

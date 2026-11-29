@@ -3,11 +3,13 @@
    互化公式：x=ρcosθ，y=ρsinθ；反过来 ρ²=x²+y²，tanθ=y/x（x≠0）。
    图中金色一支是 OP，横纵虚线是 P 到两轴的投影，橙色弧是极角。
    拖动 P：极坐标、直角坐标与两式逐项读数同时改。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['gold', '位置向量'], ['orange', '极角 $\\theta$']]);
   const st = { x: 1, y: 1.5, grid: true, labs: true };
   const PRE = [
     { nm: '① 第一象限', x: 1, y: 1.5 },
@@ -16,7 +18,7 @@ export function createBoard(root) {
     { nm: '④ 第四象限', x: 2, y: -1.5 },
   ];
   const m = B.isoFit(-4.4, 4.4, -3.3, 3.3, [44, 30, 780, 390], 10);
-  const cP = B.chipM('极坐标'), cC = B.chipM('直角坐标'), cF = B.chipM('互化'), cJ = B.chipM('判读');
+  const cP = B.readout('极坐标'), cC = B.readout('直角坐标'), cF = B.readout('互化'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
 
   B.renderFn = () => {

@@ -5,7 +5,7 @@
     :toc="[{ id: 'e2-euler', t: '欧拉公式' }, { id: 'e2-exp', t: '指数形式与乘除' }, { id: 'e2-root', t: '单位根' }, { id: 'e2-pit', t: '弧度、根数与求和' }]">
     <div class="note good"><strong>欧拉公式</strong>：对任意实数 <Katex tex="\theta" />，有 <Katex tex="\mathrm{e}^{\mathrm{i}\theta}=\cos\theta+\mathrm{i}\sin\theta" />。右边是单位圆上辐角为 <Katex tex="\theta" /> 的那个点，左边是一个指数。把两者并排放在一起，三角函数与指数函数就有了同一条通道。</div>
     <div class="board-wrap">
-      <BoardMount :factory="createEuler" />
+      <BoardMount class="vector-board single-preset-row" :factory="createEuler" />
       <div class="cap">图 欧2 · <b>欧拉公式与单位根</b>：蓝点是单位圆上的 <Katex tex="P" />，横纵虚线读出 <Katex tex="\cos\theta" /> 与 <Katex tex="\sin\theta" />，橙色弧是辐角。金色点把圆周等分，紫色边连成正 <Katex tex="n" /> 边形，这些分点就是 <Katex tex="z^n=1" /> 的全部根。看点：拖动 <Katex tex="P" /> 走一圈，<Katex tex="\theta" /> 从 <Katex tex="0" /> 增到 <Katex tex="360^\circ" />，坐标在余弦、正弦之间此消彼长；滑块把 <Katex tex="n" /> 从 2 拨到 8，分点数与相邻夹角同时改，<Katex tex="P" /> 落到某个根上时判读会点名是第几个。</div>
     </div>
 

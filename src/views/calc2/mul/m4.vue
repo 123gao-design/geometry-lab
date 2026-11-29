@@ -7,7 +7,7 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createGradField" />
-      <div class="cap">图 微4 · <b>方向导数与梯度</b>：暖橙是高处、冷蓝是低处，灰线是等值线；蓝箭头是梯度 <Katex tex="\nabla f" />，橙箭头是任取的方向 <Katex tex="l" />，绿色是梯度在 <Katex tex="l" /> 上的投影，其长度就是 <Katex tex="\dfrac{\partial f}{\partial l}" />。看点：把方向角转到与梯度同向，绿段最长；转到与等值线相切，绿段缩成一点，读数为零；再转过去变负，说明沿这个方向函数在减小。第三档 <Katex tex="f=x^2+4y^2" /> 的等值线是压扁的椭圆，梯度与等值线垂直，但不再指向原点。</div>
+      <div class="cap">图 微4 · <b>方向导数与梯度</b>：暖橙是高处、冷蓝是低处，灰线是等值线；蓝箭头是梯度 <Katex tex="\nabla f" />，橙箭头是任取的方向 <Katex tex="l" />，绿色是梯度在 <Katex tex="l" /> 上的投影，其有向投影值就是 <Katex tex="\dfrac{\partial f}{\partial l}" />。看点：把方向角转到与梯度同向，绿段最长；转到与等值线相切，绿段缩成一点，读数为零；再转过去变负，说明沿这个方向函数在减小。第三档 <Katex tex="f=x^2+4y^2" /> 的等值线是压扁的椭圆，梯度与等值线垂直，但不再指向原点。</div>
     </div>
 
     <h3 class="sec" id="m4-dir">方向导数</h3>
@@ -20,7 +20,7 @@
     <h3 class="sec" id="m4-grad">梯度</h3>
     <p>把方向导数的公式写成内积：</p>
     <p style="text-align:center"><Katex display tex="\frac{\partial f}{\partial l}=\nabla f\cdot\vec e_l=|\nabla f|\,\cos\theta," /></p>
-    <p>其中 <Katex tex="\theta" /> 是梯度与 <Katex tex="l" /> 的夹角。这个式子把方向导数的全部信息压进了一步：<b>方向导数就是梯度在 <Katex tex="l" /> 上的投影</b>。画板里绿段的长度正是这个投影，橙箭头转动，绿段随之伸缩。</p>
+    <p>其中 <Katex tex="\theta" /> 是梯度与 <Katex tex="l" /> 的夹角。这个式子把方向导数的全部信息压进了一步：<b>方向导数就是梯度在 <Katex tex="l" /> 上的投影</b>。画板里绿段标出投影的大小和方向，橙箭头转动，绿段随之伸缩。</p>
     <p>由此立即读出一串结论。因为 <Katex tex="\cos\theta\le1" />，方向导数在 <Katex tex="l" /> 与梯度同向时取最大值 <Katex tex="|\nabla f|" />；反向时取最小值 <Katex tex="-|\nabla f|" />；垂直时为零。梯度为零向量的点，所有方向的方向导数都是零。</p>
     <p>这些结论在三维也成立，只是梯度多一个分量：<Katex tex="\nabla f=(f_x,f_y,f_z)" />，方向余弦有三个，投影公式不变。</p>
 

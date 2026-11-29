@@ -2,14 +2,16 @@
    圆 C₁ 固定以原点为心，半径 r₁；圆 C₂ 的圆心可拖动，半径 r₂。
    比较圆心距 d 与 r₁+r₂、|r₁−r₂|：外离、外切、相交、内切、内含。
    相交时标出两个交点与公共弦；外切、内切时标出唯一公共点。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '第一个圆'], ['green', '第二个圆']]);
   const st = { cx: 2, cy: 0, r1: 2, r2: 1.5, grid: true, labs: true };
   const m = B.isoFit(-4.8, 5, -3.8, 3.8, [44, 30, 760, 390], 10);
-  const cE = B.chipM('两圆方程'), cD = B.chipM('圆心距与半径'), cR = B.chipM('位置关系'), cJ = B.chipM('交点与公共弦');
+  const cE = B.readout('两圆方程'), cD = B.readout('圆心距与半径'), cR = B.chipM('位置关系'), cJ = B.readout('交点与公共弦');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const dOf = () => Math.hypot(st.cx, st.cy);
   const relOf = () => {
@@ -88,6 +90,7 @@ export function createBoard(root) {
   }, { on: i === 0 }));
 
   B.handle({
+    showLabel: false,
     color: '#7ee787', r: 7, label: 'C₂', lo: [9, -9],
     get: () => V(m.px(st.cx), m.py(st.cy)),
     set: p => {

@@ -65,6 +65,7 @@ const Def2 = () => import('./views/conics/definitions/def2.vue');
 const Def3 = () => import('./views/conics/definitions/def3.vue');
 const Def4 = () => import('./views/conics/definitions/def4.vue');
 const Def5 = () => import('./views/conics/definitions/def5.vue');
+const Def6 = () => import('./views/conics/definitions/def6.vue');
 // 子专题二 · 光学性质与切线
 const Opt1 = () => import('./views/conics/optics/opt1.vue');
 const Opt2 = () => import('./views/conics/optics/opt2.vue');
@@ -294,6 +295,7 @@ const PN3 = () => import('./views/probability/num/n3.vue');
 const PT1 = () => import('./views/probability/stat/t1.vue');
 const PT2 = () => import('./views/probability/stat/t2.vue');
 const PT3 = () => import('./views/probability/stat/t3.vue');
+const PT4 = () => import('./views/probability/stat/t4.vue');
 // 子专题六 · 统计检验
 const PTJ1 = () => import('./views/probability/test/j1.vue');
 const PTJ2 = () => import('./views/probability/test/j2.vue');
@@ -792,6 +794,7 @@ export default [
   { path: '/conics/def3', component: Def3 },
   { path: '/conics/def4', component: Def4 },
   { path: '/conics/def5', component: Def5 },
+  { path: '/conics/def6', component: Def6 },
   // 子专题二 · 光学性质与切线
   { path: '/conics/opt1', component: Opt1 },
   { path: '/conics/opt2', component: Opt2 },
@@ -1013,6 +1016,7 @@ export default [
   { path: '/probability/t1', component: PT1 },
   { path: '/probability/t2', component: PT2 },
   { path: '/probability/t3', component: PT3 },
+  { path: '/probability/t4', component: PT4 },
   { path: '/probability/j1', component: PTJ1 },
   { path: '/probability/j2', component: PTJ2 },
   { path: '/probability/j3', component: PTJ3 },

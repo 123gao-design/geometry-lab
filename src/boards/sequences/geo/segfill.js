@@ -2,18 +2,20 @@
    把一条长为 L=a_1/(1−q) 的线段依次截下 a_1, a_1q, a_1q², …：第 k 段是第 k−1 段的 q 倍。
    截完 n 段后余下的空档恰为 L·qⁿ，所以 S_n=L−Lqⁿ=a_1(1−qⁿ)/(1−q)。
    局部坐标：线段 x∈[80,800]，基线 y=240。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 430;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['red', '剩余空档', 'dashed'], ['gold', '极限位置', 'dashed']]);
   const st = { a1: 4, q: 0.6, n: 4 };
   const PRE = [
     { nm: '① a₁=4, q=0.6', a1: 4, q: 0.6 },
     { nm: '② a₁=2, q=0.5', a1: 2, q: 0.5 },
     { nm: '③ a₁=6, q=0.7', a1: 6, q: 0.7 },
   ];
-  const cA = B.chipM('通项'), cR = B.chipM('剩余'), cL = B.chipM('极限和');
+  const cA = B.readout('通项'), cR = B.readout('剩余'), cL = B.readout('极限和');
 
   B.renderFn = () => {
     const { a1, q, n } = st;

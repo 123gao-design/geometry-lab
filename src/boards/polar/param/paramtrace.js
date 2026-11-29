@@ -2,14 +2,16 @@
    参数方程把点的横纵坐标分别写成同一个参数 t 的函数：t 每取一个值，给出一枚点，走遍定义域连成曲线。
    三种常见曲线：直线 x=1+t、y=2t−1；圆 x=2cos t、y=2sin t；抛物线 x=t²、y=2t。
    拖动 P 沿曲线走，金色实线是已经走过的轨迹，浅色是整条曲线；徽章给出参数方程、普通方程与当前点。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { CoordinateBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new CoordinateBoard(root, W, H);
+  B.setLegend([['gold', '已描出的轨迹'], ['gold', '动点 $M$', 'point']]);
   const st = { mode: 'line', t: 1, grid: true, labs: true };
   const m = B.isoFit(-4.4, 4.4, -3.3, 3.3, [44, 30, 780, 390], 10);
-  const cE = B.chipM('参数方程'), cN = B.chipM('普通方程'), cP = B.chipM('点 M'), cJ = B.chipM('判读');
+  const cE = B.readout('参数方程'), cN = B.readout('普通方程'), cP = B.readout('点 M'), cJ = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const RANGE = { line: [-4, 4], circle: [0, 2 * Math.PI], para: [-3, 3] };
   const START = { line: -4, circle: 0, para: -3 };
@@ -47,7 +49,7 @@ export function createBoard(root) {
         : `$x=t^2,\\quad y=2t\\quad(t\\in\\mathbb{R})$`);
     cN(st.mode === 'line' ? '$y=2x-3$'
       : st.mode === 'circle' ? '$x^2+y^2=4$' : '$y^2=4x$');
-    cP(`$${tc},\\quad M(${fz(P.x)},\\ ${fz(P.y)})$`);
+    cP(`$${tc}$，$M(${fz(P.x)},\\ ${fz(P.y)})$`);
     if (st.mode === 'line') {
       cJ('由 $x=1+t$ 解出 $t=x-1$，代入 $y=2t-1$ 得 $y=2x-3$；$t$ 每取一值给出直线上一点，$t$ 增大时点沿方向 $(1,2)$ 前进');
     } else if (st.mode === 'circle') {

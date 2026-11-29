@@ -4,13 +4,16 @@
    a 是整数时，舍去的部分恰好是 a² 的整数倍，于是 (1+a)^n 与 1+na 相差 a² 的倍数。
    画布把各项画成柱，保留的部分金色、其余淡蓝，柱高按平方根压缩（除以往上最高的那一根）。
    a 取小数时余项贴着轴线，右上方另开一格把它们单独放大，读数写成科学记数法。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.values.classList.add('single-reading-row');
+  B.setLegend([['gold', '保留项'], ['guide', '其余项']]);
   const st = { mode: 0, n: 5, a: 2 };
-  const cF = B.chipM('截断式'), cV = B.chipM('数值'), cJ = B.chipM('判读');
+  const cF = B.readout('截断式', 'gold'), cV = B.readout('数值', 'blue'), cJ = B.chipM('判读');
 
   const CN = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
   const sciTex = v => {
@@ -74,7 +77,7 @@ export function createBoard(root) {
       const ix0 = ins0, ix1 = 792, iy0 = 44, iy1 = 204;
       B.dyn.appendChild(mk('rect', {
         x: ix0, y: iy0, width: ix1 - ix0, height: iy1 - iy0, rx: 11,
-        fill: 'rgba(92,173,255,.05)', stroke: '#3f5f8f', 'stroke-width': 1,
+        fill: B.wash('blue', .05), stroke: '#3f5f8f', 'stroke-width': 1,
       }, B.dyn));
       B.text(V((ix0 + ix1) / 2, iy0 + 16), `余项放大：第 ${keep + 1} 项起`, { fill: '#8fa3bd', 'font-size': 11.5 });
       const tail = terms.slice(keep), nb = tail.length, mt = Math.max(...tail);
@@ -101,30 +104,29 @@ export function createBoard(root) {
     const total = terms.reduce((s, v) => s + v, 0);
     if (st.mode === 0) {
       const approx = terms[0] + terms[1] + (n >= 2 ? terms[2] : 0);
-      const err = total - approx, rel = err / total;
-      cF(`$1+${n}x+${CN(n, 2)}x^{2}=${approx.toFixed(4)}$`);
-      cV(`$(1+x)^{${n}}=${total.toFixed(6)}$`);
-      cJ(rel < 1e-3
-        ? `x=${a / 100} 时舍去第 3 项以后的部分，误差约 $${sciTex(err)}$，取到二次项已经够用`
-        : rel < 2e-2
-          ? `舍去的部分合计约 $${sciTex(err)}$，前两位小数还靠得住，再要精确就得带上三次项`
-          : `余项合计约 $${sciTex(err)}$，占真值的 ${(rel * 100).toFixed(0)}%，此时不宜舍去——a 取大了近似就失效`);
+      const err = terms.slice(3).reduce((sum, term) => sum + term, 0);
+      cF(`$1+${n}a+${CN(n, 2)}a^{2}=${+approx.toFixed(6)}$`);
+      cV(`$(1+${x})^{${n}}\\approx ${total.toFixed(6)}$`);
+      cJ(n === 2 ? '展开式只有三项，保留到二次项已得到精确值。'
+        : `$a=${x}$ 时，从三次项起的余项都为正。截断值比真值小约 $${sciTex(err)}$。`);
     } else {
       let q = 0;
       for (let k = 2; k <= n; k++) q += CN(n, k) * a ** (k - 2);
-      cF(`$1+${n}a=1+${n * a}$`);
+      cF(`$1+${n}a=${1 + n * a}$`);
       cV(`$${Math.round(total)}=${1 + n * a}+${a}^{2}\\times${q}$`);
-      cJ(`第三项起每项都含 a²，a=${a} 时舍去部分是 ${a}²×${q}，除以 ${a}² 余 1`);
+      cJ(`余项是 $a^2$ 的整数倍，所以真值与 $1+na$ 除以 $${a ** 2}$ 的余数相同，都是 $${(1 + n * a) % (a ** 2)}$。`);
     }
   };
 
   B.slider('指数 n', 2, 12, 1, st.n, v => { st.n = v; B.render(); }, 'n');
-  B.slider('参数 a', 1, 6, 1, st.a, v => { st.a = v; B.render(); }, 'a');
+  const parameter = B.slider('参数 a', 1, 6, 1, st.a, v => { st.a = v; B.render(); }, 'a',
+    (_, raw) => `参数 $a=${st.mode === 0 ? raw / 100 : raw}$`);
 
   const btns = [
     ['① 近似计算（a 取小数）', 0], ['② 整除性（a 取整数）', 1],
   ].map(([nm, md], i) => B.btn(nm, () => {
     st.mode = md;
+    parameter.sync(st.a);
     btns.forEach((b, j) => b.classList.toggle('on', j === i));
     B.render();
   }, { on: i === 0 }));

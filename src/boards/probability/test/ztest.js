@@ -1,7 +1,8 @@
 /* 图 检3 · 正态分布下的均值检验
    样本均值 x̄ 在 H₀ 成立时服从 N(μ₀, σ²/n)，标准化后 z = (x̄−μ₀)/(σ/√n) ~ N(0,1)。
    上图按检验方式画出拒绝域，下图把观测到的 z 之外的那部分面积涂成 p 值。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 function erf(x) {
   const s = Math.sign(x); x = Math.abs(x);
@@ -14,9 +15,10 @@ const dens = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['red', '拒绝域'], ['gold', '$p$值对应面积']]);
   const st = { xb: .5, n: 16, mode: 0 };
-  const cZ = B.chipM('z 的观测值'), cP = B.chipM('p 值'), cJ = B.chipM('判读');
+  const cZ = B.readout('z 的观测值'), cP = B.readout('p 值'), cJ = B.chipM('判读');
 
   const X0 = 110, XW = 640, za = -4.4, zb = 4.4;
   const px = z => X0 + (z - za) / (zb - za) * XW;

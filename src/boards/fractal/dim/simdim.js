@@ -1,51 +1,64 @@
-import { Board, V, mk } from '../../../lib/board.js';
+import { FractalBoard, buildKoch, polyline, presets } from '../fractal-board.js';
+import { V, mk } from '../../../lib/board.js';
 
-/* 相似维数机：把单位正方形每边分成 m 份，保留 N 个 1/m 小方块（示意），
-   由 N·r^D=1 解出 D=ln N/ln(1/r)。预设摆出四种常见自相似集的 (N,m) 组合。 */
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { m: 2, N: 4 };
-  const cN = B.chipM('副本数 $N$');
-  const cR = B.chipM('比例 $r$');
-  const cD = B.chipM('维数 $D$');
-  const cE = B.chipM('校验 $Nr^{D}$');
-
-  function fit() { if (st.N > st.m * st.m) st.N = st.m * st.m; }
-
+  const B = new FractalBoard(root, 460, 282), st = { m: 2, N: 4 };
+  const examples = [[2, 4], [3, 2], [3, 4], [2, 3]];
+  const names = ['正方形', '三分康托集', '科赫曲线', '谢尔宾斯基三角'];
+  const rule = B.sideFormula('尺度方程'), count = B.readout('副本数 $N$', 'blue');
+  const ratio = B.readout('缩放比 $r$', 'mint'), dim = B.readout('相似维数', 'gold'), check = B.readout('$Nr^D$', 'violet');
+  const judge = B.chipM('判读');
+  const mS = B.slider('每边份数 m', 2, 6, 1, st.m, v => {
+    st.m = v;
+    st.N = Math.min(st.N, v * v);
+    nS.sync(st.N);
+    B.render();
+  });
+  const nS = B.slider('保留格数 N', 2, 36, 1, st.N, v => { st.N = Math.min(v, st.m ** 2); nS.sync(st.N); B.render(); });
+  const mark = presets(B, names, i => {
+    [st.m, st.N] = examples[i];
+    mS.sync(st.m);
+    nS.max = st.m ** 2;
+    nS.sync(st.N);
+  });
   B.renderFn = () => {
-    const m = st.m, N = st.N, r = 1 / m;
-    const D = Math.log(N) / Math.log(m);
-    const S = 320, x0 = 250, y0 = 80, cell = S / m;
-    B.tex(V(410, 32), '每边分 $m$ 份，保留其中 $N$ 格（示意）', { size: 16, anchor: 'mid', w: 520 });
-    mk('rect', { x: x0, y: y0, width: S, height: S, fill: 'rgba(10,13,20,.25)', stroke: '#ffd166', 'stroke-width': 1.6 }, B.dyn);
-    for (let i = 0; i < m; i++) {
-      for (let j = 0; j < m; j++) {
-        const on = i * m + j < N;
-        mk('rect', { x: x0 + j * cell + 1.5, y: y0 + i * cell + 1.5, width: cell - 3, height: cell - 3,
-          fill: !on ? 'none' : (i === 0 && j === 0 ? 'rgba(255,158,74,.32)' : 'rgba(92,173,255,.2)'),
-          stroke: !on ? 'rgba(143,163,189,.22)' : (i === 0 && j === 0 ? '#ff9e4a' : '#5cadff'),
-          'stroke-width': on ? 1.4 : 1, 'stroke-dasharray': on ? '' : '3 5' }, B.dyn);
+    const { m, N } = st, D = Math.log(N) / Math.log(m);
+    nS.max = m * m;
+    nS.sync(N);
+    const mode = examples.findIndex(([x, y]) => x === m && y === N);
+    mark(mode);
+    const tones = ['#ffd166', '#5cadff', '#67e8f9', '#c084fc'];
+    if (mode === 1 || mode === 2) {
+      const pts = buildKoch([V(0, 0), V(1, 0)], 1);
+      const map = { px: x => 30 + 400 * x, py: y => 164 - 400 * y };
+      B.seg(V(30, 164), V(430, 164), { stroke: '#93a1b5', 'stroke-dasharray': '4 5' });
+      if (mode === 1) {
+        for (const i of [0, 2]) B.seg(V(map.px(i / 3), 164), V(map.px((i + 1) / 3), 164), { stroke: tones[i], 'stroke-width': 5 });
+      } else {
+        for (let i = 0; i < 4; i++) polyline(B, pts.slice(i, i + 2), map, { stroke: tones[i], 'stroke-width': 4 });
+      }
+    } else if (mode === 3) {
+      const h = 118, w = 2 * h / Math.sqrt(3);
+      for (const [i, [x, y]] of [[230, 24], [230 - w / 2, 24 + h], [230 + w / 2, 24 + h]].entries()) {
+        mk('polygon', { points: `${x},${y} ${x + w / 2},${y + h} ${x - w / 2},${y + h}`, fill: tones[i], 'fill-opacity': .26, stroke: tones[i] }, B.dyn);
+      }
+    } else {
+      const side = 244, cell = side / m;
+      for (let i = 0; i < m * m; i++) {
+        const keep = i < N, col = keep ? tones[i % 4] : '#93a1b5';
+        mk('rect', { x: (B.w - side) / 2 + i % m * cell + 1, y: 19 + Math.floor(i / m) * cell + 1, width: cell - 2, height: cell - 2,
+          fill: keep ? col : 'none', 'fill-opacity': .22, stroke: col, 'stroke-opacity': keep ? .85 : .36, 'stroke-dasharray': keep ? 'none' : '3 4' }, B.dyn);
       }
     }
-    B.tex(V(410, 392), `$N\\,r^{D}=${N}\\cdot\\left(\\frac1{${m}}\\right)^{${D.toFixed(3)}}\\approx 1$`, { size: 15, anchor: 'mid', w: 420 });
-    B.text(V(410, 416), D < 1 - 1e-9 ? '维数小于 1：比曲线还稀疏'
-      : Math.abs(D - 1) < 1e-9 ? '维数等于 1：与曲线同量级'
-        : D < 2 - 1e-9 ? '维数介于 1 与 2：比曲线密、比平面稀'
-          : '维数等于 2：铺满整个正方形', { 'font-size': 12, fill: '#8fa3bd' });
-    cN(`${N}`);
-    cR(`$\\frac1{${m}}$`);
-    cD(`$${D.toFixed(3)}$`);
-    cE('$1.000$');
+    B.setLegend([['gold', '首个保留副本'], ['blue', mode >= 0 ? names[mode] + '的生成规则' : '方格生成规则']]);
+    rule(`$D=\\ln ${N}/\\ln ${m}$`);
+    count(`$${N}$`);
+    ratio(`$1/${m}$`);
+    dim(`$${D.toFixed(3)}$`);
+    check(`$${(N * (1 / m) ** D).toFixed(3)}$`);
+    judge(`每个副本缩到原来的 $1/${m}$，保留 $${N}$ 个副本时满足 $Nr^D=1$`);
   };
-
-  const mS = B.slider('每边份数 m', 2, 6, 1, st.m, v => { st.m = v; fit(); nS.sync(st.N); B.render(); });
-  const nS = B.slider('保留格数 N', 2, 36, 1, st.N, v => { st.N = Math.min(v, st.m * st.m); if (st.N !== v) nS.sync(st.N); B.render(); });
-  B.btnM('正方形 $N=4$, $m=2$', () => { st.N = 4; st.m = 2; mS.sync(2); nS.sync(4); B.render(); });
-  B.btnM('三分康托 $N=2$, $m=3$', () => { st.N = 2; st.m = 3; mS.sync(3); nS.sync(2); B.render(); });
-  B.btnM('科赫 $N=4$, $m=3$', () => { st.N = 4; st.m = 3; mS.sync(3); nS.sync(4); B.render(); });
-  B.btnM('谢尔宾斯基 $N=3$, $m=2$', () => { st.N = 3; st.m = 2; mS.sync(2); nS.sync(3); B.render(); });
-  B.hintM('维数不必是整数：$D=\\dfrac{\\ln N}{\\ln(1/r)}$ 由副本数与缩放比共同决定');
+  B.hintM('四个预设展示一次替换；调节滑块可比较其他副本数和缩放比。');
   B.render();
   return B;
 }

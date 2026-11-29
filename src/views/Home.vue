@@ -81,7 +81,7 @@
       <span class="tag">已上线</span>
       <h3>圆锥曲线</h3>
       <p>五种定义与标准方程、光学性质与切线、仿射变换、参数方程与轨迹、直线与圆锥曲线、极点极线与配极理论。</p>
-      <span class="prog-box">已读 {{ conicsRead() }} / 32</span>
+      <span class="prog-box">已读 {{ conicsRead() }} / 34</span>
     </router-link>
     <router-link class="topic-card" to="/solid">
       <span class="tag">已上线</span>
@@ -99,7 +99,7 @@
       <span class="tag">已上线</span>
       <h3>概率与统计</h3>
       <p>样本空间与事件的运算、频率与几何概型；条件概率、全概率与贝叶斯；分布列、二项与超几何、正态与卡方分布；期望方差与协方差；抽样与直方图、线性回归；假设检验与独立性检验。</p>
-      <span class="prog-box">已读 {{ probRead() }} / 18</span>
+      <span class="prog-box">已读 {{ probRead() }} / 19</span>
     </router-link>
     <router-link class="topic-card" to="/numeric">
       <span class="tag">已上线</span>

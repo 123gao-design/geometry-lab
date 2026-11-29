@@ -1,100 +1,70 @@
-/* 图 连4 · 商空间：把正方形的边粘起来
-   左边一张正方形，箭头标出哪两条边粘、朝哪个方向粘；
-   右边把粘完的结果画成示意。
-   两对边同向粘 → 环面；一对同向、一对反向 → 克莱因瓶；
-   只粘一对且反向 → 莫比乌斯带。
-   同一张正方形，换箭头方向就换出一个新曲面。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { V, mk, TAU } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { modelButtons } from '../topology-board.js';
+
+const models = [['torus', '① 环面'], ['klein', '② 克莱因瓶'], ['mob', '③ 莫比乌斯带']];
+
+function surface(mode, u, v) {
+  const c = Math.cos, s = Math.sin;
+  let radius, z;
+  if (mode === 'mob') {
+    radius = 1.5 + .55 * v * c(u / 2);
+    z = .55 * v * s(u / 2);
+  } else if (mode === 'torus') {
+    radius = 1.4 + .57 * c(v);
+    z = .57 * s(v);
+  } else {
+    radius = 1.6 + .61 * (c(u / 2) * s(v) - s(u / 2) * s(2 * v));
+    z = .61 * (s(u / 2) * s(v) + c(u / 2) * s(2 * v));
+  }
+  const x = radius * c(u), y = radius * s(u), scale = mode === 'klein' ? 55 : 68;
+  return V(552 + scale * x, 164 + scale * (.50 * y - .87 * z));
+}
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { mode: 'torus' };
-
-  const cM = B.chipM('粘法'), cO = B.chipM('定向'), cE = B.chipM('三维');
-
-  const A = V(92, 104), Bp = V(332, 104), C = V(332, 344), D = V(92, 344);
-
-  function edge(p, q, col, lab, labAt) {
-    B.arrow(p, q, { stroke: col, fill: col, 'stroke-width': 2, head: 11, wide: 5 });
-    B.tex(V(labAt[0], labAt[1]), lab, { size: 14, color: col, anchor: 'mid', w: 30 });
-  }
-
-  function drawSquare() {
-    B.seg(A, Bp, { stroke: '#5c6a80', 'stroke-width': 1.6 });
-    B.seg(Bp, C, { stroke: '#5c6a80', 'stroke-width': 1.6 });
-    B.seg(C, D, { stroke: '#5c6a80', 'stroke-width': 1.6 });
-    B.seg(D, A, { stroke: '#5c6a80', 'stroke-width': 1.6 });
-
-    if (st.mode === 'torus') {
-      edge(V(112, 104), V(312, 104), '#5cadff', '$a$', [212, 88]);
-      edge(V(112, 344), V(312, 344), '#5cadff', '$a$', [212, 372]);
-      edge(V(92, 324), V(92, 124), '#ff9e4a', '$b$', [70, 224]);
-      edge(V(332, 324), V(332, 124), '#ff9e4a', '$b$', [356, 224]);
-    } else if (st.mode === 'klein') {
-      edge(V(112, 104), V(312, 104), '#5cadff', '$a$', [212, 88]);
-      edge(V(112, 344), V(312, 344), '#5cadff', '$a$', [212, 372]);
-      edge(V(92, 324), V(92, 124), '#ff9e4a', '$b$', [70, 224]);
-      edge(V(332, 124), V(332, 324), '#ff7b8a', '$b^{-1}$', [378, 224]);
-    } else {
-      edge(V(112, 104), V(312, 104), '#5cadff', '$a$', [212, 88]);
-      edge(V(312, 344), V(112, 344), '#ff7b8a', '$a^{-1}$', [212, 372]);
-      B.seg(V(92, 124), V(92, 324), { stroke: '#5c6a80', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' });
-      B.seg(V(332, 124), V(332, 324), { stroke: '#5c6a80', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' });
-      B.tex(V(66, 224), '不粘', { size: 11, color: '#5c6a80', anchor: 'mid', w: 40 });
-      B.tex(V(360, 224), '不粘', { size: 11, color: '#5c6a80', anchor: 'mid', w: 40 });
-    }
-    B.tex(V(212, 224), '一张正方形', { size: 12.5, color: '#8fa3bd', anchor: 'mid', w: 120 });
-  }
-
-  function drawTorus(cx, cy) {
-    mk('ellipse', { cx, cy, rx: 112, ry: 64, fill: '#5cadff', 'fill-opacity': .1, stroke: '#5cadff', 'stroke-width': 2 }, B.dyn);
-    mk('ellipse', { cx, cy, rx: 44, ry: 24, fill: '#0a0d14', stroke: '#5cadff', 'stroke-width': 1.6 }, B.dyn);
-    B.tex(V(cx, cy + 96), '环面', { size: 13, color: '#5cadff', anchor: 'mid', w: 60 });
-  }
-  function drawKlein(cx, cy) {
-    mk('ellipse', { cx, cy: cy + 34, rx: 96, ry: 60, fill: '#ff7b8a', 'fill-opacity': .1, stroke: '#ff7b8a', 'stroke-width': 2 }, B.dyn);
-    mk('circle', { cx: cx - 34, cy: cy - 66, r: 27, fill: 'none', stroke: '#ff7b8a', 'stroke-width': 2 }, B.dyn);
-    mk('path', {
-      d: `M ${cx - 52} ${cy - 44} C ${cx - 108} ${cy - 8} ${cx - 104} ${cy + 34} ${cx - 52} ${cy + 46}`,
-      fill: 'none', stroke: '#ff7b8a', 'stroke-width': 2,
-    }, B.dyn);
-    B.tex(V(cx + 8, cy + 20), '颈穿过瓶身', { size: 11, color: '#ff7b8a', w: 110 });
-    B.tex(V(cx, cy + 108), '克莱因瓶', { size: 13, color: '#ff7b8a', anchor: 'mid', w: 90 });
-  }
-  function drawMob(cx, cy) {
-    mk('polygon', {
-      points: `${cx - 96},${cy - 26} ${cx - 46},${cy - 70} ${cx + 72},${cy - 44} ${cx + 104},${cy + 6} ${cx + 52},${cy + 52} ${cx - 60},${cy + 24}`,
-      fill: '#4ade80', 'fill-opacity': .1, stroke: '#4ade80', 'stroke-width': 2,
-    }, B.dyn);
-    mk('path', {
-      d: `M ${cx - 96} ${cy - 26} C ${cx - 40} ${cy + 6} ${cx + 44} ${cy + 2} ${cx + 104} ${cy + 6}`,
-      fill: 'none', stroke: '#4ade80', 'stroke-width': 1.6, 'stroke-dasharray': '5 5',
-    }, B.dyn);
-    B.tex(V(cx, cy + 96), '莫比乌斯带（半圈扭转）', { size: 12.5, color: '#4ade80', anchor: 'mid', w: 220 });
-  }
-
+  const B = new PairedPlotBoard(root);
+  let mode = 'torus';
+  const pairs = B.readout('粘合边对数', 'blue'), boundary = B.readout('边界分支数', 'orange');
+  const orient = B.readout('定向性', 'mint'), rule = B.sideFormula('边的识别'), judge = B.chipM('判读');
   B.renderFn = () => {
-    drawSquare();
-    if (st.mode === 'torus') {
-      drawTorus(596, 224);
-      B.tex(V(W / 2, H - 84), '两对边各自同向粘合：两个方向都成了圈，闭合成环面，没有边界', { size: 12.5, color: '#8fa3bd', w: 620, anchor: 'mid' });
-      cM('两对同向', 'ok'); cO('可定向', 'ok'); cE('能放进三维', 'ok');
-    } else if (st.mode === 'klein') {
-      drawKlein(596, 214);
-      B.tex(V(W / 2, H - 84), '一对同向、一对反向：局部看还是平面，整体只有一个面，没有里外', { size: 12.5, color: '#8fa3bd', w: 620, anchor: 'mid' });
-      cM('一对反向', 'warn'); cO('不可定向', 'warn'); cE('必自交', 'warn');
-    } else {
-      drawMob(596, 210);
-      B.tex(V(W / 2, H - 84), '只粘一对、还反着粘：接口处转了半圈，走过一圈就翻到背面', { size: 12.5, color: '#8fa3bd', w: 620, anchor: 'mid' });
-      cM('一对反向', 'warn'); cO('不可定向', 'warn'); cE('能放进三维', 'ok');
+    const mob = mode === 'mob', klein = mode === 'klein', col = klein ? '#c084fc' : mob ? '#67e8f9' : '#5cadff';
+    const side = 194, x = 91, y = 66;
+    mk('rect', { x, y, width: side, height: side, fill: '#5cadff', 'fill-opacity': .07, stroke: 'none' }, B.dyn);
+    const edge = (a, b, color) => B.arrow(a, b, { stroke: color, head: 11, wide: 5, 'stroke-width': 2.4 });
+    edge(V(x, y), V(x + side, y), '#5cadff');
+    edge(V(x + (mob ? side : 0), y + side), V(x + (mob ? 0 : side), y + side), '#5cadff');
+    for (const xx of [x, x + side]) {
+      if (mob) B.seg(V(xx, y), V(xx, y + side), { stroke: '#93a1b5', 'stroke-width': 2, 'stroke-dasharray': '4 5' });
+      else {
+        const reverse = klein && xx !== x;
+        edge(V(xx, y + (reverse ? 0 : side)), V(xx, y + (reverse ? side : 0)), '#ff9e4a');
+      }
     }
+    const v0 = mob ? -1 : 0, v1 = mob ? 1 : TAU;
+    function mesh(point, count, major) {
+      const points = Array.from({ length: count + 1 }, (_, i) => {
+        const p = point(i / count);
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      });
+      mk('polyline', { points: points.join(' '), fill: 'none', stroke: col, 'stroke-width': major ? 2.1 : 1,
+        'stroke-opacity': major ? .95 : .44 }, B.dyn);
+    }
+    const levels = mob ? 4 : 12;
+    for (let j = 0; j <= levels - Number(!mob); j++) {
+      const v = v0 + (v1 - v0) * j / levels;
+      mesh(t => surface(mode, TAU * t, v), 100, j === 0 || (mob && j === levels));
+    }
+    for (let i = 0; i < 20; i++) mesh(t => surface(mode, TAU * i / 20, v0 + t * (v1 - v0)), 38, false);
+    B.plotTitles('正方形的粘边方向', models.find(([key]) => key === mode)[1].slice(2) + '的空间示意');
+    B.setLegend(mob ? [['blue', '反向配对的边'], ['guide', '自由边', 'dashed']]
+      : [['blue', '第一对边'], ['orange', '第二对边']]);
+    pairs(mob ? '$1$' : '$2$'); boundary(mob ? '$1$' : '$0$');
+    orient(mode === 'torus' ? '可定向' : '不可定向');
+    rule(mob ? '上下边反向识别，两条自由边首尾接成一个边界圈' : klein ? '上下边同向识别，左右边反向识别' : '上下边同向识别，左右边也同向识别');
+    judge(klein ? '三维示意中的自交处对应曲面上的不同点' : mob ? '沿带绕行一周，横向方向翻转' : '沿两个方向绕行，都能回到同一点并保持定向');
   };
-
-  B.btn('环面', () => { st.mode = 'torus'; B.render(); }, { pri: true });
-  B.btn('克莱因瓶', () => { st.mode = 'klein'; B.render(); });
-  B.btn('莫比乌斯带', () => { st.mode = 'mob'; B.render(); });
-  B.hintM('盯着 $a$、$b$ 的箭头：同向粘还是反向粘，只差分毫，曲面却换了里外');
+  modelButtons(B, models, key => { mode = key; });
+  B.hintM('配对同色边时，让箭头的起点对起点、终点对终点。');
   B.render();
   return B;
 }

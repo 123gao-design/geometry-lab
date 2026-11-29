@@ -3,11 +3,14 @@
    a 是横坐标（实部），b 是纵坐标（虚部），|z| 是原点到 Z 的距离；
    把 b 换成 −b 得到共轭复数，对应点关于实轴镜像。
    拖动 Z：坐标、模与共轭同步改写，落在两轴上的情形各自成判读。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H, { side: true });
+  B.values.classList.add('vertical-readings');
+  B.setLegend([['gold', '复数 $z$'], ['violet', '共轭 $\\bar z$', 'dashed']]);
   const st = { a: 3, b: 2, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般复数', a: 3, b: 2 },
@@ -16,10 +19,10 @@ export function createBoard(root) {
     { nm: '④ 零', a: 0, b: 0 },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cZ = B.chipM('复数'), cM = B.chipM('模'), cC = B.chipM('共轭'), cJ = B.chipM('判读');
+  const cZ = B.readout('复数'), cM = B.readout('模 $|z|$'), cC = B.readout('共轭'), cJ = B.chipM('判读');
 
-  const zt = (a, b) => Math.abs(b) < 1e-9 ? fmt(a, 1)
-    : `${fmt(a, 1)}${b < 0 ? '-' : '+'}${fmt(Math.abs(b), 1)}\\mathrm{i}`;
+  const zt = (a, b) => b === 0 ? String(a)
+    : `${a}${b < 0 ? '-' : '+'}${Math.abs(b)}\\mathrm{i}`;
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'Re', ayLab: 'Im', grid: st.grid, labs: st.labs });
@@ -41,7 +44,7 @@ export function createBoard(root) {
     if (st.b !== 0) {
       B.arrow(O, Zc, { stroke: '#c084fc', 'stroke-width': 2, head: 11, wide: 5, 'stroke-opacity': .9 });
       B.dot(Zc, 4.2, { fill: '#c084fc' });
-      B.text(V(Zc.x + 10, Zc.y + 16), 'z̄', { 'font-size': 13, fill: '#c084fc' });
+      B.text(V(Zc.x + 10, Zc.y + 16), '$\\bar z$', { 'font-size': 13, fill: '#c084fc' });
     }
     B.dot(Z, 4.6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.2 });
     B.text(V(Z.x + 10, Z.y - 12), 'Z', { 'font-size': 13, 'font-weight': 700, fill: '#ffd166' });
@@ -49,7 +52,9 @@ export function createBoard(root) {
 
     // 徽章
     cZ(`$z=${zt(st.a, st.b)}$`);
-    cM(`$|z|=\\sqrt{${fmt(st.a * st.a, 2)}+${fmt(st.b * st.b, 2)}}=${fmt(r, 2)}$`);
+    const rounded = fmt(r, 2);
+    const relation = Number(rounded) === r ? '=' : '\\approx';
+    cM(`$\\sqrt{${st.a ** 2}+${st.b ** 2}}$ $${relation}${rounded}$`);
     cC(`$\\bar z=${zt(st.a, -st.b)}$`);
     cJ(st.a === 0 && st.b === 0 ? '原点：z=0，实部与虚部都是 0，方向没有意义'
       : st.a === 0 ? '实部为 0：纯虚数，点落在虚轴上'

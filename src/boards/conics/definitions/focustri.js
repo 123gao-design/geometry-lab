@@ -20,7 +20,7 @@ export function createBoard(root) {
   };
   const F1 = () => V(st.cx - cur().c, st.cy), F2 = () => V(st.cx + cur().c, st.cy);
 
-  const cTh = B.chipM('$\\theta=\\angle F_1PF_2$'), cS = B.chip('S 实测'), cF = B.chip('公式值'), cErr = B.chip('相对误差');
+  const cTh = B.readout('$\\theta=\\angle F_1PF_2$'), cS = B.readout('S 实测'), cF = B.readout('公式值'), cErr = B.readout('相对误差');
 
   const clampCA = () => {
     const P = cur();
@@ -71,8 +71,8 @@ export function createBoard(root) {
 
   B.renderFn = () => {
     const { c } = cur(), b = bOf(), f1 = F1(), f2 = F2(), P = pt();
-    B.seg(V(24, st.cy), V(W - 24, st.cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
-    B.seg(V(st.cx, 18), V(st.cx, H - 18), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, st.cy), V(W - 24, st.cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
+    B.arrow(V(st.cx, H - 18), V(st.cx, 18), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     drawCurve({ stroke: plotInk.teal, 'stroke-width': 2.4 });
     // 焦点三角形
     mk('polygon', { points: `${P.x},${P.y} ${f1.x},${f1.y} ${f2.x},${f2.y}`, fill: plotInk.soft, stroke: 'none' }, B.dyn);
@@ -92,7 +92,7 @@ export function createBoard(root) {
     const S = 0.5 * r1 * r2 * Math.sin(th);
     const formula = isE() ? b * b * Math.tan(th / 2) : b * b / Math.tan(th / 2);
     cTh(`${fmt(th * 180 / Math.PI, 1)}°`);
-    cS(`½·r₁·r₂·sinθ = ${fmt(S, 1)}`);
+    cS(`$\\dfrac{1}{2}r_1r_2\\sin\\theta = ${fmt(S, 1)}$`);
     cF(`b²·${isE() ? 'tan' : 'cot'}(θ/2) = ${fmt(formula, 1)}`);
     cErr(fmt(Math.abs(S - formula) / Math.max(S, 1e-9) * 100, 3) + '%', Math.abs(S - formula) / Math.max(S, 1e-9) < 0.005 ? 'ok' : 'warn');
     B.hint(isE()

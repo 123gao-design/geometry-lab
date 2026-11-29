@@ -1321,7 +1321,7 @@ html.light .board.atlas-board{
 .chip[data-reading="orange"] { --reading-color: var(--pj-orange); }
 
 /* 三角排布的读数。图旁与图下共用排版，保留各画板自己的列宽与顺序。 */
-.board:is(.fn-board,.conic-board,.ineq-board) > .ctrl.chips .chip[data-reading] {
+.board:is(.fn-board,.conic-board,.ineq-board) > :is(.ctrl.chips, .chapter-readout-panel) .chip[data-reading] {
   display: flex;
   flex-flow: column nowrap;
   align-items: flex-start;
@@ -1341,13 +1341,13 @@ html.light .board.atlas-board{
   white-space: normal;
   font-variant-numeric: tabular-nums;
 }
-.board > .ctrl.chips .chip[data-reading] > b {
+.board > :is(.ctrl.chips, .chapter-readout-panel) .chip[data-reading] > b {
   color: var(--reading-color);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
 }
-.board > .ctrl.chips .chip[data-reading] > span {
+.board > :is(.ctrl.chips, .chapter-readout-panel) .chip[data-reading] > span {
   min-width: 0;
   max-width: 100%;
   font-size: 15px;
@@ -1356,9 +1356,9 @@ html.light .board.atlas-board{
   overflow: visible;
   overflow-wrap: anywhere;
 }
-.board > .ctrl.chips .chip[data-reading].warn > span { color: var(--pj-red); }
-.board > .ctrl.chips .chip[data-reading].val-tick,
-.board > .ctrl.chips .chip[data-reading].val-tick > span { animation: none; }
+.board > :is(.ctrl.chips, .chapter-readout-panel) .chip[data-reading].warn > span { color: var(--pj-red); }
+.board > :is(.ctrl.chips, .chapter-readout-panel) .chip[data-reading].val-tick,
+.board > :is(.ctrl.chips, .chapter-readout-panel) .chip[data-reading].val-tick > span { animation: none; }
 
 .board.subfamily-board > .ctrl.chips .chip:first-child,
 .board.subfamily-board > .ctrl.chips .chip:last-child { grid-column: 1 / -1; }
@@ -1409,3 +1409,27 @@ html.light .board.atlas-board{
 @container function-readings (max-width: 375px) {
   .fn-chapter-readings > .fn-reading-group { grid-template-columns: minmax(0, 1fr); }
 }
+
+.light-morph-overlay { position: fixed; z-index: 97; pointer-events: none; }
+.light-morph-overlay.board-float-morph { z-index: 101; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .paper-star-field[data-star-paper="light"], html.light .preview-stars { --paper-star-peak: .64; }
+  html:not(.no-anim):not([data-paper-breath="off"]) .paper-star-field {
+    opacity: var(--paper-star-peak, .86);
+  }
+  html:not(.no-anim):not([data-paper-breath="off"]) .paper-star-phase > circle {
+    stroke: currentColor;
+    stroke-opacity: .7;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: paper-star-breathe 3s ease-in-out var(--star-delay, 0s) infinite alternate;
+  }
+  .paper-star-phase.star-middle { --star-delay: -2s; }
+  .paper-star-phase.star-late { --star-delay: -4s; }
+}
+@keyframes paper-star-breathe {
+  from { opacity: .29; transform: scale(.92); stroke-width: 0; }
+  86%, to { opacity: 1; transform: scale(1.55); stroke-width: .85px; }
+}
+@media print { .light-morph-overlay { display: none; } }

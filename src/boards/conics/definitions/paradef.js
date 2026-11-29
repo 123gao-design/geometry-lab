@@ -10,14 +10,14 @@ export function createBoard(root) {
   const pt = t => V(st.vx + t * t / (2 * st.p), st.cy + t);
   const F = () => V(st.vx + st.p / 2, st.cy), LX = () => st.vx - st.p / 2;
 
-  const cPF = B.chip('|PF|'), cPQ = B.chip('|PQ|（到准线）'), cEq = B.chip('|PF| − |PQ|');
+  const cPF = B.readout('|PF|'), cPQ = B.readout('|PQ|（到准线）'), cEq = B.readout('|PF| − |PQ|');
   B.slider('焦参数 p', 70, 210, 1, st.p, v => { st.p = v; B.render(); });
   const tg = B.toggleBtn('显示通径', false, on => { st.latus = on; B.render(); });
 
   B.renderFn = () => {
     const { vx, cy, p } = st, f = F(), lx = LX(), P = pt(st.t), Q = V(lx, P.y);
     // 轴与准线
-    B.seg(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     B.seg(V(lx, 18), V(lx, H - 18), { stroke: plotInk.teal, 'stroke-width': 1.8, 'stroke-dasharray': '8 6' });
     B.text(V(lx, 32), '准线 l', { fill: plotInk.teal, 'font-size': 12.5 });
     // 抛物线 y² = 2p(x − vx)

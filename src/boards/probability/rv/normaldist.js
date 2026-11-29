@@ -2,7 +2,8 @@
    密度曲线 f(x)=1/(σ√(2π))·e^{−(x−μ)²/(2σ²)}，μ 定中心、σ 定胖瘦。
    金色阴影取 μ±kσ（k=1,2,3 三档），面积与 68.27%、95.45%、99.73% 逐一对应。
    σ 越小曲线越尖越高，但曲线下的总面积始终是 1。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { V, mk } from '../../../lib/board.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
 
 const erf = x => { // Abramowitz–Stegun 7.1.26，误差 < 1.5e-7
   const s = Math.sign(x), a = Math.abs(x);
@@ -13,9 +14,10 @@ const erf = x => { // Abramowitz–Stegun 7.1.26，误差 < 1.5e-7
 
 export function createBoard(root) {
   const W = 820, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '正态密度'], ['gold', '区间概率'], ['mint', '均值', 'dashed']]);
   const st = { mu: 0, sig: 1, k: 1 };
-  const cP = B.chipM('覆盖概率'), cR = B.chipM('区间'), cF = B.chipM('峰值密度'), cJ = B.chipM('判读');
+  const cP = B.readout('覆盖概率'), cR = B.readout('区间'), cF = B.readout('峰值密度'), cJ = B.chipM('判读');
 
   const dens = x => Math.exp(-((x - st.mu) ** 2) / (2 * st.sig ** 2)) / (st.sig * Math.sqrt(2 * Math.PI));
 
@@ -32,7 +34,7 @@ export function createBoard(root) {
       seg.push([m.px(x), m.py(dens(x))]);
     }
     const dpath = `M ${m.px(x0)} ${m.py(0)} ` + seg.map(([px, py]) => `L ${px} ${py}`).join(' ') + ` L ${m.px(x1)} ${m.py(0)} Z`;
-    B.dyn.appendChild(mk('path', { d: dpath, fill: 'rgba(255,209,102,.55)', stroke: 'none' }, B.dyn));
+    B.dyn.appendChild(mk('path', { d: dpath, fill: B.wash('gold', .55), stroke: 'none' }, B.dyn));
 
     B.plot(dens, m, { stroke: '#5cadff', 'stroke-width': 2.2, anchors: [mu, mu - sig, mu + sig] });
 

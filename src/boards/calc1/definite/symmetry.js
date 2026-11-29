@@ -1,8 +1,9 @@
 /* 图 定3 · 对称区间机：奇偶性先把一半抹掉
    在 [-a,a] 上左右各画一块有向面积：蓝块 [-a,0]、橙块 [0,a]。
    奇函数两块一正一负、大小相等，合起来为零；偶函数两块完全一样，合起来是两倍的右半。
-   版面：坐标系 46..610 × 58..382，右栏 636 起。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+ */
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const F = [
   { t: '① $\\sin x$（奇）', f: Math.sin, odd: true, xr: [-2.4, 2.4], yr: [-1.4, 1.4], xt: [-2, -1, 1, 2], yt: [-1, 1] },
@@ -12,10 +13,13 @@ const F = [
 ];
 
 export function createBoard(root) {
-  const W = 880, H = 450;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  const halves = B.sideFormula('左右两半');
+  const symmetricIntegral = B.sideFormula('对称区间的积分');
   const st = { k: 0, a: 1.4 };
-  const cL = B.chipM('左半'), cR = B.chipM('右半'), cT = B.chipM('合计'), cJ = B.chipM('判读');
+  const cL = B.readout('左半'), cR = B.readout('右半'), cT = B.readout('合计'), cJ = B.chipM('判读');
 
   const fillArea = (S, m, lo, hi, col) => {
     let d = `M${m.px(lo)} ${m.py(0)} `;
@@ -28,9 +32,11 @@ export function createBoard(root) {
     mk('path', { d, fill: col, 'fill-opacity': .2, stroke: 'none' }, B.dyn);
   };
 
+  B.setLegend([['blue', '左半区间'], ['orange', '右半区间'], ['violet', '被积函数']]);
+
   B.renderFn = () => {
     const S = F[st.k], a = st.a;
-    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [46, 58, 564, 300], 14);
+    const m = B.mapFit(S.xr[0], S.xr[1], S.yr[0], S.yr[1], [40, 28, 572, 326], 14);
     B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 1, xt: S.xt, yt: S.yt });
     fillArea(S, m, -a, 0, '#5cadff');
     fillArea(S, m, 0, a, '#ff9e4a');
@@ -41,12 +47,8 @@ export function createBoard(root) {
 
     const IL = areaSimp(S.f, -a, 0);
     const IR = areaSimp(S.f, 0, a);
-    B.textM(V(636, 84), S.odd ? '奇函数：两块一正一负' : '偶函数：两块完全一样', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.tex(V(636, 122), `$\\int_{-a}^{0}f=${fmt(IL, 4)}$`, { size: 12, color: '#5cadff', anchor: 'start' });
-    B.tex(V(636, 158), `$\\int_{0}^{a}f=${fmt(IR, 4)}$`, { size: 12, color: '#ff9e4a', anchor: 'start' });
-    B.tex(V(636, 198), `$\\int_{-a}^{a}f=${fmt(IL + IR, 4)}$`, { size: 13, color: '#c084fc', anchor: 'start' });
-    B.tex(V(636, 248), S.odd ? `$\\int_{-a}^{a}f\\,\\mathrm{d}x=0$` : `$\\int_{-a}^{a}f\\,\\mathrm{d}x=2\\int_0^a f\\,\\mathrm{d}x$`, { size: 12.5, color: '#aebdd2', anchor: 'start' });
-    B.tex(V(636, 292), `$a=${fmt(a, 2)}$`, { size: 12, color: '#93a1b5', anchor: 'start' });
+    halves(S.odd ? '奇函数：两块一正一负' : '偶函数：两块完全一样');
+    symmetricIntegral(S.odd ? `$\\int_{-a}^{a}f\\,\\mathrm{d}x=0$` : `$\\int_{-a}^{a}f\\,\\mathrm{d}x=2\\int_0^a f\\,\\mathrm{d}x$`);
 
     cL(`$=${fmt(IL, 4)}$`);
     cR(`$=${fmt(IR, 4)}$`);

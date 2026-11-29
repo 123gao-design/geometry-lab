@@ -147,7 +147,9 @@ export function arrow3(cs, a, b, o = {}) {
   const q0 = cs.P(a), q1 = cs.P(b);
   const dx = q1.x - q0.x, dy = q1.y - q0.y, len = Math.hypot(dx, dy) || 1;
   const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-  const at = (t, s) => `${(q1.x - ux * 14 * t + nx * 6 * s).toFixed(1)},${(q1.y - uy * 14 * t + ny * 6 * s).toFixed(1)}`;
+  const head = o.head == null ? 14 : Math.min(o.head, len * 0.55);
+  const halfWidth = o.head == null ? 6 : head * 0.42;
+  const at = (t, s) => `${(q1.x - ux * head * t + nx * halfWidth * s).toFixed(1)},${(q1.y - uy * head * t + ny * halfWidth * s).toFixed(1)}`;
   cs.push(q1.d + 0.6, () => mk('polygon',
     { points: `${q1.x.toFixed(1)},${q1.y.toFixed(1)} ${at(1, 1)} ${at(1, -1)}`, fill: col, stroke: 'none' }, cs.B.dyn));
   return { ux, uy };
@@ -157,30 +159,38 @@ export function arrow3(cs, a, b, o = {}) {
 /** 拖拽旋转：在整块画板上按下并拖动即可转视角（yaw 跟横移、pitch 跟纵移，pitch 夹在 ±77°）。
  *  redraw() 由各板传入（通常是 () => B.render()）；handles 上的按下不接管，避免和拖动把手抢事件。 */
 export function orbit(B, cam, redraw, o = {}) {
-  const svg = B.svg, sp = o.speed ?? 0.011;
-  B.orbitCam = true; // 告诉画板：svg 上的拖拽归这里转视角，缩放只留 Ctrl+滚轮与双击复原
+  const svg = o.surface ?? B.svg, sp = o.speed ?? 0.011;
+  if (svg === B.svg) B.orbitCam = true; // 告诉画板：svg 上的拖拽归这里转视角，缩放只留 Ctrl+滚轮与双击复原
   let cur = null;
   const down = ev => {
+    if (cur || B._inkOn || ev.isPrimary === false || (ev.button != null && ev.button !== 0)) return;
     const tg = ev.target;
     if (tg && tg.classList && (tg.classList.contains('hnd') || tg.classList.contains('hndlbl'))) return;
-    cur = { x: ev.clientX, y: ev.clientY };
+    cur = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    if (svg !== B.svg) ev.stopPropagation(); // 局部旋转不触发整板的缩放平移
     if (svg.style) svg.style.cursor = 'grabbing';
     if (svg.setPointerCapture && ev.pointerId != null) { try { svg.setPointerCapture(ev.pointerId); } catch (_) { /* 无指针捕获的环境跳过 */ } }
     if (ev.preventDefault) ev.preventDefault();
   };
   const move = ev => {
-    if (!cur) return;
+    if (!cur || cur.id !== ev.pointerId) return;
     const dx = ev.clientX - cur.x, dy = ev.clientY - cur.y;
-    cur = { x: ev.clientX, y: ev.clientY };
+    cur.x = ev.clientX; cur.y = ev.clientY;
     cam.yaw -= dx * sp;
     cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch + dy * sp));
     redraw();
     if (B._camChanged) B._camChanged(); // 视角也是实验状态：交给画板防抖写进分享链接
   };
-  const up = () => { cur = null; if (svg.style) svg.style.cursor = 'grab'; };
+  const up = ev => {
+    if (!cur || cur.id !== ev.pointerId) return;
+    cur = null;
+    if (svg.style) svg.style.cursor = 'grab';
+  };
   svg.addEventListener('pointerdown', down);
   svg.addEventListener('pointermove', move);
   svg.addEventListener('pointerup', up);
+  svg.addEventListener('pointercancel', up);
+  svg.addEventListener('lostpointercapture', up);
   svg.addEventListener('pointerleave', up);
   if (svg.style) svg.style.cursor = 'grab';
   // 视角进出 URL：分享链接里带 cam=yaw,pitch，打开时 applyQuery 调 camSet 还原
@@ -195,6 +205,8 @@ export function orbit(B, cam, redraw, o = {}) {
     svg.removeEventListener && svg.removeEventListener('pointerdown', down);
     svg.removeEventListener && svg.removeEventListener('pointermove', move);
     svg.removeEventListener && svg.removeEventListener('pointerup', up);
+    svg.removeEventListener && svg.removeEventListener('pointercancel', up);
+    svg.removeEventListener && svg.removeEventListener('lostpointercapture', up);
     svg.removeEventListener && svg.removeEventListener('pointerleave', up);
   } };
 }

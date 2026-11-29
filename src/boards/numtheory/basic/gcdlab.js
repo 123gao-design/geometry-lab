@@ -1,8 +1,4 @@
-/* 图 整2 · 最大公约数与欧几里得算法机
-   长 a、宽 b 的矩形反复用正方形去铺：先沿长边排满边长为 b 的正方形，
-   余下的一条窄矩形再沿它的短边排……排到不剩空隙时，最后一块正方形的边长就是 gcd(a,b)。
-   右栏同步列出每一步的带余除法，并给出裴蜀系数 x、y 使 ax + by = gcd。 */
-import { Board, V, mk } from '../../../lib/board.js';
+import { NumberBoard, box, integerSlider, label } from '../number-board.js';
 
 const COL = ['#ffd166', '#5cadff', '#c084fc', '#67e8f9', '#4ade80', '#ff9e4a'];
 
@@ -41,47 +37,31 @@ function tilt(a, b) {
 }
 
 export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { a: 30, b: 18 };
-
-  const cG = B.chipM('最大公约数'), cS = B.chipM('步数'), cB = B.chipM('裴蜀等式');
-
+  const B = new NumberBoard(root), st = { a: 30, b: 18 };
+  const divisions = B.sideFormula('辗转相除'), identity = B.sideFormula('裴蜀等式');
+  const result = B.readout('最大公约数', 'mint'), length = B.readout('除法步数', 'blue');
+  const judge = B.chipM('判读');
+  B.setLegend([['gold', '第一轮铺方'], ['blue', '第二轮铺方']]);
   B.renderFn = () => {
-    const a = Math.max(st.a, 1), b = Math.max(st.b, 1);
-    const { g, steps } = euclid(a, b);
-    const bz = bezout(a, b);
-    const s = Math.min(440 / a, 288 / b);
-    const X0 = 52, Y0 = 58;
-
-    B.dyn.appendChild(mk('rect', { x: X0, y: Y0, width: a * s, height: b * s, fill: 'none', stroke: '#8fa3bd', 'stroke-width': 1.6 }, B.dyn));
-    tilt(a, b).forEach(q => {
-      const c = COL[q.k % COL.length];
-      B.dyn.appendChild(mk('rect', { x: X0 + q.x * s, y: Y0 + q.y * s, width: q.s * s, height: q.s * s, fill: c, 'fill-opacity': .16, stroke: c, 'stroke-width': 1.4 }, B.dyn));
-    });
-    // 边长标注
-    B.tex(V(X0 + a * s / 2, Y0 - 12), `$a=${a}$`, { size: 13, color: '#93a1b5', w: 80, anchor: 'mid' });
-    B.tex(V(X0 - 14, Y0 + b * s / 2), `$b=${b}$`, { size: 13, color: '#93a1b5', w: 40, anchor: 'end' });
-    B.tex(V(X0 + a * s / 2, Y0 + b * s + 30), `最后一块正方形的边长就是 $\\gcd=${g}$`, { size: 13, color: '#4ade80', w: 300, anchor: 'mid' });
-
-    // 右栏：辗转相除的每一步
-    const RX = 560;
-    B.tex(V(RX, 62), '辗转相除', { size: 14, color: '#ffd166', w: 120 });
-    steps.slice(0, 7).forEach((t, i) => {
-      B.tex(V(RX, 96 + i * 30), `$${t.x}=${t.q}\\times ${t.y}+${t.r}$`, { size: 13.5, color: i === steps.length - 1 ? '#4ade80' : '#aebdd2', w: 250 });
-    });
-    if (steps.length > 7) B.tex(V(RX, 96 + 7 * 30), `…… 共 ${steps.length} 步`, { size: 12.5, color: '#93a1b5', w: 220 });
-    B.tex(V(RX, 96 + Math.min(steps.length, 7) * 30 + 30), `$\\gcd(${a},${b})=${g}$`, { size: 16, color: '#4ade80', w: 250 });
-    B.tex(V(RX, 96 + Math.min(steps.length, 7) * 30 + 64), `$${a}\\times(${bz.x})+${b}\\times(${bz.y})=${g}$`, { size: 14, color: '#c084fc', w: 260 });
-
-    cG(`$\\gcd(${a},${b})=${g}$`, '');
-    cS(`${steps.length} 步`, '');
-    cB(`$${a}\\cdot(${bz.x})+${b}\\cdot(${bz.y})=${g}$`, '');
+    const { a, b } = st, { g, steps } = euclid(a, b), bz = bezout(a, b);
+    const scale = Math.min((B.w - 86) / a, (B.h - 55) / b);
+    const left = (B.w - a * scale) / 2 + 12, top = (B.h - b * scale) / 2 + 5;
+    for (const q of tilt(a, b)) {
+      const size = q.s * scale, color = COL[q.k % COL.length];
+      const tile = box(B, left + q.x * scale, top + q.y * scale, size, size, color);
+      tile.setAttribute('rx', 0);
+      if (size > 25) label(B, left + (q.x + q.s / 2) * scale, top + (q.y + q.s / 2) * scale, `$${q.s}$`, color, 14, size);
+    }
+    label(B, left + a * scale / 2, top - 14, `$a=${a}$`, '#aebdd2');
+    label(B, left - 25, top + b * scale / 2, `$b=${b}$`, '#aebdd2', 13, 46);
+    divisions(steps.map(s => `$${s.x}=${s.q}\\cdot ${s.y}+${s.r}$`).join('　'));
+    identity(`$${a}\\cdot (${bz.x})+${b}\\cdot (${bz.y})=${g}$`);
+    result(`$${g}$`); length(`$${steps.length}$`);
+    judge(`最后一轮用边长为 $${g}$ 的正方形恰好铺满余下的矩形`, 'ok');
   };
-
-  B.slider('长边 a', 8, 40, 1, st.a, s => { st.a = Math.round(s); B.render(); });
-  B.slider('宽边 b', 4, 26, 1, st.b, s => { st.b = Math.round(s); B.render(); });
-  B.hintM('用正方形铺满矩形：铺到不剩空隙时，最后一块的边长就是最大公约数');
+  integerSlider(B, '长边 a', st, 'a', 8, 40, 'a');
+  integerSlider(B, '宽边 b', st, 'b', 4, 26, 'b');
+  B.hintM('每一轮沿较长的一边铺正方形，未铺满的长度就是这一步除法的余数。');
   B.render();
   return B;
 }

@@ -2,22 +2,24 @@
    ① 面面平行：两个平面各画两条相交直线，α 内的 a、b 与 β 内的 a′、b′ 两两平行。
    ② 面面垂直：竖直平面 β 过水平平面 α 的一条垂线 a，两平面的交线 l 上用直角标记点明垂直。
    换档看「一个平面靠什么去担保它与另一个平面的关系」。 */
-import { Board } from '../../../lib/board.js';
-import { v3, makeCam, Scene, rightMark3, orbit } from '../../../lib/solid3d.js';
+import { ChapterScene } from '../../chapter-scene.js';
+import { GroupedChapterBoard } from '../../grouped-chapter-board.js';
+import { v3, makeCam, rightMark3, orbit } from '../../../lib/solid3d.js';
 
 export function createBoard(root) {
   const W = 800, H = 430;
-  const B = new Board(root, W, H);
+  const B = new GroupedChapterBoard(root, W, H);
+  B.setLegend([['blue', '平面$\\alpha$']]);
   const cam = makeCam({ cx: 400, cy: 212, s: 88, yaw: 0.85, pitch: 0.55, cz: 0.95 });
   const st = { mode: 0 };
-  const cA = B.chipM('条件'), cB = B.chipM('交线'), cC = B.chipM('结论'), cD = B.chipM('判读');
+  const cA = B.formula('条件'), cB = B.readout('交线'), cC = B.chipM('结论'), cD = B.chipM('判读');
 
   const alphaPlane = cs => cs.poly(
     [v3(-2.4, -1.6, 0), v3(2.4, -1.6, 0), v3(2.4, 1.6, 0), v3(-2.4, 1.6, 0)],
     { fill: '#5cadff', op: 0.14, stroke: '#5cadff', w: 1.3, lineOp: 0.6 });
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
+    const cs = new ChapterScene(B, cam);
 
     if (st.mode === 0) {
       cam.cz = 0.9;

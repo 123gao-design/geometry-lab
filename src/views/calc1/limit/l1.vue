@@ -8,11 +8,11 @@
 
     <div class="board-wrap">
       <BoardMount :factory="createSeqLab" />
-      <div class="cap">图 极1 · <b>数列的极限</b>：横轴是序号 <Katex tex="n" />，纵轴是项的值；金带是窗口 <Katex tex="|a_n-L|<\varepsilon" />，蓝点在带内、橙点在带外，紫色竖线的位置是最后一个落在带外的序号 <Katex tex="N" />。看点：把 <Katex tex="\varepsilon" /> 拖小，带变窄，橙点只能右移，<Katex tex="N" /> 随之变大；切到 <Katex tex="(-1)^n" />，无论带宽取多大，总有一半的点留在带外，<Katex tex="N" /> 不存在。</div>
+      <div class="cap">图 极1 · <b>数列的极限</b>：横轴是序号 <Katex tex="n" />，纵轴是项的值；金带是窗口 <Katex tex="|a_n-L|<\varepsilon" />，蓝点在带内、橙点在带外，紫色竖线标出由误差上界算出的一个充分界限 <Katex tex="N" />。看点：把 <Katex tex="\varepsilon" /> 拖小，带变窄，橙点只能右移，<Katex tex="N" /> 随之变大；切到 <Katex tex="(-1)^n" />，取半宽为 <Katex tex="1/2" /> 的带，两个相距 2 的子列无法同时落入其中，<Katex tex="N" /> 不存在。</div>
     </div>
 
     <h3 class="sec" id="l1-conv">数列与收敛</h3>
-    <p>以 <Katex tex="a_n=1+\dfrac{(-1)^n}{n}" /> 为例，前几项是 <Katex tex="0,\ 1.5,\ 0.667,\ 1.25,\ 0.8,\ 1.167,\ldots" />，在 <Katex tex="1" /> 的两侧来回摆动，摆幅逐次减半。第 <Katex tex="n" /> 项与 <Katex tex="1" /> 的距离恰好是 <Katex tex="\dfrac1n" />。若要求距离小于 <Katex tex="0.1" />，解 <Katex tex="\dfrac1n<0.1" /> 得 <Katex tex="n>10" />，从第 <Katex tex="11" /> 项起全部满足；要求小于 <Katex tex="0.01" />，就要等到第 <Katex tex="101" /> 项。</p>
+    <p>以 <Katex tex="a_n=1+\dfrac{(-1)^n}{n}" /> 为例，前几项是 <Katex tex="0,\ 1.5,\ 0.667,\ 1.25,\ 0.8,\ 1.167,\ldots" />，在 <Katex tex="1" /> 的两侧来回摆动，摆幅按序号的倒数减小。第 <Katex tex="n" /> 项与 <Katex tex="1" /> 的距离恰好是 <Katex tex="\dfrac1n" />。若要求距离小于 <Katex tex="0.1" />，解 <Katex tex="\dfrac1n<0.1" /> 得 <Katex tex="n>10" />，从第 <Katex tex="11" /> 项起全部满足；要求小于 <Katex tex="0.01" />，就要等到第 <Katex tex="101" /> 项。</p>
     <p>每一次要求都能找到一个起点，这正是收敛的含义。图 极1 把这个过程画成一条水平带：带越窄，橙点越往右退，紫色竖线也随之右移。数列的极限只由这种「总能等到」的性质确定，并不需要真的走到无穷。</p>
 
     <h3 class="sec" id="l1-def">ε-N 定义</h3>
@@ -25,7 +25,7 @@
     <p><b>极限唯一。</b>若 <Katex tex="a_n\to L_1" /> 又 <Katex tex="a_n\to L_2" />，设 <Katex tex="L_1<L_2" />，取 <Katex tex="\varepsilon=\dfrac{L_2-L_1}{2}" />，两条带 <Katex tex="|a_n-L_1|<\varepsilon" /> 与 <Katex tex="|a_n-L_2|<\varepsilon" /> 互不重叠，同一项不可能同时落在里面，矛盾。</p>
     <p><b>收敛必有界。</b>取 <Katex tex="\varepsilon=1" />，得 <Katex tex="N" />，其后各项都落在 <Katex tex="(L-1,L+1)" /> 内；前面 <Katex tex="N" /> 项只有有限多个，取出绝对值最大的一项，就能把整列罩住。反过来不成立：<Katex tex="(-1)^n" /> 有界，却在两个值之间摆动，不收敛。</p>
     <p><b>保号性。</b>若 <Katex tex="L>0" />，取 <Katex tex="\varepsilon=\dfrac L2" />，则 <Katex tex="n>N" /> 时 <Katex tex="a_n>L-\dfrac L2=\dfrac L2>0" />。极限的符号会传给尾部，但前有限项可能反号。</p>
-    <p>图 极1 的第三个预设 <Katex tex="(n+1)/n+\dfrac{\sin n}{3}" /> 摆动幅度不衰减，却仍在 <Katex tex="1" /> 附近，只要带宽不小于 <Katex tex="\dfrac13" /> 的点都能被罩住，极限仍是 <Katex tex="1" />——收敛与单调无关。</p>
+    <p>图 极1 的第三个预设 <Katex tex="a_n=(n+1)/n+\dfrac{\sin n}{3n}" /> 在靠近 1 的过程中仍有起伏。因为 <Katex tex="|a_n-1|\le \dfrac{4}{3n}" />，对任意正的 <Katex tex="\varepsilon" />，取 <Katex tex="N=\lfloor4/(3\varepsilon)\rfloor" /> 就能保证后面的项全部进带。</p>
 
     <h3 class="sec" id="l1-func">从数列到函数</h3>
     <p>数列的自变量只能取正整数，所以 <Katex tex="n\to\infty" /> 只有一条路径。把 <Katex tex="n" /> 换成连续变量 <Katex tex="x" />，趋近的方式就多起来了：<Katex tex="x" /> 可以趋向某个有限点 <Katex tex="x_0" />，可以从左侧、右侧、两侧一起靠近，也可以趋向无穷。函数极限的定义与这里只差一处——把「<Katex tex="n>N" />」换成「<Katex tex="0<|x-x_0|<\delta" />」，这是极2 的内容。</p>

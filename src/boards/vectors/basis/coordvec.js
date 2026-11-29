@@ -2,11 +2,13 @@
    以原点为起点的向量，坐标就是终点的坐标；起点不在原点时，向量坐标 = 终点坐标 − 起点坐标。
    拖动 A、B 两点：蓝色是 AB，橙色一支把 AB 平移到原点，读出的坐标与蓝色完全一致。
    局部坐标：x∈[−7.6,7.6]，y∈[−3.4,3.4]，原点在画框中心。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$\\overrightarrow{AB}$'], ['orange', '平移到原点', 'dashed']]);
   const st = { ax: -2, ay: -1, bx: 2, by: 2, grid: true, labs: true };
   const PRE = [
     { nm: '① 一般位置', a: [-2, -1], b: [2, 2] },
@@ -16,7 +18,7 @@ export function createBoard(root) {
     { nm: '⑤ 零向量', a: [1, 1], b: [1, 1] },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cV = B.chipM('向量坐标'), cM = B.chipM('模'), cJ = B.chipM('判读');
+  const cV = B.readout('向量坐标'), cM = B.readout('模'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

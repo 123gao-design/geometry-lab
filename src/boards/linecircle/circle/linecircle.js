@@ -2,14 +2,16 @@
    圆 x²+y²=r² 与直线 y=kx+b。圆心到直线的距离 d=|b|/√(1+k²)，与半径 r 比较：
    d<r 相交（弦长 2√(r²−d²)）、d=r 相切、d>r 相离。
    相交时画出垂足、垂线段与整条弦；相切时标出切点。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '圆周'], ['green', '直线']]);
   const st = { k: 0.5, b: 0.5, r: 2, grid: true, labs: true };
   const m = B.isoFit(-3.8, 3.8, -3.3, 3.3, [44, 30, 760, 390], 10);
-  const cL = B.chipM('直线方程'), cD = B.chipM('圆心到直线距离'), cR = B.chipM('位置关系'), cC = B.chipM('弦长与切点');
+  const cL = B.readout('直线方程'), cD = B.readout('圆心到直线距离'), cR = B.chipM('位置关系'), cC = B.readout('弦长与切点');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const dist = () => Math.abs(st.b) / Math.sqrt(1 + st.k * st.k);
   const eq = () => `$y=${fz(st.k)}x${Math.abs(st.b) < 5e-3 ? '' : (st.b > 0 ? '+' : '-') + fz(Math.abs(st.b))}$`;

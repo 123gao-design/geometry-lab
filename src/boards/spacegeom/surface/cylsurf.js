@@ -2,24 +2,17 @@
    ① 柱面：准线是 xOy 平面上的椭圆，母线沿 z 方向平移，一根根母线连成柱面；
    ② 锥面：顶点在原点，准线是高度 h 处的椭圆，母线从原点射向准线上的点。
    准线画成金色闭环，母线以细线铺开，曲面的方程由准线的两个半轴与母线方向直接读出。 */
-import { Board } from '../../../lib/board.js';
-import { v3, mul3, makeCam, Scene, arrow3, orbit } from '../../../lib/solid3d.js';
+import { SpaceBoard, SpaceScene } from '../space-board.js';
+import { v3, orbit } from '../../../lib/solid3d.js';
 
 export function createBoard(root) {
-  const W = 820, H = 500;
-  const B = new Board(root, W, H);
-  const cam = makeCam({ cx: 410, cy: 250, s: 68 });
+  const B = new SpaceBoard(root);
+  const cam = B.camera;
   const st = { m: 0, a: 1.35, b: 0.95, h: 1.8 };
   const fz = v => (Math.round(v * 100) / 100).toFixed(2);
-  const cG = B.chipM('准线'), cM = B.chipM('母线'), cE = B.chipM('曲面方程'), cJ = B.chipM('判读');
+  const cG = B.sideFormula('准线'), cM = B.sideInfo('母线'), cE = B.sideFormula('曲面方程'), cJ = B.chipM('判读');
+  B.setLegend([['gold', '准线'], ['blue', '母线']]);
 
-  const axis = (cs, to, col, lab) => {
-    cs.line(mul3(to, -0.3), to, { stroke: col, w: 1.0, op: 0.7 });
-    arrow3(cs, v3(0, 0, 0), to, { stroke: col, w: 1.7 });
-    const q0 = cs.P(v3(0, 0, 0)), q1 = cs.P(to);
-    const dx = q1.x - q0.x, dy = q1.y - q0.y, l = Math.hypot(dx, dy) || 1;
-    cs.label(to, lab, { dx: dx / l * 16, dy: dy / l * 16 + 4, size: 12, fill: col });
-  };
   // 高度 z 处的准线椭圆
   const ring = (z, a, b, n = 64) => {
     const pts = [];
@@ -32,12 +25,9 @@ export function createBoard(root) {
   };
 
   B.renderFn = () => {
-    const cs = new Scene(B, cam);
-    cam.cz = 0;
+    const cs = new SpaceScene(B, cam);
     const L = 3.0;
-    axis(cs, v3(L, 0, 0), '#ff7b8a', 'x');
-    axis(cs, v3(0, L, 0), '#67e8f9', 'y');
-    axis(cs, v3(0, 0, L), '#ffd166', 'z');
+    cs.axes(L);
     cs.label(v3(0, 0, 0), 'O', { dx: -13, dy: 14, size: 12, fill: '#8fa3bd' });
     const { a, b, h } = st;
 
@@ -49,8 +39,8 @@ export function createBoard(root) {
         cs.line(v3(px, py, z0), v3(px, py, z1), { stroke: '#5cadff', w: 0.9, op: 0.26 });
       }
       for (const z of [z0, -0.7, 0.7, z1]) cs.path(ring(z, a, b), { stroke: '#5cadff', w: 0.9, op: z === z1 || z === z0 ? 0.5 : 0.22 });
-      cs.path(ring(z0, a, b), { stroke: '#ffd166', w: 2.0, op: 0.95 });
-      cs.label(v3(a, 0, z0), '准线', { dx: 12, dy: 14, size: 12, fill: '#ffd166' });
+      cs.path(ring(0, a, b), { stroke: '#ffd166', w: 2.0, op: 0.95 });
+      cs.label(v3(a, 0, 0), '准线', { dx: 12, dy: 14, size: 12, fill: '#ffd166' });
       cG(`$\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1,\\ z=0$，$a=${fz(a)},\\ b=${fz(b)}$`);
       cM('沿 $z$ 轴方向平移');
       cE(`$\\frac{x^2}{${fz(a * a)}}+\\frac{y^2}{${fz(b * b)}}=1$`);
@@ -58,15 +48,16 @@ export function createBoard(root) {
     } else {
       const dirTop = ring(h, a, b, 56);
       for (let i = 0; i < 44; i++) {
-        const p = dirTop[i < 28 ? i * 2 : Math.floor(i * 56 / 44)];
+        const p = dirTop[Math.floor(i * 56 / 44)];
         cs.line(v3(0, 0, 0), p, { stroke: '#5cadff', w: 0.9, op: 0.24 });
-        if (p.z > 0.1) cs.line(v3(0, 0, 0), v3(p.x, p.y, -h), { stroke: '#5cadff', w: 0.7, op: 0.1 });
+        cs.line(v3(0, 0, 0), v3(-p.x, -p.y, -h), { stroke: '#5cadff', w: 0.7, op: 0.1 });
       }
+      cs.path(ring(-h, a, b, 56), { stroke: '#5cadff', w: 1, op: 0.45 });
       cs.path(dirTop, { stroke: '#ffd166', w: 2.0, op: 0.95 });
       cs.dot(v3(0, 0, 0), 4.6, { fill: '#ff9e4a' });
       cs.label(v3(0, 0, 0), '顶点', { dx: -34, dy: 16, size: 12, fill: '#ff9e4a' });
       cG(`$\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1,\\ z=${fz(h)}$，$a=${fz(a)},\\ b=${fz(b)}$`);
-      cM('过顶点的射线');
+      cM('连接顶点与准线上的点，向两侧延伸。');
       cE(`$\\frac{x^2}{${fz(a * a)}}+\\frac{y^2}{${fz(b * b)}}=\\frac{z^2}{${fz(h * h)}}$`);
       cJ('方程只含 $x,y$ 的二次齐次式与 $z^2$，截得的两支对顶点对称');
     }
@@ -88,9 +79,9 @@ export function createBoard(root) {
     btns.forEach((x, j) => x.classList.toggle('on', j === i));
     layout(i); B.render();
   };
-  B.btn('重置视角', () => { cam.yaw = Math.PI / 4; cam.pitch = 0.36; B.render(); });
 
   layout(0);
+  B.resetView();
   orbit(B, cam, () => B.render());
   B.hint('拖动画面旋转，柱面的母线始终平行于 z 轴');
   B.render();

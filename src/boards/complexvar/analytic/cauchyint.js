@@ -4,7 +4,8 @@
    公式说：z0 在圆内时，1/(2πi)∮f(z)/(z-z0)dz 就等于 f(z0)；z0 在圆外时这个积分是 0。
    两个预设：① f=e^z（处处解析，边界值绕一圈，中心点恰好是 f(z0)）
              ② f=z²（同上，边界取值更简单地围成一个圈）。 */
-import { Board, V, fmt, mk, TAU } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk, TAU } from '../../../lib/board.js';
 
 const P = [
   { n: '① $f=e^z$', f: (x, y) => [Math.exp(x) * Math.cos(y), Math.exp(x) * Math.sin(y)],
@@ -22,11 +23,13 @@ const cn = (a, b, n = 3) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.values.classList.add('complex-readings');
+  B.sideFormula("归一化边界积分")("$I=\\frac{1}{2\\pi i}\\oint_C\\frac{f(z)}{z-z_0}\\,dz$");
+  B.setLegend([["gold", "围道与函数值"], ["orange", "取样点", "point"], ["mint", "边界的像"]]);
   const st = { k: 0, R: 1.2, z0: V(0.4, 0.3) };
-  const mL = B.isoFit(-2.3, 2.3, -2.0, 2.0, [26, 16, 340, 392], 22);
-  const cF = B.chipM('$f(z_0)$'), cI = B.chipM('边界积分'), cD = B.chipM('差'), cJ = B.chipM('判读');
+  const mL = B.isoFit(-2.3, 2.3, -2.0, 2.0, B.leftPlot, 22);
+  const cF = B.readout('$f(z_0)$', 'gold'), cI = B.readout('边界积分', 'mint'), cD = B.readout('核验误差', 'orange'), cJ = B.chipM('判读');
   const N = 240;
 
   // 1/(2πi)∮ f(z)/(z-z0) dz —— 逆时针圆路，每段取中点求 f、取弦作 dz（中点法，误差 O(h²)）
@@ -37,7 +40,7 @@ export function createBoard(root) {
       const b = (i + 1) / N * TAU, a = b - h / 2;
       const xa = R * Math.cos(a), ya = R * Math.sin(a);
       const dx = R * Math.cos(b) - R * Math.cos(b - h), dy = R * Math.sin(b) - R * Math.sin(b - h);
-      const fv = P[st.k].f(xa, ya);
+      const fv = F(xa, ya);
       const wx = xa - x0, wy = ya - y0, d2 = wx * wx + wy * wy || 1e-12;
       // f(z)/(z-z0)
       const qr = (fv[0] * wx + fv[1] * wy) / d2, qi = (fv[1] * wx - fv[0] * wy) / d2;
@@ -48,17 +51,18 @@ export function createBoard(root) {
   }
 
   B.renderFn = () => {
+    B.plotTitles("围道与 $z_0$", "边界的像与 $f(z_0)$");
     const S = P[st.k], R = st.R, z0 = st.z0;
     B.grid({ ...mL, sx: 0.5, sy: 0.5, lx: 1, ly: 1, axLab: 'x', ayLab: 'y' });
 
     // 左图：圆路、z0 与「内部/外部」提示
     const O = V(mL.px(0), mL.py(0)), rr = R * mL.s;
     B.dyn.appendChild(mk('circle', { cx: O.x, cy: O.y, r: rr, fill: 'none', stroke: '#ffd166', 'stroke-width': 2.2 }, B.dyn));
-    const inside = Math.hypot(z0.x, z0.y) < R - 1e-6;
+    const distance = Math.hypot(z0.x, z0.y) - R;
+    const inside = distance < 0;
     const Z0 = V(mL.px(z0.x), mL.py(z0.y));
-    B.dot(Z0, 6, { fill: inside ? '#ff9e4a' : '#93a1b5', stroke: '#0a0d14', 'stroke-width': 1.5 });
+    B.dot(Z0, 6, { fill: inside ? '#ff9e4a' : '#93a1b5', stroke: 'none', 'stroke-width': 1.5 });
     B.tex(V(Z0.x + 14, Z0.y - 10), '$z_0$', { size: 13, color: inside ? '#ff9e4a' : '#93a1b5', w: 30 });
-    B.tex(V(mL.px(mL.X0) + 6, mL.py(mL.Y1) + 14), inside ? '$z_0$ 在圆内：积分读 $f(z_0)$' : '$z_0$ 在圆外：积分为 $0$', { size: 12, color: '#93a1b5', w: 240 });
 
     // 右图：f 在边界上的取值围成的曲线
     const pts = [];
@@ -71,20 +75,24 @@ export function createBoard(root) {
     const fz = S.f(z0.x, z0.y);
     x0 = Math.min(x0, fz[0]); x1 = Math.max(x1, fz[0]); y0 = Math.min(y0, fz[1]); y1 = Math.max(y1, fz[1]);
     const padx = Math.max(0.7, (x1 - x0) * .2), pady = Math.max(0.7, (y1 - y0) * .2);
-    const mR = B.isoFit(x0 - padx, x1 + padx, y0 - pady, y1 + pady, [402, 16, 396, 392], 24);
+    const mR = B.isoFit(x0 - padx, x1 + padx, -Math.max(-y0, y1) - pady, Math.max(-y0, y1) + pady, B.rightPlot, 24);
     B.grid({ ...mR, sx: 1, sy: 1, lx: 2, ly: 2, axLab: 'u', ayLab: 'v' });
     let d = '';
     pts.forEach((p, i) => { d += (i ? 'L' : 'M') + mR.px(p[0]).toFixed(1) + ' ' + mR.py(p[1]).toFixed(1) + ' '; });
     B.dyn.appendChild(mk('path', { d, fill: 'none', stroke: '#67e8f9', 'stroke-width': 2 }, B.dyn));
-    B.dot(V(mR.px(fz[0]), mR.py(fz[1])), 6, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.4 });
-    B.tex(V(mR.px(mR.X0) + 6, mR.py(mR.Y1) + 14), '$w$ 平面：边界值的像与 $f(z_0)$', { size: 12, color: '#93a1b5', w: 230 });
+    B.dot(V(mR.px(fz[0]), mR.py(fz[1])), 6, { fill: '#ffd166', stroke: 'none', 'stroke-width': 1.4 });
 
+    cF('$' + cn(...fz) + '$');
+    if (Math.abs(distance) < 1e-9) {
+      cI('未定义'); cD('—'); cJ('取样点在围道上，柯西积分公式的条件不成立。', 'warn');
+      B.hintM('将取样点移到围道内或围道外，再比较积分。');
+      return;
+    }
     const val = inside ? fz : [0, 0];
     const iv = contour(S.f);
-    cF(`$${cn(val[0], val[1])}$`, '');
     cI(`$${cn(iv[0], iv[1])}$`, '');
     cD(`$${fmt(Math.hypot(iv[0] - val[0], iv[1] - val[1]), 3)}$`, '');
-    cJ(inside ? '圆内：积分值 $=f(z_0)$' : '圆外：积分值 $=0$，而 $f(z_0)$ 不必为零', inside ? 'good' : 'bad');
+    cJ(inside ? '圆内：积分值 $=f(z_0)$' : '圆外：积分值 $=0$，而 $f(z_0)$ 不必为零', inside ? 'ok' : 'warn');
     B.hintM(S.v);
   };
 

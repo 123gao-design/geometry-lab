@@ -12,7 +12,7 @@ export function createBoard(root) {
   const ptH = (s, t) => V(st.cx + s * st.a / Math.cos(t), st.cy + st.b * Math.tan(t));
   const pt = () => isE() ? ptE(st.t) : ptH(st.s, st.t);
 
-  const cK1 = B.chip('k(PA)'), cK2 = B.chip('k(PB)'), cProd = B.chipM('$k_1\\cdot k_2$');
+  const cK1 = B.readout('k(PA)'), cK2 = B.readout('k(PB)'), cProd = B.readout('$k_1\\cdot k_2$');
   const sA = B.slider('a', 90, 200, 1, st.a, v => { st.a = v; B.render(); });
   const sB = B.slider('b', 50, 160, 1, st.b, v => { st.b = v; B.render(); });
   B.toggleBtn('双曲线模式', false, on => {
@@ -37,8 +37,8 @@ export function createBoard(root) {
   B.renderFn = () => {
     const { cx, cy, a, b } = st, P = pt(), pA = V(cx - a, cy), pB = V(cx + a, cy);
     // 轴
-    B.seg(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5 });
-    B.seg(V(cx, 18), V(cx, H - 18), { stroke: plotInk.axis, 'stroke-width': 1.5 });
+    B.arrow(V(24, cy), V(W - 24, cy), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
+    B.arrow(V(cx, H - 18), V(cx, 18), { stroke: plotInk.axis, 'stroke-width': 1.5, head: 7, wide: 3 });
     if (!isE()) for (const dir of [V(a, b), V(a, -b)]) // 双曲线渐近线
       B.inf(V(cx, cy), V(cx + dir.x, cy + dir.y), { stroke: plotInk.rule, 'stroke-width': 1.2, 'stroke-dasharray': '6 6' });
     drawCurve({ stroke: plotInk.teal, 'stroke-width': 2.6 });

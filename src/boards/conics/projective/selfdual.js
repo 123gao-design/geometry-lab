@@ -71,9 +71,10 @@ export function createSelfdual(root) {
     color: tone.rose,
   }));
 
-  const axisStatus = B.chip('左 · 对边交点');
-  const centerStatus = B.chip('右 · 主对角线');
-  const pairStatus = B.chip('当前配对');
+  B.chipRow.classList.add('paired-notes');
+  const axisStatus = B.chipM('左 · 对边交点');
+  const centerStatus = B.chipM('右 · 主对角线');
+  const pairStatus = B.readout('当前配对');
   const pairButtons = Array.from({ length: 3 }, (_, index) => B.btn(`第${'一二三'[index]}对`, () => {
     pair = index;
     B.render();
@@ -154,8 +155,8 @@ export function createConjugate(root) {
   const initialAngle = .53;
   let a = 1.36, b = .74, angle = initialAngle, showEnvelope = false;
   const pAt = (t = angle) => ellipsePoint(a, b, t);
-  const pLine = B.chip('P 的极线');
-  const qLine = B.chip('Q 的极线');
+  const pLine = B.readout('P 的极线');
+  const qLine = B.readout('Q 的极线');
   const aSlider = B.slider('a', .72, 1.43, .01, a, value => { a = value; B.render(); });
   const bSlider = B.slider('b', .72, 1.43, .01, b, value => { b = value; B.render(); });
   const envelope = B.toggleBtn('显示切线族', false, value => { showEnvelope = value; B.render(); });

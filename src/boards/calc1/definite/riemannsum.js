@@ -1,5 +1,6 @@
 /* 图 定1 · 用有向矩形展示黎曼和及其与定积分的误差。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
 
 const F = [
   { t: '$y=x^2$', exact: '\\int_0^1 x^2\\,\\mathrm{d}x=\\tfrac13',
@@ -14,15 +15,21 @@ const F = [
 const RULE = ['左端点', '右端点', '中点'];
 
 export function createBoard(root) {
-  const W = 800, H = 408;
-  const B = new Board(root, W, H);
+  const W = 645, H = 383;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.proof.classList.add('compact-calculus-notes');
+  const sumRule = B.sideFormula('黎曼和');
+  const exactIntegral = B.sideFormula('定积分');
+  sumRule('$S_n=\\sum_{k=1}^{n}f(\\xi_k)\\,\\Delta x$');
   const st = { k: 0, n: 6, r: 0 };
-  const cS = B.chipM('近似值 $S_n$'), cI = B.chipM('精确值 $I$'), cE = B.chipM('误差 $S_n-I$');
+  const cS = B.readout('近似值 $S_n$'), cI = B.readout('精确值 $I$'), cE = B.readout('误差 $S_n-I$');
   const cAreas = B.chipM('有向面积');
+
+  B.setLegend([['blue', '被积函数'], ['green', '轴上面积'], ['orange', '轴下面积'], ['gold', '取样点', 'point']]);
 
   B.renderFn = () => {
     const S = F[st.k], n = Math.round(st.n), rule = st.r;
-    const m = B.mapFit(S.a - 0.08, S.b + 0.08, S.yr[0], S.yr[1], [47, 48, 706, 296], 16);
+    const m = B.mapFit(S.a - 0.08, S.b + 0.08, S.yr[0], S.yr[1], [38, 20, 572, 295], 16);
     B.grid({ ...m, sx: 1, sy: 1, lx: 1, ly: 1, xt: S.xt, yt: S.yt });
     const dx = (S.b - S.a) / n;
     let positive = 0, negative = 0, sample;
@@ -40,19 +47,14 @@ export function createBoard(root) {
       if (i === Math.floor((n - 1) / 2)) sample = { x0, x1, xt: m.px(t), y1 };
     }
     B.plot(S.f, m, { stroke: '#5cadff', 'stroke-width': 3.2, x0: S.a, x1: S.b, anchors: [0, S.a, S.b] });
-    B.dot(V(sample.xt, sample.y1), 5, { fill: '#ffd166', stroke: '#fff', 'stroke-width': 1.5 });
-    B.text(V(sample.xt + (sample.xt > W - 130 ? -16 : 16), sample.y1 - 12), 'ξₖ', { fill: '#ffd166' });
+    B.dot(V(sample.xt, sample.y1), 5, { fill: '#ffd166' });
+    B.text(V(sample.xt + (sample.xt > W - 130 ? -16 : 16), sample.y1 - 12), '$\\xi_k$', { fill: '#ffd166' });
     const ruler = { stroke: '#93a1b5', 'stroke-width': 1.4 };
-    B.seg(V(sample.x0, 354), V(sample.x1, 354), ruler);
-    B.seg(V(sample.x0, 350), V(sample.x0, 358), ruler);
-    B.seg(V(sample.x1, 350), V(sample.x1, 358), ruler);
-    B.text(V((sample.x0 + sample.x1) / 2, 374), `Δx = ${fmt(dx, 4)}`, { fill: '#93a1b5' });
-    B.tex(V(38, 26), `$${S.exact}$`, { size: 16, color: '#5cadff', anchor: 'start' });
-    B.text(V(760, 30), `n = ${n} · ${RULE[rule]}`, { fill: '#93a1b5', 'text-anchor': 'end' });
-    if (S.a < 0) {
-      B.text(V(120, 305), '− 轴下', { fill: '#ff9e4a' });
-      B.text(V(680, 95), '+ 轴上', { fill: '#4ade80' });
-    }
+    B.seg(V(sample.x0, 336), V(sample.x1, 336), ruler);
+    B.seg(V(sample.x0, 332), V(sample.x0, 340), ruler);
+    B.seg(V(sample.x1, 332), V(sample.x1, 340), ruler);
+    B.text(V((sample.x0 + sample.x1) / 2, 358), `$\\Delta x=${fmt(dx, 4)}$`, { fill: '#93a1b5' });
+    exactIntegral(`$${S.exact}$`);
 
     const sum = positive + negative;
     const error = sum - S.I;
@@ -63,7 +65,7 @@ export function createBoard(root) {
     cAreas(`$+${fmt(positive, 5)}$ 与 $${negative < 0 ? '−' : ''}${fmt(Math.abs(negative), 5)}$`);
   };
 
-  const bts = F.map((S, i) => B.btnM(S.t, () => {
+  const bts = F.map((S, i) => B.btnM('①②③④'[i] + ' ' + S.t, () => {
     st.k = i; bts.forEach((b, j) => b.classList.toggle('on', j === i)); B.render();
   }, { on: i === 0 }));
   const rb = RULE.map((t, i) => B.btnM('取' + t, () => {

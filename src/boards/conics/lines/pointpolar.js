@@ -13,14 +13,14 @@ export function createBoard(root) {
   const C = { cx: 430, cy: 245, a: 185, b: 112 };
   const st = { M: V(640, 105) };
 
-  const cF = B.chip('点位 F(M)'), cP = B.chip('极线方程'), cT = B.chip('切线 · 切点弦');
+  const cF = B.readout('点位 F(M)'), cP = B.readout('极线方程'), cT = B.readout('切线 · 切点弦');
 
   B.renderFn = () => {
     const m = st.M, aa = C.a * C.a, bb = C.b * C.b;
     const u0 = m.x - C.cx, v0 = m.y - C.cy;
     // 轴与椭圆
-    B.seg(V(20, C.cy), V(W - 20, C.cy), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(C.cx, 16), V(C.cx, H - 16), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(20, C.cy), V(W - 20, C.cy), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
+    B.arrow(V(C.cx, H - 16), V(C.cx, 16), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     const pts = [];
     for (let t = -Math.PI; t <= Math.PI + 1e-9; t += 0.03)
       pts.push(`${(C.cx + C.a * Math.cos(t)).toFixed(1)},${(C.cy + C.b * Math.sin(t)).toFixed(1)}`);

@@ -2,14 +2,16 @@
    a_k=1/(k(k+1))=1/k−1/(k+1)。把 1, 1/2, 1/3, … 依次标在数轴上，相邻两个刻度之间那一段的长度
    恰好是 a_k。这些段首尾相接从 1 排到 1/(n+1)，总和就是 1−1/(n+1)。
    局部坐标：数轴 x∈[70,800]，基线 y=230。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 400;
-  const B = new Board(root, W, H);
-  const st = { n: 4 };
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '奇数序号的项'], ['orange', '偶数序号的项']]);
+  const st = { n: 3 };
   const PRE = [{ nm: '① n=3', n: 3 }, { nm: '② n=6', n: 6 }];
-  const cA = B.chipM('通项'), cC = B.chipM('相消'), cS = B.chipM('前 n 项和');
+  const cA = B.readout('通项'), cC = B.formula('相消'), cS = B.readout('前 n 项和');
 
   B.renderFn = () => {
     const n = st.n;
@@ -47,12 +49,15 @@ export function createBoard(root) {
     // 徽章
     cA('$\\dfrac{1}{k(k+1)}=\\dfrac{1}{k}-\\dfrac{1}{k+1}$');
     cC(`$\\dfrac{1}{1}-\\dfrac{1}{${n + 1}}$`);
-    cS(`$S_{${n}}=1-\\dfrac{1}{${n + 1}}=${fmt(1 - 1 / (n + 1), 3)}$`);
+    const sum = n / (n + 1), rounded = fmt(sum, 3);
+    const relation = Number(rounded) === sum ? '=' : '\\approx';
+    cS(`$S_{${n}}=1-\\dfrac{1}{${n + 1}}${relation}${rounded}$`);
   };
 
-  B.slider('n =', 1, 6, 1, 4, v => { st.n = v; B.render(); });
+  const countSlider = B.slider('n =', 1, 6, 1, st.n, v => { st.n = v; B.render(); });
   const btns = PRE.map((p, i) => B.btn(p.nm, () => {
     st.n = p.n;
+    countSlider.sync(st.n);
     btns.forEach((b, j) => b.classList.toggle('on', j === i));
     B.render();
   }, { on: i === 0 }));

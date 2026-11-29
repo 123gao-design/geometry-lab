@@ -6,12 +6,12 @@
     <div class="note good" id="b1-thm">对任意正整数 <Katex tex="n" />，<Katex tex="(a+b)^n=\mathrm{C}_n^0a^n+\mathrm{C}_n^1a^{n-1}b+\cdots+\mathrm{C}_n^kb^{\,k}a^{n-k}+\cdots+\mathrm{C}_n^nb^n" />，共 <Katex tex="n+1" /> 项；其中第 <Katex tex="k+1" /> 项即通项 <Katex tex="T_{k+1}=\mathrm{C}_n^ka^{n-k}b^k" />。</div>
     <div class="board-wrap">
       <BoardMount :factory="createBinomialLab" />
-      <div class="cap">图 项1 · <b>二项式定理与通项</b>：n 对括号并排，每对各取一个字母，金色是真正取走的那一个。看点：拖 <Katex tex="k" /> 改取到的 b 的个数，金色随之从左向右蔓延，通项下标与系数同步改写；拖 <Katex tex="n" /> 加减括号对数；③ 档取 <Katex tex="k=0" />，全部取 a，首项系数为 1。</div>
+      <div class="cap">图 项1 · <b>二项式定理与通项</b>：<Katex tex="n" /> 对括号并排，每对各取一个字母。蓝框选中 <Katex tex="a" />，金框选中 <Katex tex="b" />。看点：拖 <Katex tex="k" /> 改取到的 b 的个数，金色随之从左向右蔓延，通项下标与系数同步改写；拖 <Katex tex="n" /> 加减括号对数；③ 档取 <Katex tex="k=0" />，全部取 a，首项系数为 1。</div>
     </div>
 
     <h3 class="sec" id="b1-thm">定理的内容</h3>
     <p>把 <Katex tex="(a+b)^n" /> 写成 <Katex tex="n" /> 个 <Katex tex="(a+b)" /> 连乘。展开时每个括号都要取出一项，因此每一项都是若干个 <Katex tex="a" /> 与若干个 <Katex tex="b" /> 的乘积，且 <Katex tex="a" /> 与 <Katex tex="b" /> 的指数之和恒为 <Katex tex="n" />。</p>
-    <p>取到 <Katex tex="k" /> 个 <Katex tex="b" /> 意味着在 <Katex tex="n" /> 个括号里选定 <Katex tex="k" /> 个，选法有 <Katex tex="\mathrm{C}_n^k" /> 种。这些选法得到的是同类项，合并后系数就是 <Katex tex="\mathrm{C}_n^k" />。图 项1 把每种取法都画了出来——金色的格子就是每个括号里真正取走的那一个，前 <Katex tex="k" /> 个括号取 b。</p>
+    <p>取到 <Katex tex="k" /> 个 <Katex tex="b" /> 意味着在 <Katex tex="n" /> 个括号里选定 <Katex tex="k" /> 个，选法有 <Katex tex="\mathrm{C}_n^k" /> 种。这些选法得到的是同类项，合并后系数就是 <Katex tex="\mathrm{C}_n^k" />。图 项1 画出其中一种取法，前 <Katex tex="k" /> 个括号选 <Katex tex="b" />，其余选 <Katex tex="a" />。把选中 <Katex tex="b" /> 的位置换掉，只要个数相同，所得单项式就相同。</p>
     <p>展开式一共 <Katex tex="n+1" /> 项，因为 <Katex tex="k" /> 可以从 0 取到 <Katex tex="n" />。两项的指数按「<Katex tex="a" /> 降、<Katex tex="b" /> 升」排开，从 <Katex tex="a^n" /> 一直走到 <Katex tex="b^n" />。</p>
 
     <h3 class="sec" id="b1-term">通项与指定项</h3>

@@ -3,11 +3,14 @@
    金色竖虚线是第 n 项的位置：上栏读 aₙ；下栏读 Sₙ 与 Sₙ₋₁ 之间的橙色竖段 —— 段高与上栏的条等高，
    这正是 aₙ = Sₙ − Sₙ₋₁。三种预设：aₖ=2k−1（Sₙ=n²）、aₖ=2^{k−1}（Sₙ=2ⁿ−1）、aₖ=k（Sₙ=n(n+1)/2）。
    局部坐标：上栏 rect=[80,42,700,150]、下栏 rect=[80,244,700,164]，x 视野 [−0.25, 10.7]。 */
-import { Board, mk, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { mk, V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.chipRow.classList.add('paired-notes');
+  B.setLegend([['blue', '数列项 $a_n$'], ['gold', '前缀和 $S_n$']]);
   const st = { mode: 0, n: 5, grid: true, labs: true };
   const PRE = [
     { nm: '① $a_k=2k-1$', a: k => 2 * k - 1, S: k => k * k, sf: '$S_n=n^2$' },
@@ -20,7 +23,7 @@ export function createBoard(root) {
   const sums = () => { const s = [0]; for (let k = 1; k <= 10; k++) s.push(P().S(k)); return s; };
   const fitT = () => B.mapFit(-0.25, 10.7, 0, Math.max(1, arr()[9] * 1.16), [80, 42, 700, 150], 0);
   const fitB = () => B.mapFit(-0.25, 10.7, 0, sums()[10] * 1.06, [80, 244, 700, 164], 0);
-  const cT = B.chipM('通项'), cS = B.chipM('前 n 项和'), cD = B.chipM('作差'), cJ = B.chipM('判读');
+  const cT = B.readout('通项'), cS = B.readout('前 n 项和'), cD = B.formula('作差'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     const mT = fitT(), mB = fitB(), A = arr(), S = sums(), n = st.n;

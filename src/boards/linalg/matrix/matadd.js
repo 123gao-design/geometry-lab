@@ -1,108 +1,92 @@
-/* 图 矩1 · 矩阵的线性运算
-   同型矩阵逐元素相加、相减，数乘是每个元素同乘一个数。
-   左栏 A 与 B 同型（都是 2×2），对应位置之间用细虚线连起来——
-   线性运算的全部内容就是「格子对格子」；转置则是把整张表沿对角线翻过去。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+/* 图 矩1 · 对照一个输入元素在加减、数乘和转置中的去向。 */
+import { V } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
+import { drawMatrix } from './matrix-grid.js';
 
-const CW = 56, CH = 44;
+const MODES = ['$A+B$', '$A-B$', '$\\lambda A$', '$A^T$'];
+const RULES = [
+  '两个矩阵须同型。对应位置相加，$r_{ij}=a_{ij}+b_{ij}$。',
+  '两个矩阵须同型。对应位置相减，$r_{ij}=a_{ij}-b_{ij}$。',
+  '各项同乘一个数，$r_{ij}=\\lambda a_{ij}$。',
+  '行与列互换，$r_{ji}=a_{ij}$。',
+];
+const PROPERTIES = [
+  '$A+B=B+A$，$(A+B)+C=A+(B+C)$。',
+  '$A-B=-(B-A)$，交换顺序会改变差的符号。',
+  '$\\lambda(A+B)=\\lambda A+\\lambda B$。',
+  '主对角线上的元素位置固定，两次转置得到 $(A^T)^T=A$。',
+];
 
 export function createBoard(root) {
-  const W = 860, H = 400;
-  const B = new Board(root, W, H);
-  const st = { mode: 0, lam: 2, a11: 2, b21: -1 };
-  const A = () => [[st.a11, -1], [3, 2]];
-  const Bm = () => [[1, 4], [st.b21, 0]];
+  const W = 528, H = 194;
+  const B = new SidebarChapterBoard(root, W, H);
+  const st = { mode: 0, lam: 2, a11: 2, b21: -1, slot: 0 };
+  const chipOp = B.readout('运算'), chipR = B.readout('结果');
+  const rule = B.sideFormula('运算规则'), example = B.sideFormula('高亮元素的计算'), property = B.formula('性质');
+  const operand = value => value < 0 ? `(${value})` : String(value);
 
-  const chipOp = B.chipM('运算'), chipR = B.chipM('结果'), chipT = B.chipM('转置对照'), chipJ = B.chipM('判读');
-
-  const grid = (x0, y0, M, color, tag) => {
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      B.dyn.appendChild(mk('rect', {
-        x: x0 + j * CW, y: y0 + i * CH, width: CW, height: CH,
-        fill: color, 'fill-opacity': .08, stroke: color, 'stroke-width': 1, 'stroke-opacity': .38,
-      }, B.dyn));
-      B.text(V(x0 + j * CW + CW / 2, y0 + i * CH + CH / 2 + 6), fmt(M[i][j], 2), { 'font-size': 15, fill: '#aebdd2', 'font-weight': 600 });
-    }
-    // 左右两枚方括号
-    const x1 = x0 + 2 * CW, y1 = y0, y2 = y0 + 2 * CH;
-    [[x0 - 9, 1], [x1 + 9, -1]].forEach(([x, s]) => {
-      B.seg(V(x, y1 - 5), V(x, y2 + 5), { stroke: color, 'stroke-width': 1.6, 'stroke-opacity': .75 });
-      B.seg(V(x, y1 - 5), V(x + s * 8, y1 - 5), { stroke: color, 'stroke-width': 1.6, 'stroke-opacity': .75 });
-      B.seg(V(x, y2 + 5), V(x + s * 8, y2 + 5), { stroke: color, 'stroke-width': 1.6, 'stroke-opacity': .75 });
-    });
-    B.textM(V(x0 + CW, y1 - 22), tag, { 'font-size': 15, fill: color });
-  };
+  function pickEntry(row, col) {
+    position.value = 2 * row + col + 1;
+    position.dispatchEvent(new Event('input'));
+  }
 
   B.renderFn = () => {
-    const a = A(), b = Bm();
-    const lam = st.lam;
-    let R, opTxt;
-    if (st.mode === 0) { R = [[a[0][0] + b[0][0], a[0][1] + b[0][1]], [a[1][0] + b[1][0], a[1][1] + b[1][1]]]; opTxt = '$A+B$'; }
-    else if (st.mode === 1) { R = [[a[0][0] - b[0][0], a[0][1] - b[0][1]], [a[1][0] - b[1][0], a[1][1] - b[1][1]]]; opTxt = '$A-B$'; }
-    else if (st.mode === 2) { R = a.map(r => r.map(v => v * lam)); opTxt = `$${fmt(lam, 1)}A$`; }
-    else { R = [[a[0][0], a[1][0]], [a[0][1], a[1][1]]]; opTxt = '$A^{T}$'; }
+    const a = [[st.a11, -1], [3, 2]], b = [[1, 4], [st.b21, 0]];
+    const binary = st.mode < 2, transpose = st.mode === 3;
+    const arithmetic = ['+', '-'][st.mode];
+    const row = Math.floor(st.slot / 2), col = st.slot % 2;
+    const rr = transpose ? col : row, rc = transpose ? row : col;
+    const result = a.map((line, i) => line.map((v, j) => {
+      if (binary) return st.mode === 0 ? v + b[i][j] : v - b[i][j];
+      return transpose ? a[j][i] : st.lam * v;
+    }));
 
-    grid(96, 130, a, '#5cadff', '$A$');
-    grid(300, 130, b, '#ff9e4a', '$B$');
-    B.textM(V(254, 156), opTxt, { 'font-size': 20, fill: '#aebdd2' });
-    B.textM(V(470, 156), '$=$', { 'font-size': 20, fill: '#aebdd2' });
-    grid(520, 130, R, '#4ade80', '$R$');
-
-    // 对应元素之间拉细虚线：线性运算只动格子里的数，不动位置
-    if (st.mode !== 3) {
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-        const ya = 130 + i * CH + CH / 2, yb = 130 + i * CH + CH / 2;
-        B.dyn.appendChild(mk('line', { x1: 96 + j * CW + CW / 2 + 26, y1: ya, x2: 300 + j * CW + CW / 2 - 26, y2: yb, stroke: '#5c6a80', 'stroke-width': .8, 'stroke-dasharray': '3 4', 'stroke-opacity': .55 }, B.dyn));
-      }
+    const keys = [['blue', '输入 $A$']];
+    if (binary) keys.push(['orange', '输入 $B$']);
+    B.setLegend([...keys, ['green', '结果 $R$']]);
+    const inputCell = (i, j) => i === row && j === col;
+    const indices = `${row + 1}${col + 1}`;
+    drawMatrix(B, { cx: binary ? 76 : 126, title: '$A$', entries: a, tone: 'blue', active: inputCell,
+      caption: `$a_{${indices}}$`, captionCol: col, select: pickEntry });
+    if (binary) {
+      drawMatrix(B, { cx: 264, title: '$B$', entries: b, tone: 'orange', active: inputCell,
+        caption: `$b_{${indices}}$`, captionCol: col });
+      B.tex(V(170, 92), `$${arithmetic}$`, { anchor: 'mid', size: 22, w: 40 });
+      B.tex(V(358, 92), '$=$', { anchor: 'mid', size: 22, w: 40 });
     } else {
-      // 转置：把 A 的 (i,j) 与 R 的 (j,i) 连起来
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-        B.dyn.appendChild(mk('line', {
-          x1: 96 + j * CW + CW / 2 + 26, y1: 130 + i * CH + CH / 2,
-          x2: 520 + i * CW + CW / 2 - 26, y2: 130 + j * CH + CH / 2,
-          stroke: '#4ade80', 'stroke-width': .9, 'stroke-dasharray': '4 4', 'stroke-opacity': .6,
-        }, B.dyn));
-      }
+      B.arrow(V(201, 92), V(327, 92), { stroke: '#8fa3bd', 'stroke-width': 1.6, head: 8, wide: 4 });
+      B.tex(V(264, 68), transpose ? '行列互换' : `乘 $${st.lam}$`, { anchor: 'mid', size: 15, w: 125 });
     }
-
-    // 右栏说明
-    const X = 690;
-    B.textM(V(X, 76), '同型矩阵才能相加减', { 'font-size': 12.5, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 104), '对应元素逐个相加减', { 'font-size': 12.5, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 148), st.mode === 3 ? '转置：行写成列'
-      : st.mode === 2 ? `$r_{ij}=${fmt(lam, 1)}\\,a_{ij}$`
-        : st.mode === 0 ? '$r_{ij}=a_{ij}+b_{ij}$' : '$r_{ij}=a_{ij}-b_{ij}$', { 'font-size': 14, fill: '#c084fc', 'text-anchor': 'start' });
-    B.textM(V(X, 190), '两条基本性质', { 'font-size': 12.5, fill: '#aebdd2', 'text-anchor': 'start' });
-    B.textM(V(X, 216), '$A+B=B+A$', { 'font-size': 13, fill: '#ffd166', 'text-anchor': 'start' });
-    // 长式子拆两行，右栏只有 170 px 宽
-    B.textM(V(X, 242), '$(A+B)+C$', { 'font-size': 13, fill: '#ffd166', 'text-anchor': 'start' });
-    B.textM(V(X, 264), '$=A+(B+C)$', { 'font-size': 13, fill: '#ffd166', 'text-anchor': 'start' });
-    B.textM(V(X, 300), `$A^{T}$ 的第 $i$ 行即 $A$ 的第 $i$ 列`, { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 322), '$(A^{T})^{T}=A$', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-
-    chipOp(st.mode === 0 ? '$A+B$' : st.mode === 1 ? '$A-B$' : st.mode === 2 ? `$${fmt(lam, 1)}A$` : '$A^{T}$');
-    chipR(`$\\begin{bmatrix}${fmt(R[0][0], 1)}&${fmt(R[0][1], 1)}\\\\${fmt(R[1][0], 1)}&${fmt(R[1][1], 1)}\\end{bmatrix}$`);
-    chipT(st.mode === 3 ? `$a_{12}=${fmt(a[0][1], 1)}$ 搬到第 2 行第 1 列` : '切到 $A^{T}$ 看行列互换');
-    chipJ(st.mode === 3 ? '转置不改变元素个数，只把行列对调；两次转置回到原矩阵'
-      : st.mode === 2 ? `数乘是整张表乘同一个数，${fmt(lam, 1)}<0 时每个元素连符号一起翻`
-        : st.mode === 1 ? '相减仍是逐元素相减，顺序不能颠倒'
-          : '相加与顺序无关，逐格对上即可');
+    drawMatrix(B, { cx: binary ? 452 : 402, title: '$R$', entries: result, tone: 'green',
+      active: (i, j) => i === rr && j === rc, caption: `$r_{${rr + 1}${rc + 1}}$`, captionCol: rc });
+    const r = `r_{${rr + 1}${rc + 1}}`, v = a[row][col], other = b[row][col];
+    const calc = binary ? `${v}${arithmetic}${operand(other)}` : `${st.lam}\\times${operand(v)}`;
+    rule(RULES[st.mode]);
+    example(transpose ? `$${r}=a_{${row + 1}${col + 1}}=${v}$` : `$${r}=${calc}=${result[rr][rc]}$`);
+    property(PROPERTIES[st.mode]);
+    chipOp(st.mode === 2 ? `$R=${st.lam}A$` : `$R=${MODES[st.mode].slice(1, -1)}$`);
+    chipR(`$\\begin{bmatrix}${result.map(line => line.join('&')).join('\\\\')}\\end{bmatrix}$`);
   };
 
-  const MARK = () => names.forEach((b, i) => b.classList.toggle('on', st.mode === i));
-  const names = [
-    B.btnM('$A+B$', () => { st.mode = 0; MARK(); B.render(); }),
-    B.btnM('$A-B$', () => { st.mode = 1; MARK(); B.render(); }),
-    B.btnM('$\\lambda A$', () => { st.mode = 2; MARK(); B.render(); }),
-    B.btnM('$A^{T}$', () => { st.mode = 3; MARK(); B.render(); }),
-  ];
-  MARK();
-
-  B.slider('λ', -2, 3, .5, st.lam, v => { st.lam = v; B.render(); }, 'la');
-  B.slider('a₁₁', -3, 3, .5, st.a11, v => { st.a11 = v; B.render(); }, 'a11');
-  B.slider('b₂₁', -3, 3, .5, st.b21, v => { st.b21 = v; B.render(); }, 'b21');
-
-  B.hint('切换四种运算：加减逐格对位，数乘整表同倍，转置把行列对调');
-  B.render();
+  function select(slot) {
+    st.slot = slot;
+    position.sync(slot + 1);
+  }
+  const scalar = B.slider('λ', -2, 3, .5, st.lam, v => { st.lam = v; B.render(); }, 'la');
+  B.slider('a₁₁', -3, 3, .5, st.a11, v => { st.a11 = v; select(0); B.render(); }, 'a11');
+  const second = B.slider('b₂₁', -3, 3, .5, st.b21, v => { st.b21 = v; select(2); B.render(); }, 'b21');
+  const position = B.slider('观察元素', 1, 4, 1, 1, v => { st.slot = v - 1; B.render(); }, 'entry',
+    (_, value) => `观察 $a_{${Math.floor((value - 1) / 2) + 1}${(value - 1) % 2 + 1}}$`);
+  function setMode(i) {
+    st.mode = i;
+    if (i === 3 && (st.slot === 0 || st.slot === 3)) select(1);
+    scalar.parentElement.style.display = i === 2 ? '' : 'none';
+    second.parentElement.style.display = i < 2 ? '' : 'none';
+    buttons.forEach((button, k) => button.classList.toggle('on', i === k));
+    B.render();
+  }
+  const buttons = MODES.map((op, i) => B.btnM('①②③④'[i] + ' ' + op, () => setMode(i)));
+  B.hint('点选矩阵 $A$ 中的元素，或移动“观察元素”滑块，在右栏核对这一格的计算。');
+  setMode(0);
   return B;
 }

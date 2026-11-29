@@ -3,7 +3,8 @@
    右图把同一套范数搬到收敛上：点列 z_n = (1+1/n, sin(2.2n)/n) 趋于 (1,0)，
    绿点落在以极限为心、半径 ε 的球内，橙点还在球外；换 p 只换尺子，球变了形，进入球的项数跟着变。
    拖 p 与 ε 看两件事同时发生：球的形状随 p 变，补上的尾巴随 ε 收。 */
-import { Board, V, fmt, mk, TAU } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, fmt, mk, TAU } from '../../../lib/board.js';
 
 const norm = (dx, dy, p) => p >= 99 ? Math.max(Math.abs(dx), Math.abs(dy))
   : Math.pow(Math.pow(Math.abs(dx), p) + Math.pow(Math.abs(dy), p), 1 / p);
@@ -14,14 +15,17 @@ const radAt = (a, p) => {
 };
 
 export function createBoard(root) {
-  const W = 820, H = 440;
-  const B = new Board(root, W, H);
+  const B = new PairedPlotBoard(root);
+  B.values.classList.add('metric-readings');
   const st = { p: 2, eps: 0.4 };
   const zs = n => [1 + 1 / n, Math.sin(2.2 * n) / n];
   const NMAX = 30;
-  const mL = B.isoFit(-1.7, 1.7, -1.7, 1.7, [24, 20, 380, 392], 26);
-  const mR = B.isoFit(-0.12, 2.44, -1.26, 1.26, [420, 20, 376, 392], 26);
-  const cE = B.chipM('半径 $\\varepsilon$'), cN = B.chipM('阈值 $n_0$'), cK = B.chipM('球内 / 总数'), cD = B.chipM('尾项最大距离'), cP = B.chipM('范数');
+  const mL = B.isoFit(-1.17, 1.17, -1.17, 1.17, B.leftPlot, 21);
+  const mR = B.isoFit(-.17, 2.17, -1.17, 1.17, B.rightPlot, 21);
+  const cE = B.readout('半径 $\\varepsilon$', 'gold'), cN = B.readout('最小阈值 $n_0$', 'blue');
+  const cK = B.readout('样本球内 / 总数', 'green'), cD = B.readout('样本尾项最大距离', 'orange');
+  const cP = B.sideFormula('度量'), judge = B.chipM('判读');
+  B.setLegend([['mint', '单位球'], ['gold', '极限与邻域'], ['green', '球内项', 'point'], ['orange', '其余项', 'point']]);
 
   B.renderFn = () => {
     const p = st.p, eps = st.eps;
@@ -36,39 +40,35 @@ export function createBoard(root) {
         const X = mm.px(cx + r * Math.cos(a)), Y = mm.py(cy + r * Math.sin(a));
         d += (i ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1) + ' ';
       }
-      B.dyn.appendChild(mk('path', { d, fill: col, 'fill-opacity': .07, stroke: col, 'stroke-width': w || 2.2 }, B.dyn));
+      mk('path', { d, fill: col, 'fill-opacity': .07, stroke: col, 'stroke-width': w || 2.2 }, B.dyn);
     };
     ball(0, 0, 1, mL, '#67e8f9');
     B.dot(V(mL.px(0), mL.py(0)), 3.5, { fill: '#93a1b5' });
-    B.tex(V(mL.px(mL.X0) + 6, mL.py(mL.Y1) + 40), p >= 99 ? '最大范数：单位球是方框' : `$p=${fmt(p, 1)}$：单位球边界 $|x|^{p}+|y|^{p}=1$`, { size: 12, color: '#93a1b5', w: 300 });
-
     // 右：点列与 ε 球
-    let n0 = 0, inside = 0, tailMax = 0;
-    const z = zs(NMAX);
-    for (let n = 1; n <= NMAX; n++) {
-      const [x, y] = zs(n), dist = norm(x - z[0], y - z[1], p);
-      if (dist >= eps) n0 = n;
-      if (dist < eps) inside++;
-      if (dist < 0.2) tailMax = Math.max(tailMax, dist);
+    const z = [1, 0], dist = n => norm(1 / n, Math.sin(2.2 * n) / n, p);
+    let n0 = 1, inside = 0, tailMax = 0;
+    // d_p ≤ 2/n，越过这一上界后每一项都已进入开球。
+    for (let n = 1; n <= Math.max(NMAX, Math.floor(2 / eps)); n++) {
+      if (dist(n) >= eps) n0 = n + 1;
+      else if (n <= NMAX) inside++;
     }
+    for (let n = n0; n <= NMAX; n++) tailMax = Math.max(tailMax, dist(n));
     ball(z[0], z[1], eps, mR, '#ffd166', 2);
-    B.dot(V(mR.px(z[0]), mR.py(z[1])), 5, { fill: '#ffd166', stroke: '#0a0d14', 'stroke-width': 1.3 });
-    B.tex(V(mR.px(z[0]) + 10, mR.py(z[1]) - 10), '$z^{*}=(1,0)$', { size: 11, color: '#ffd166', w: 70 });
+    B.dot(V(mR.px(z[0]), mR.py(z[1])), 5, { fill: '#ffd166' });
+    B.tex(V(mR.px(z[0]) - 7, mR.py(z[1]) - 13), '$z^{*}=(1,0)$', { size: 11, color: '#ffd166', w: 80, anchor: 'end' });
     for (let n = NMAX; n >= 1; n--) {
-      const [x, y] = zs(n), dist = norm(x - z[0], y - z[1], p), inB = dist < eps;
-      B.dot(V(mR.px(x), mR.py(y)), n > 12 ? 3 : 4.5, { fill: inB ? '#4ade80' : '#ff9e4a', stroke: '#0a0d14', 'stroke-width': 1 });
-      if (n <= 6) B.text(V(mR.px(x) + 9, mR.py(y) + 4), 'z' + n, { 'font-size': 10, fill: inB ? '#4ade80' : '#ff9e4a', 'text-anchor': 'start' });
+      const [x, y] = zs(n), inB = dist(n) < eps;
+      B.dot(V(mR.px(x), mR.py(y)), n > 12 ? 3 : 4.5, { fill: inB ? '#4ade80' : '#ff9e4a' });
+      if (n <= 2) B.tex(V(mR.px(x) + 7, mR.py(y) - 8), `$z_{${n}}$`, { size: 12, color: inB ? '#4ade80' : '#ff9e4a', w: 26 });
     }
-    B.tex(V(mR.px(mR.X0) + 6, mR.py(mR.Y1) + 40), '从某项起全部落进 $\\varepsilon$ 球，才算收敛', { size: 12, color: '#93a1b5', w: 320 });
-
+    B.plotTitles('原点处的单位球', '极限点处的 $\\varepsilon$ 邻域');
+    judge(`从 $n=${n0}$ 起，各项到 $(1,0)$ 的距离都小于 $${fmt(eps, 2)}$`, 'ok');
     cE(`$${fmt(eps, 2)}$`, '');
-    cN(n0 ? `$${n0 + 1}$` : '$1$', n0 < NMAX ? 'good' : 'bad');
-    cK(`$${inside}/${NMAX}$`, inside > NMAX * .7 ? 'good' : '');
-    cD(`$${fmt(tailMax, 3)}$`, '');
-    cP(p >= 99 ? '$\\|\\cdot\\|_{\\infty}$' : `$\\|\\cdot\\|_{${fmt(p, 1)}}$`, p >= 99 ? 'good' : '');
-    B.hintM(p >= 99
-      ? '最大范数下单位球是方框：坐标都不超过 $1$ 才算在里面'
-      : `$p=${fmt(p, 1)}$：球越接近方形，同样的 $\\varepsilon$ 装下的点越多还是越少，看右栏计数`);
+    cN(`$${n0}$`);
+    cK(`$${inside}/${NMAX}$`, '');
+    cD(n0 <= NMAX ? `$${fmt(tailMax, 3)}$` : '无样本');
+    cP(p >= 99 ? '$d_\\infty=\\max(|\\Delta x|,|\\Delta y|)$' : `$d_p=(|\\Delta x|^p+|\\Delta y|^p)^{1/p}$，$p=${fmt(p, 1)}$`);
+    bts.forEach((btn, i) => btn.classList.toggle('on', p === [1, 2, 99][i]));
   };
 
   let SL;
@@ -76,13 +76,13 @@ export function createBoard(root) {
     [1, '① $p=1$'], [2, '② $p=2$'], [99, '③ $p=\\infty$'],
   ].map(([p, lab], i) => B.btnM(lab, () => {
     st.p = p;
-    bts.forEach((b, j) => b.classList.toggle('on', j === i));
-    if (SL) SL.sync(Math.min(p, 6));
+    if (SL) SL.sync(p === 99 ? 6.1 : p);
     B.render();
   }, { on: i === 1 }));
-  SL = B.slider('p 值', 1, 6, 0.1, st.p, v => { st.p = v; B.render(); }, 'p');
+  SL = B.slider('p 值', 1, 6.1, 0.1, st.p, v => { st.p = v > 6 ? 99 : v; B.render(); }, 'p', (value, v) => v > 6 ? '$p=\\infty$' : `$p=${value}$`);
   B.slider('ε', 0.05, 0.9, 0.01, st.eps, v => { st.eps = v; B.render(); }, 'eps');
 
+  B.hintM('前 $30$ 项用点表示。由 $d_p(z_n,(1,0))\\le 2/n$ 可核对图外的后续项。');
   B.render();
   return B;
 }

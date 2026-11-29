@@ -2,15 +2,17 @@
    圆心 C 固定，半径 r 可调，P 在圆上滑动。两种模式：
    ① 定点 Q 可拖动，|PQ| 的最小值是 ||QC|−r|、最大值是 |QC|+r，最近点与最远点都在射线 CQ 上；
    ② 直线 l 可上下移动，P 到 l 的距离最小是 |d−r|（l 与圆相交时为 0）、最大是 d+r，其中 d 是圆心到 l 的距离。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { LineCircleBoard } from '../../coordinate-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new LineCircleBoard(root, W, H);
+  B.setLegend([['gold', '圆周'], ['orange', '动点 $P$', 'point']]);
   const CX = 1, CY = 0;
   const st = { r: 1.5, qx: 4.4, qy: 1.6, h: -1.9, pa: 140, mode: 0, grid: true, labs: true };
   const m = B.isoFit(-3, 5.6, -3.1, 3.1, [44, 28, 760, 392], 10);
-  const cA = B.chipM('定点与半径'), cB = B.chipM('当前距离'), cC = B.chipM('最值范围'), cD = B.chipM('判读');
+  const cA = B.readout('定点与半径'), cB = B.readout('当前距离'), cC = B.readout('最值范围'), cD = B.chipM('判读');
   const fz = v => fmt(Math.abs(v) < 5e-3 ? 0 : v, 2);
   const P2 = (x, y) => V(m.px(x), m.py(y));
   const rad = () => st.pa * Math.PI / 180;
@@ -77,10 +79,6 @@ export function createBoard(root) {
     }
   };
 
-  const btns = [
-    B.btn('① 到定点', () => setMode(0), { on: true }),
-    B.btn('② 到定直线', () => setMode(1)),
-  ];
   const PRE = [
     { nm: '① Q 在外', v: [1.5, 4.4, 1.6, -1.9, 140, 0] },
     { nm: '② Q 在内', v: [1.5, 2.1, 0.7, -1.9, 40, 0] },
@@ -88,23 +86,21 @@ export function createBoard(root) {
   ];
   const pbtns = PRE.map((o, i) => B.btn(o.nm, () => {
     [st.r, st.qx, st.qy, st.h, st.pa, st.mode] = o.v;
+    sR.sync(st.r); sH.sync(st.h);
     syncMode();
-    pbtns.forEach((b2, j) => b2.classList.toggle('on', j === i));
+    pbtns.forEach((button, index) => button.classList.toggle('on', i === index));
     B.render();
   }, { on: i === 0 }));
 
   let sR, sH, qh;
-  const setMode = m => { st.mode = m; syncMode(); B.render(); };
   const syncMode = () => {
-    btns.forEach((b, i) => b.classList.toggle('on', i === st.mode));
     const par = sH && (sH.parentNode || sH.parent);
     if (par) par.style.display = st.mode === 1 ? '' : 'none';
     if (qh) { qh.c.style.display = st.mode === 0 ? '' : 'none'; if (qh.lbl) qh.lbl.style.display = st.mode === 0 ? '' : 'none'; }
-    PRECls();
   };
-  const PRECls = () => pbtns.forEach((b2, j) => b2.classList.toggle('on', PRE[j].v.join() === [st.r, st.qx, st.qy, st.h, st.pa, st.mode].join()));
 
   B.handle({
+    showLabel: false,
     color: '#7ee787', r: 7, label: 'Q', lo: [10, -8],
     get: () => P2(st.qx, st.qy),
     set: p => {
@@ -113,8 +109,8 @@ export function createBoard(root) {
     },
   });
   qh = B.handles[B.handles.length - 1];
-  if (qh.lbl) qh.lbl.textContent = 'Q';
   B.handle({
+    showLabel: false,
     color: '#ff9e4a', r: 7, label: 'P', lo: [10, -8],
     get: () => { const q = pt(); return P2(q.x, q.y); },
     set: p => {
@@ -126,7 +122,7 @@ export function createBoard(root) {
   sH = B.slider('直线高度 h', -2.8, 2.8, 0.1, st.h, v => { st.h = v; B.render(); }, 'h');
 
   B.graphToggles(st, ['grid', 'labs']);
-  B.hint('拖 P 沿圆走、拖 Q 换定点；① 到定点 ② 换到定直线');
+  B.hint('①② 拖动定点 $Q$，③ 用滑块移动定直线。拖动圆上的 $P$，比较距离的最值。');
   syncMode();
   B.render();
   return B;

@@ -2,11 +2,13 @@
    实数的数乘 λa：λ>0 同向、λ<0 反向，|λ| 决定伸长或缩短；λ=0 得零向量。
    共线向量定理：a≠0 时，b 与 a 共线 ⟺ 存在唯一实数 λ 使 b=λa。
    拖动 a、b 两个终点，用横排判定 x₁y₂−x₂y₁ 是否为 0 读共线；左侧滑块单独调 λ。 */
-import { Board, V, fmt } from '../../../lib/board.js';
+import { ChapterBoard } from '../../chapter-board.js';
+import { V, fmt } from '../../../lib/board.js';
 
 export function createBoard(root) {
   const W = 860, H = 460;
-  const B = new Board(root, W, H);
+  const B = new ChapterBoard(root, W, H);
+  B.setLegend([['blue', '$\\vec a$'], ['green', '$\\vec b$'], ['gold', '$\\lambda\\vec a$']]);
   const st = { ax: 2, ay: 1, bx: 3, by: 1.5, lam: 1.5, grid: true, labs: true };
   const PRE = [
     { nm: '① 反向等长', ax: 2, ay: 1, bx: -2, by: -1, lam: -1 },
@@ -15,7 +17,7 @@ export function createBoard(root) {
     { nm: '④ 零向量', ax: 2, ay: 1, bx: 3, by: 1, lam: 0 },
   ];
   const m = B.isoFit(-4.6, 4.6, -3.4, 3.4, [40, 36, 780, 374], 10);
-  const cS = B.chipM('数乘'), cC = B.chipM('共线'), cJ = B.chipM('判读');
+  const cS = B.readout('数乘'), cC = B.readout('共线'), cJ = B.chipM('判读');
 
   B.renderFn = () => {
     B.grid({ ...m, sx: 1, sy: 1, axLab: 'x', ayLab: 'y', grid: st.grid, labs: st.labs });

@@ -1,72 +1,87 @@
-import { Board, V, mk, fmt } from '../../../lib/board.js';
+import { PairedPlotBoard } from '../../grouped-chapter-board.js';
+import { V, mk } from '../../../lib/board.js';
 
-/* 朱利亚集与曼德博集：同一套迭代 z↦z²+c 的两种切片。
-   朱利亚图固定 c、让起点 z 跑遍画框；曼德博图固定起点 0、让参数 c 跑遍画框。
-   按逃逸所需步数上色，深色是留在有界区域里的点。 */
-export function createBoard(root) {
-  const W = 820, H = 450;
-  const B = new Board(root, W, H);
-  const st = { mandel: false, re: -0.4, im: 0.6 };
-  const cC = B.chipM('参数 $c$');
-  const cK = B.chipM('迭代上限');
-  const cJ = B.chipM('连通性');
-  const MAX = 40;
-
-  function escape(cr, ci, zr0, zi0, max) {
-    let zr = zr0, zi = zi0;
-    for (let n = 0; n < max; n++) {
-      const r2 = zr * zr - zi * zi + cr, i2 = 2 * zr * zi + ci;
-      zr = r2; zi = i2;
-      if (zr * zr + zi * zi > 4) return n + 1;
-    }
-    return -1;
+const LIMIT = 80, RES = 246;
+// z0 的模一旦超过 2，在本板的参数范围 |c|<2 内就会逃逸。
+function escape(cr, ci, x, y) {
+  for (let n = 0; n <= LIMIT; n++) {
+    if (x * x + y * y > 4) return n;
+    const nx = x * x - y * y + cr;
+    y = 2 * x * y + ci;
+    x = nx;
   }
-  function inM(cr, ci) {
-    let zr = 0, zi = 0;
-    for (let n = 0; n < 120; n++) {
-      const r2 = zr * zr - zi * zi + cr, i2 = 2 * zr * zi + ci;
-      zr = r2; zi = i2;
-      if (zr * zr + zi * zi > 4) return false;
-    }
-    return true;
-  }
-  const PAL = ['#5cadff', '#67e8f9', '#4ade80', '#ffd166', '#ff9e4a'];
-
-  B.renderFn = () => {
-    const cr = st.re, ci = st.im;
-    const x0 = 170, y0 = 48, GW = 480, GH = 360, COLS = 96, ROWS = 72;
-    const re0 = st.mandel ? -2.1 : -1.7, re1 = st.mandel ? .7 : 1.7;
-    const im0 = -1.3, im1 = 1.3;
-    B.tex(V(410, 26), st.mandel ? '曼德博集：起点固定 $z_0=0$，参数 $c$ 跑遍画框'
-      : '朱利亚集：参数固定，起点 $z_0$ 跑遍画框', { size: 16, anchor: 'mid', w: 600 });
-    const cw = GW / COLS, chh = GH / ROWS;
-    for (let j = 0; j < ROWS; j++) {
-      for (let i = 0; i < COLS; i++) {
-        const x = re0 + (i + .5) / COLS * (re1 - re0);
-        const y = im1 - (j + .5) / ROWS * (im1 - im0);
-        const n = st.mandel ? escape(x, y, 0, 0, MAX) : escape(cr, ci, x, y, MAX);
-        const fill = n < 0 ? '#1f2a3a' : PAL[Math.min(4, Math.floor(Math.log2(n + 1)))];
-        mk('rect', { x: x0 + i * cw, y: y0 + j * chh, width: cw + .4, height: chh + .4, fill }, B.dyn);
+  return -1;
+}
+// 各色合并成横向连续的小条。缓存几何轮廓，换纸色时只需重新着色。
+function texture(mandel, cr, ci) {
+  const groups = Array.from({ length: 7 }, () => []), span = mandel ? 2.95 : 3.8, center = mandel ? -.7 : 0;
+  for (let j = 0; j < RES; j++) {
+    const y = (.5 - (j + .5) / RES) * span;
+    let prev = -1, start = 0;
+    for (let i = 0; i <= RES; i++) {
+      let band = -1;
+      if (i < RES) {
+        const x = center + ((i + .5) / RES - .5) * span;
+        const n = mandel ? escape(x, y, 0, 0) : escape(cr, ci, x, y);
+        band = n < 0 ? 6 : Math.min(5, Math.floor(Math.log2(1 + n)));
+      }
+      if (band !== prev) {
+        if (prev >= 0) groups[prev].push(`M${start} ${j}h${i - start}v1H${start}Z`);
+        start = i;
+        prev = band;
       }
     }
-    mk('rect', { x: x0, y: y0, width: GW, height: GH, fill: 'none', stroke: '#3f5f8f', 'stroke-width': 1 }, B.dyn);
-    if (st.mandel) {
-      const cx = x0 + (cr - re0) / (re1 - re0) * GW, cy = y0 + (im1 - ci) / (im1 - im0) * GH;
-      B.seg(V(cx - 10, cy), V(cx + 10, cy), { stroke: '#ff7b8a', 'stroke-width': 1.6 });
-      B.seg(V(cx, cy - 10), V(cx, cy + 10), { stroke: '#ff7b8a', 'stroke-width': 1.6 });
-      B.text(V(cx + 14, cy - 8), 'c', { 'font-size': 13, fill: '#ff7b8a', 'text-anchor': 'start' });
-    }
-    B.textM(V(410, 404), st.mandel ? '红叉是当前滑块给出的 $c$；它落在集内，朱利亚集就连成一片'
-      : '当前 $c$ 决定整幅图；深色区域是有界轨道，彩色是逃逸点', { 'font-size': 12, fill: '#8fa3bd' });
-    cC(`$${fmt(cr, 2)}${ci >= 0 ? '+' : '-'}${fmt(Math.abs(ci), 2)}i$`);
-    cK(`${MAX}`);
-    cJ(st.mandel ? '—' : (inM(cr, ci) ? '连通' : '尘埃状'), st.mandel ? '' : (inM(cr, ci) ? 'ok' : 'warn'));
-  };
+  }
+  return groups.map(g => g.join(''));
+}
 
-  B.toggleBtn('曼德博视角', false, on => { st.mandel = on; B.render(); });
-  B.slider('c 实部', -1.5, .5, .01, st.re, v => { st.re = v; B.render(); });
-  B.slider('c 虚部', -1, 1, .01, st.im, v => { st.im = v; B.render(); });
-  B.hintM('拖动 $c$：在曼德博集内，朱利亚集连成一片；跑到集外，碎成尘埃');
+export function createBoard(root) {
+  const B = new PairedPlotBoard(root), st = { mandel: false, re: -.4, im: .6 };
+  B.values.classList.add('complex-readings');
+  const param = B.readout('参数 $c$', 'gold'), limit = B.readout('迭代上限', 'blue'), escaped = B.readout('临界轨道逃逸步', 'mint');
+  const map = B.sideFormula('两种平面'), judge = B.chipM('连通性');
+  const size = 288, top = 22, mandelMesh = texture(true, 0, 0);
+  let juliaMesh, lastRe, lastIm;
+  const leftOf = mandel => mandel === st.mandel ? 44 : 408;
+  const marker = () => V(leftOf(true) + (.5 + (st.re + .7) / 2.95) * size, top + (.5 - st.im / 2.95) * size);
+  B.renderFn = () => {
+    if (lastRe !== st.re || lastIm !== st.im) {
+      juliaMesh = texture(false, st.re, st.im);
+      lastRe = st.re;
+      lastIm = st.im;
+    }
+    for (const mandel of [true, false]) {
+      const left = leftOf(mandel), mesh = mandel ? mandelMesh : juliaMesh;
+      const group = mk('g', { transform: `translate(${left} ${top}) scale(${size / RES})`, 'shape-rendering': 'crispEdges' }, B.dyn);
+      const tones = ['guide', 'blue', 'blue', 'mint', 'gold', 'orange', 'violet'], opacity = [.10, .14, .30, .50, .68, .83, .94];
+      mesh.forEach((d, i) => { if (d)mk('path', { d, fill: B.diagramColors[tones[i]], 'fill-opacity': opacity[i] }, group); });
+      mk('rect', { x: left, y: top, width: size, height: size, fill: 'none', stroke: '#93a1b5', 'stroke-opacity': .48 }, B.dyn);
+    }
+    const p = marker();
+    B.tex(V(p.x + (st.re > .20 ? -10 : 10), p.y - 12), '$c$', { size: 15, w: 25, color: '#ffd166', anchor: st.re > .20 ? 'end' : 'start' });
+    const titles = ['动力平面：固定 $c$，改变 $z_0$', '参数平面：固定 $z_0=0$，改变 $c$'];
+    B.plotTitles(titles[+st.mandel], titles[+!st.mandel]);
+    const { re, im } = st, step = escape(re, im, 0, 0);
+    const q = (re - .25) ** 2 + im * im;
+    const known = q * (q + re - .25) <= im * im / 4 || (re + 1) ** 2 + im * im <= 1 / 16;
+    param(`$${re.toFixed(2)}${im < 0 ? '-' : '+'}${Math.abs(im).toFixed(2)}i$`);
+    limit(`$${LIMIT}$`);
+    escaped(step < 0 ? '未观察到' : `$${step}$`);
+    map('$z_{n+1}=z_n^2+c$；填充朱利亚集的边界是朱利亚集');
+    judge(step >= 0 ? '临界轨道已逃逸，朱利亚集完全不连通' : known ? '参数位于主心形或二周期圆盘（含边界），朱利亚集连通' : '在迭代上限内尚未逃逸，连通性待定', step >= 0 ? 'warn' : known ? 'ok' : '');
+  };
+  B.setLegend([['mint', '已逃逸'], ['violet', '限步内未逃逸'], ['gold', '所选参数', 'point']]);
+  B.toggleBtn('曼德博图在左', false, v => { st.mandel = v; B.render(); });
+  const reS = B.slider('c 实部', -1.5, .5, .01, st.re, v => { st.re = v; B.render(); });
+  const imS = B.slider('c 虚部', -1, 1, .01, st.im, v => { st.im = v; B.render(); });
+  B.handle({ get: marker, label: 'c', showLabel: false, color: '#ffd166', set: p => {
+    const re = -.7 + ((p.x - leftOf(true)) / size - .5) * 2.95, im = (.5 - (p.y - top) / size) * 2.95;
+    st.re = +Math.max(-1.5, Math.min(.5, re)).toFixed(2);
+    st.im = +Math.max(-1, Math.min(1, im)).toFixed(2);
+    reS.sync(st.re);
+    imS.sync(st.im);
+  } });
+  B.hintM('拖动参数平面的金点，同时观察另一幅图。越晚逃逸的点越靠近暖色带。');
   B.render();
   return B;
 }

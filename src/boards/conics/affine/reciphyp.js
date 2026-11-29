@@ -20,7 +20,7 @@ export function createBoard(root) {
   const Up = () => V(O2.x + st.a * st.u / 2, O2.y + st.b * st.u / 2); // u 轴上的点 → 渐近线₁
   const Vp = () => V(O2.x + st.a * v() / 2, O2.y - st.b * v() / 2);   // v 轴上的点 → 渐近线₂
 
-  const cR = B.chip('矩形面积 |uv|'), cP = B.chip('P 落在双曲线上'), cE = B.chip('渐近线夹角 · e'), cEq = B.chip('a=b 特判');
+  const cR = B.readout('矩形面积 |uv|'), cP = B.readout('P 落在双曲线上'), cE = B.readout('渐近线夹角 · e'), cEq = B.readout('a=b 特判');
   B.btn('换支', () => { st.u = -st.u; B.render(); });
   B.toggleBtn('▶ 同步扫描', false, on => { st.run = on; });
 
@@ -28,7 +28,7 @@ export function createBoard(root) {
     const q = Q(), p = P(), up = Up(), vp = Vp();
     // 母本：坐标轴（=渐近线）+ 双曲线 y=1/x
     B.seg(V(20, O1.y), V(O1.x + S * 3.6, O1.y), { stroke: plotInk.axis, 'stroke-width': 1.3 });
-    B.seg(V(O1.x, 20), V(O1.x, H - 20), { stroke: plotInk.axis, 'stroke-width': 1.3 });
+    B.arrow(V(O1.x, H - 20), V(O1.x, 20), { stroke: plotInk.axis, 'stroke-width': 1.3, head: 7, wide: 3 });
     for (const s2 of [1, -1]) {
       const pts = [];
       for (let uu = 0.24 * s2; s2 > 0 ? uu <= 3.3 : uu >= -3.3; uu += 0.06 * s2)

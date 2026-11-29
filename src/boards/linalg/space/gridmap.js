@@ -2,11 +2,14 @@
    矩阵 [[a,b],[c,d]] 把 e₁ 送到第一列、把 e₂ 送到第二列，于是整张整数格网被拉成另一张平行四边形格网。
    金色是原来的单位正方形，蓝色是它的像；两列的落点就是 (a,c) 与 (b,d)。
    四个滑块随手改一个元素，格网的歪斜方向跟着变，行列式（面积倍数）同步读出。 */
-import { Board, V, fmt, mk } from '../../../lib/board.js';
+import { V, fmt, mk } from '../../../lib/board.js';
+import { SidebarChapterBoard } from '../../grouped-chapter-board.js';
 
 export function createBoard(root) {
-  const W = 860, H = 470;
-  const B = new Board(root, W, H);
+  const W = 528, H = 410;
+  const B = new SidebarChapterBoard(root, W, H);
+  B.chipRow.classList.add('paired-notes');
+  B.setLegend([['guide', '原网格', 'dashed'], ['gold', '原单位正方形', 'dashed'], ['blue', '$Ae_1$'], ['orange', '$Ae_2$']]);
   const st = { a: 1, b: .5, c: .3, d: 1.1 };
   const PRE = [
     { nm: '① 恒等', m: [1, 0, 0, 1] },
@@ -14,8 +17,15 @@ export function createBoard(root) {
     { nm: '③ 剪切', m: [1, 1.1, 0, 1] },
     { nm: '④ 投影', m: [1, 0, 0, 0] },
   ];
-  const m = B.isoFit(-4.6, 4.6, -3.6, 3.6, [40, 44, 460, 360], 0);
-  const cM = B.chipM('矩阵'), cD = B.chipM('行列式'), cS = B.chipM('面积倍数'), cJ = B.chipM('判读');
+  const m = B.isoFit(-4.6, 4.6, -3.6, 3.6, [24, 17, 480, 376], 0);
+  const gridId = `${B.uid}-image-grid`;
+  const clip = mk('clipPath', { id: gridId }, B.svg.querySelector('defs'));
+  mk('rect', { x: m.px(m.X0), y: m.py(m.Y1), width: m.px(m.X1) - m.px(m.X0), height: m.py(m.Y0) - m.py(m.Y1) }, clip);
+  const cM = B.readout('矩阵'), cD = B.readout('行列式'), cS = B.readout('面积倍数');
+
+  const basis = B.sideFormula('基向量的像'), scale = B.sideFormula('面积变化');
+  B.formula('从两列读出变换')('$A(x,y)^T=xAe_1+yAe_2$。单位正方形的两条边变成这两列向量。');
+  const cJ = B.chipM('判读');
 
   const tp = (x, y) => [st.a * x + st.b * y, st.c * x + st.d * y];
 
@@ -27,13 +37,14 @@ export function createBoard(root) {
     // 原格网：灰色虚线，作为对照
     for (let k = -4; k <= 4; k++) {
       B.dyn.appendChild(mk('line', { x1: m.px(k), y1: m.py(-3.6), x2: m.px(k), y2: m.py(3.6), stroke: '#5c6a80', 'stroke-width': .8, 'stroke-dasharray': '4 5', 'stroke-opacity': .45 }, B.dyn));
-      B.dyn.appendChild(mk('line', { x1: m.px(-4.6), y1: m.py(k), x2: m.px(4.6), y2: m.py(k), stroke: '#5c6a80', 'stroke-width': .8, 'stroke-dasharray': '4 5', 'stroke-opacity': .45 }, B.dyn));
+      if (k >= m.Y0 && k <= m.Y1) B.dyn.appendChild(mk('line', { x1: m.px(-4.6), y1: m.py(k), x2: m.px(4.6), y2: m.py(k), stroke: '#5c6a80', 'stroke-width': .8, 'stroke-dasharray': '4 5', 'stroke-opacity': .45 }, B.dyn));
     }
 
     // 像格网：整条直线变换后仍是直线，取两端点连一段即可
+    const gridLayer = mk('g', { 'clip-path': `url(#${gridId})` }, B.dyn);
     const seg = (p, q, col, op) => {
       const [x1, y1] = tp(p[0], p[1]), [x2, y2] = tp(q[0], q[1]);
-      B.seg(V(m.px(x1), m.py(y1)), V(m.px(x2), m.py(y2)), { stroke: col, 'stroke-width': 1, 'stroke-opacity': op });
+      mk('line', { x1: m.px(x1), y1: m.py(y1), x2: m.px(x2), y2: m.py(y2), stroke: col, 'stroke-width': 1, 'stroke-opacity': op }, gridLayer);
     };
     for (let k = -4; k <= 4; k++) {
       seg([k, -4], [k, 4], '#5cadff', .38);
@@ -55,25 +66,16 @@ export function createBoard(root) {
     const E1 = V(m.px(st.a), m.py(st.c)), E2 = V(m.px(st.b), m.py(st.d));
     B.arrow(O, E1, { stroke: '#5cadff', 'stroke-width': 2.3, head: 11, wide: 5 });
     B.arrow(O, E2, { stroke: '#ff9e4a', 'stroke-width': 2.3, head: 11, wide: 5 });
-    B.tex(V(E1.x + 7, E1.y + 16), `$e_1\\mapsto(${fmt(st.a, 2)},\\,${fmt(st.c, 2)})$`, { size: 12, anchor: 'start', color: '#5cadff', w: 132 });
-    B.tex(V(E2.x + 7, E2.y - 14), `$e_2\\mapsto(${fmt(st.b, 2)},\\,${fmt(st.d, 2)})$`, { size: 12, anchor: 'start', color: '#ff9e4a', w: 132 });
+    if (Math.hypot(st.a, st.c) > 1e-8) B.dot(E1, 5, { fill: '#5cadff' });
+    if (Math.hypot(st.b, st.d) > 1e-8) B.dot(E2, 5, { fill: '#ff9e4a' });
     B.dot(O, 3.2, { fill: '#aebdd2' });
 
-    // 右栏
-    const X = 536;
-    B.textM(V(X, 76), '$A=\\begin{bmatrix}a&b\\\\c&d\\end{bmatrix}$', { 'font-size': 15, fill: '#aebdd2', 'text-anchor': 'start' });
-    B.textM(V(X, 116), `$=\\begin{bmatrix}${fmt(st.a, 2)}&${fmt(st.b, 2)}\\\\${fmt(st.c, 2)}&${fmt(st.d, 2)}\\end{bmatrix}$`, { 'font-size': 14, fill: '#8fa3bd', 'text-anchor': 'start' });
-    B.textM(V(X, 162), `$\\det A=${fmt(det, 3)}$`, { 'font-size': 16, fill: Math.abs(det) < 1e-6 ? '#ff7b8a' : det > 0 ? '#5cadff' : '#ff9e4a', 'text-anchor': 'start' });
-    B.textM(V(X, 194), `面积倍数 $|\\det A|=${fmt(Math.abs(det), 3)}$`, { 'font-size': 12.5, fill: '#ffd166', 'text-anchor': 'start' });
-    B.textM(V(X, 232), '第一列 = $e_1$ 的像', { 'font-size': 12, fill: '#5cadff', 'text-anchor': 'start' });
-    B.textM(V(X, 254), '第二列 = $e_2$ 的像', { 'font-size': 12, fill: '#ff9e4a', 'text-anchor': 'start' });
-    B.textM(V(X, 292), Math.abs(det) < 1e-6 ? '像压成一条直线：不可逆' : Math.abs(det) < 1 ? '网格被挤紧：面积缩小' : '网格被拉开：面积放大', { 'font-size': 12.5, fill: '#c084fc', 'text-anchor': 'start' });
-    B.textM(V(X, 330), det < 0 ? '行列式为负：整个平面翻了面' : '行列式为正：定向没有改变', { 'font-size': 12, fill: '#8fa3bd', 'text-anchor': 'start' });
-
-    cM(`$\\begin{bmatrix}${fmt(st.a, 1)}&${fmt(st.b, 1)}\\\\${fmt(st.c, 1)}&${fmt(st.d, 1)}\\end{bmatrix}$`);
+    basis(`$Ae_1=(${fmt(st.a, 2)},${fmt(st.c, 2)})^T$，$Ae_2=(${fmt(st.b, 2)},${fmt(st.d, 2)})^T$。`);
+    scale(`$S'=|ad-bc|S$。单位正方形的像面积为 $${fmt(Math.abs(det), 3)}$。`);
+    cM(`$\\begin{bmatrix}${fmt(st.a, 2)}&${fmt(st.b, 2)}\\\\${fmt(st.c, 2)}&${fmt(st.d, 2)}\\end{bmatrix}$`);
     cD(`$${fmt(det, 3)}$`);
     cS(`$${fmt(Math.abs(det), 3)}$`);
-    cJ(Math.abs(det) < 1e-6 ? '两列共线：像格网退化成一条直线，变换不可逆'
+    cJ(![st.a, st.b, st.c, st.d].some(Boolean) ? '零矩阵将整个平面映到原点，像的面积为零。' : Math.abs(det) < 1e-6 ? '两列共线：像格网退化成一条直线，变换不可逆'
       : st.a === 1 && st.b === 0 && st.c === 0 && st.d === 1 ? '单位阵：格网原地不动'
         : det < 0 ? '两列一左一右：格网被翻面，面积倍数取绝对值'
           : '原点不动，两条基向量各走各的，其余点由线性性跟上');
