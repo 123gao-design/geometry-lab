@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels } from './motion-display.js';
 /* 原4 放射性衰变。
    两档：半衰期档用一大片原子核做随机衰变，蓝点未衰变、橙点已衰变，
    右栏同时画实测剩余比例与理论曲线 N/N₀ = 2^(−t/T)；三种射线档把 α、β、γ
@@ -31,9 +32,11 @@ export function create(st) {
     T = 0;
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, st.params.mode === 'rays' ? 0 : .48, '原子核样本', '样本与理论曲线');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const rays = (q.mode || 'decay') === 'rays';
@@ -46,7 +49,9 @@ export function create(st) {
 
     const tmax = 6 * Th;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     if (rays) {
       /* ══ 三种射线 ═══════════════════════════════════════ */
@@ -115,13 +120,15 @@ export function create(st) {
         label(ctx, b.tip, gamma ? w * 0.945 : x1 + 10, b.y + 18, pal.mut, gamma ? 'right' : 'left', 12);
       }
 
+      panels.close();
       st.readout([
-        ['α 射线', '氦核 ⁴₂He，+2e'],
-        ['β 射线', '高速电子，−e'],
-        ['γ 射线', '光子，不带电'],
-        ['电离本领', 'α > β > γ'],
-        ['穿透本领', 'γ > β > α'],
-        ['在磁场中', 'α、β 偏转，γ 不偏'],
+        ["α 射线", '氦核 ⁴₂He，+2e'],
+        ["β 射线", '高速电子，−e'],
+        ["γ 射线", '光子，不带电'],
+        ["电离本领", 'α > β > γ'],
+        ["穿透本领", 'γ > β > α'],
+        ["在磁场中", 'α、β 偏转，γ 不偏'],
+        ["图像判读", "三种射线的电荷和穿透能力不同。"],
       ]);
       return;
     }
@@ -177,6 +184,7 @@ export function create(st) {
     }
     label(ctx, `未衰变（蓝）${left} 个 / 共 ${atoms.length} 个`, rect.x, rect.y - 14, pal.mut, 'left', 13);
 
+    panels.chart();
     // 右栏：剩余比例随时间的曲线
     const rc = { x: w * 0.55, y: h * 0.14, w: w * 0.39, h: h * 0.70 };
     const g = panel(ctx, rc, [0, tmax], [0, 1], pal, { xlab: 't/s', ylab: 'N/N₀', nx: 3, ny: 4 });
@@ -215,16 +223,17 @@ export function create(st) {
     ctx.restore();
     label(ctx, '绿：实测    紫：理论', rc.x + 2, rc.y - 14, pal.mut, 'left', 13);
 
+    panels.close();
     st.readout([
-      ['已过时间 t', fmt(T, 1) + ' s'],
-      ['半衰期 T', fmt(Th, 1) + ' s'],
-      ['t / T（过了几个半衰期）', fmt(T / Th, 2)],
-      ['尚未衰变的核', left + ' 个'],
-      ['剩余比例（实测）', fmt(frac * 100, 1) + ' %'],
-      ['理论 2^(−t/T)', fmt(theory * 100, 1) + ' %'],
-      ['规律', 'N = N₀(1/2)^(t/T)'],
+      ["时间", fmt(T, 1), "t", "s", "indigo"],
+      ["半衰期", fmt(Th, 1), "T", "s", "orange"],
+      ["半衰期数", fmt(T / Th, 2), "t/T", "", "green"],
+      ["尚未衰变的核", left, "", "", "purple"],
+      ["剩余比例", fmt(frac * 100, 1), "", "\\%", "indigo"],
+      ["理论剩余比例", fmt(theory * 100, 1), "2^{-t/T}", "\\%", "orange"],
+      ["图像判读", "少量核的实际剩余比例会偏离大量样本的理论值。"],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

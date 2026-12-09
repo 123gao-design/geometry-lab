@@ -4,8 +4,9 @@
    同一时刻落在同一条竖虚线上，上下的读数直接对得起来。
    取竖直向上为正，a = −g。 */
 
+import { sceneHeading, observationPaper, distinctProbes } from './motion-display.js';
 import { label, textWidth, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 export function create(st) {
   let t = 0;
@@ -14,7 +15,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const mode = p.mode === 'free' || p.mode === 'up' ? p.mode : 'both';
     /* 高度可以取到 0：贴地释放，或从地面直接向上抛出。0 是合法值，
@@ -53,6 +54,8 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const markers = [];
 
     /* 各自落到地面就停在那一刻：球趴在地上、读数停在落地值，
        一起看时两球各停各的，时间轴照旧往前走 */
@@ -65,13 +68,15 @@ export function create(st) {
 
     /* ── 左：竖直标尺与球 ── */
     const narrow = w < 620;
-    const gy = h - 44;
-    const ty = 20;
+    const stacked = w < 480;
+    const gy = stacked ? h*.32 : h-44;
+    const ty = 47;
+    sceneHeading(ctx, 15, 22, '竖直运动', pal.ink, pal.indigo);
     const ymax = Math.max((apexOn ? yp : H) * 1.16, 1);
     const PY = u => gy - (u / ymax) * (gy - ty);
-    const rx = narrow ? 20 : 26;
-    const cx1 = narrow ? 44 : 56;
-    const cx2 = narrow ? 96 : 126;
+    const rx = stacked ? w*.21 : narrow ? 20 : 26;
+    const cx1 = stacked ? w*.43 : narrow ? 44 : 56;
+    const cx2 = stacked ? w*.69 : narrow ? 96 : 126;
     /* 只放一只球时把它摆到两车之间的正中，画面不至偏在一边 */
     const cS = Math.round((cx1 + cx2) / 2);
     const cF = throwOn ? cx1 : cS;
@@ -148,12 +153,15 @@ export function create(st) {
     if (throwOn) label(ctx, '竖直上抛', cU, gy + 16, pal.orange, 'center', 12);
 
     /* ── 右：上下两张图，共用一条时间轴 ── */
-    const px0 = narrow ? 146 : 178;
-    const pw = Math.max(150, w - px0 - 16);
-    const gap = 30;
-    const ph = Math.max(64, (h - 18 - 30 - gap) / 2);
-    const rA = { x: px0, y: 18, w: pw, h: ph };
-    const rB = { x: px0, y: 18 + ph + gap, w: pw, h: ph };
+    const px0 = stacked ? 42 : narrow ? 146 : 178;
+    const pw = w-px0-20;
+    const top = stacked ? gy+66 : 49;
+    const gap = stacked ? 54 : 45;
+    const ph = (h-top-30-gap)/2;
+    const rA = { x: px0, y: top, w: pw, h: ph };
+    const rB = { x: px0, y: top+ph+gap, w: pw, h: ph };
+    sceneHeading(ctx, px0, top-22, '高度与时间', pal.ink, pal.indigo);
+    sceneHeading(ctx, px0, rB.y-22, '速度与时间', pal.ink, pal.green);
     const tx = [0, tend * 1.05];
     const lx = rA.x + rA.w - 10;
 
@@ -172,7 +180,7 @@ export function create(st) {
         pts.push([tt, H - 0.5 * g * tt * tt]);
       }
       poly(ctx, gA.X, gA.Y, pts, pal.blue, 2.2);
-      spot(ctx, gA.X(tff), gA.Y(0), 3.2, pal.blue, pal.bg2);
+      markers.push([gA.X(tff), gA.Y(0), pal.blue, 3.2]);
     }
     if (throwOn) {
       const pts = [];
@@ -181,7 +189,7 @@ export function create(st) {
         pts.push([tt, H + v0 * tt - 0.5 * g * tt * tt]);
       }
       poly(ctx, gA.X, gA.Y, pts, pal.orange, 2.2);
-      spot(ctx, gA.X(tl), gA.Y(0), 3.2, pal.orange, pal.bg2);
+      markers.push([gA.X(tl), gA.Y(0), pal.orange, 3.2]);
     }
 
     /* 公式贴在自己那条线旁边：曲线一路下行，字落在曲线的右上方空白里 */
@@ -197,12 +205,12 @@ export function create(st) {
     if (apexOn) {
       /* 顶点：上升与下落的分界，t = t上 时 v = 0 */
       dashV(ctx, gA.X(up), gA.Y(yp), gA.ay, pal.orange);
-      spot(ctx, gA.X(up), gA.Y(yp), 4.2, pal.orange, pal.bg2);
+      markers.push([gA.X(up), gA.Y(yp), pal.orange, 3.5]);
       if (big) label(ctx, 't_{上}', gA.X(up) - 5, gA.ay - 8, pal.orange, 'right', 12);
       /* 回到抛出高度的时刻 2t上：与顶点那段关于 t = t上 对称 */
       if (tr < tl && Math.abs(gA.X(tr) - gA.X(up)) > 70) {
         dashV(ctx, gA.X(tr), gA.Y(H), gA.ay, pal.faint);
-        spot(ctx, gA.X(tr), gA.Y(H), 3.2, pal.faint, pal.bg2);
+        markers.push([gA.X(tr), gA.Y(H), pal.faint, 3.2]);
         label(ctx, '2t_{上}', gA.X(tr) + 5, gA.ay - 8, pal.orange, 'left', 12);
       }
     }
@@ -259,7 +267,7 @@ export function create(st) {
       if (big) label(ctx, 't_{上}', gB.X(up), gB.ay - 7, pal.faint, 'center', 12);
       /* 落回抛出高度时速率与抛出时相等、方向相反 */
       if (tr < tl && Math.abs(gB.X(tr) - gB.X(up)) > 60) {
-        spot(ctx, gB.X(tr), gB.Y(-v0), 3.2, pal.faint, pal.bg2);
+        markers.push([gB.X(tr), gB.Y(-v0), pal.faint, 3.2]);
         label(ctx, '−v₀', gB.X(tr) + 7, gB.Y(-v0) + 12, pal.faint, 'left', 12);
       }
     }
@@ -277,12 +285,12 @@ export function create(st) {
     ctx.restore();
 
     if (freeOn) {
-      spot(ctx, gA.X(tF), gA.Y(y1), 5, pal.blue, pal.bg2);
-      spot(ctx, gB.X(tF), gB.Y(v1), 5, pal.blue, pal.bg2);
+      markers.push([gA.X(tF), gA.Y(y1), pal.blue, 3.5]);
+      markers.push([gB.X(tF), gB.Y(v1), pal.blue, 3.5]);
     }
     if (throwOn) {
-      spot(ctx, gA.X(tU), gA.Y(y2), 5, pal.orange, pal.bg2);
-      spot(ctx, gB.X(tU), gB.Y(v2), 5, pal.orange, pal.bg2);
+      markers.push([gA.X(tU), gA.Y(y2), pal.orange, 3.5]);
+      markers.push([gB.X(tU), gB.Y(v2), pal.orange, 3.5]);
     }
 
     /* 图例：照统计图的写法，一小段色线加名称，不用「橙」「蓝」这类字辨色 */
@@ -294,34 +302,39 @@ export function create(st) {
       legend(ctx, lx, rA.y + 14, throwOn ? pal.orange : pal.blue, throwOn ? '竖直上抛' : '自由落体', pal);
     }
 
+    distinctProbes(ctx, markers);
+
     /* ── 读数条 ── */
     if (mode === 'free') {
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['高度 y', fmt(y1, 2) + ' m'],
-        ['速度 v', fmt(v1, 2) + ' m/s'],
-        ['已下落', fmt(H - y1, 2) + ' m'],
-        ['落地时刻', fmt(tff, 2) + ' s'],
-        ['落地速度', fmt(-g * tff, 2) + ' m/s'],
+        ['时间', fmt(tF, 2), 't', 's', 'graphite'],
+        ['高度', fmt(y1, 2), 'y', 'm', 'indigo'],
+        ['速度', fmt(v1, 2), 'v', 'm/s', 'green'],
+        ['下落距离', fmt(H-y1, 2), 's', 'm', 'indigo'],
+        ['落地时刻', fmt(tff, 2), 't_f', 's', 'graphite'],
+        ['落地速度', fmt(-g*tff, 2), 'v_f', 'm/s', 'green'],
+        ['图像判读', '向上为正，落地前自由落体的速度随时间减小。'],
       ]);
     } else if (mode === 'up') {
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['高度 y', fmt(y2, 2) + ' m'],
-        ['速度 v', fmt(v2, 2) + ' m/s'],
-        ['上升时间 t上', apexOn ? fmt(up, 2) + ' s' : '—'],
-        ['最高点', fmt(yp, 2) + ' m'],
-        ['落回抛出高度', apexOn ? fmt(tr, 2) + ' s' : '—'],
-        ['落地时刻', fmt(tl, 2) + ' s'],
+        ['时间', fmt(tU, 2), 't', 's', 'graphite'],
+        ['高度', fmt(y2, 2), 'y', 'm', 'orange'],
+        ['速度', fmt(v2, 2), 'v', 'm/s', 'green'],
+        ['上升时间', fmt(up, 2), 't_u', 's', 'graphite'],
+        ['最高点', fmt(yp, 2), 'H_{m}', 'm', 'purple'],
+        ['返回原高度', fmt(tr, 2), 't_r', 's', 'graphite'],
+        ['落地时刻', fmt(tl, 2), 't_f', 's', 'graphite'],
+        ['图像判读', v0 === 0 ? '初速为零，小球从抛出高度自由下落。' : '最高点速度为零，加速度仍竖直向下。'],
       ]);
     } else {
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['自由落体 y', fmt(y1, 2) + ' m'],
-        ['竖直上抛 y', fmt(y2, 2) + ' m'],
-        ['自由落体落地', fmt(tff, 2) + ' s'],
-        ['上抛落地', fmt(tl, 2) + ' s'],
-        ['晚落地', fmt(tl - tff, 2) + ' s'],
+        ['时间', fmt(Math.min(t,tl), 2), 't', 's', 'graphite'],
+        ['落体高度', fmt(y1, 2), 'y_1', 'm', 'indigo'],
+        ['上抛高度', fmt(y2, 2), 'y_2', 'm', 'orange'],
+        ['落体落地', fmt(tff, 2), 't_1', 's', 'indigo'],
+        ['上抛落地', fmt(tl, 2), 't_2', 's', 'orange'],
+        ['落地时差', fmt(tl-tff, 2), '\\Delta t', 's', 'purple'],
+        ['图像判读', v0 === 0 ? '初速度相同，两球同时落地。' : '两球同高度出发，上抛球先上升，较晚落地。'],
       ]);
     }
   }

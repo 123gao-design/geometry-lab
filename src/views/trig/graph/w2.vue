@@ -5,7 +5,7 @@
     <div class="note good" id="w2-law"><strong>平移等价</strong>：<Katex tex="\cos x=\sin\Bigl(x+\tfrac{\pi}{2}\Bigr)" />；<strong>余弦函数</strong>：<Katex tex="y=\cos x" />，定义域 <Katex tex="\mathbb{R}" />，值域 <Katex tex="[-1,1]" />，周期 <Katex tex="T=2\pi" />；<strong>五点骨架</strong>：<Katex tex="(0,1),\ \Bigl(\tfrac{\pi}{2},0\Bigr),\ (\pi,-1),\ \Bigl(\tfrac{3\pi}{2},0\Bigr),\ (2\pi,1)" /> —— 峰、降、谷、升、峰；<strong>偶函数</strong>：<Katex tex="\cos(-x)=\cos x" />。</div>
     <ConicFigure number="W2" title="sin 与 cos 的平移关系" head="bottom" :factory="createWave">「五点法」模式亮出 cos 的五个金点；切「平移等价」—— 蓝色 sin 与橙色 cos 同屏，拖 <Katex tex="x_0"/>：蓝点 <Katex tex="(x_0+\pi/2,\ \sin(x_0+\pi/2))"/> 与橙点 <Katex tex="(x_0,\ \cos x_0)"/> <strong>恒等高</strong>，金色虚线就是「左移 <Katex tex="\pi/2"/>」的平移路径。</ConicFigure>
 
-    <h3 class="sec" id="w2-shift">平移等价：sin 左移 π/2</h3>
+    <h3 class="sec" id="w2-shift">平移等价：sin 左移 <Katex tex="\pi/2" /></h3>
     <p><RouterLink class="xref" to="/trig/i2">奇变偶不变</RouterLink>的第一行 <Katex tex="\sin\Bigl(\tfrac{\pi}{2}+x\Bigr)=\cos x" /> 在这里从公式变成画面：<strong><Katex tex="\cos" /> 曲线上的每一点，都是 <Katex tex="\sin" /> 曲线上提前 <Katex tex="\pi/2"/> 的那一点</strong>。图 W2 的「平移核验」读数逐点验证 —— 任取 <Katex tex="x_0"/>，<Katex tex="\sin(x_0+\pi/2)"/> 与 <Katex tex="\cos x_0"/> 两个读数恒相等。方向别记反：自变量写成 <Katex tex="x+\pi/2"/>（输入端加、平移方向与加减号相反），曲线反而向<strong>左</strong>平移 <Katex tex="\pi/2"/>。于是 <Katex tex="\cos" /> 的一切性质都可以从 <Katex tex="\sin" /> 平移着读出来：值域 <Katex tex="[-1,1]"/> 不动、周期 <Katex tex="2\pi"/> 不动（平移不变周期），峰谷零点整体提前 <Katex tex="\pi/2"/>。</p>
 
     <h3 class="sec" id="w2-five">五点与偶函数</h3>

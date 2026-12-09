@@ -1,4 +1,5 @@
 /* ================= SVG 画板引擎 + 主题系统 ================= */
+import { stackedFractions } from './stacked-fractions.js';
 import katex from 'katex';
 import { beginTransition, cancelTransition } from './light-morph.js';
 import { watch } from 'vue';
@@ -144,7 +145,7 @@ export function texMix(s) {
   if (!s.includes('$')) return esc(s);
   if (TEX_CACHE.has(s)) return TEX_CACHE.get(s);
   let html = '';
-  s.split('$').forEach((seg, i) => { html += i % 2 ? katex.renderToString(seg, { throwOnError: false }) : esc(seg); });
+  s.split('$').forEach((seg, i) => { html += i % 2 ? katex.renderToString(stackedFractions(seg), { throwOnError: false }) : esc(seg); });
   if (TEX_CACHE.size > 600) TEX_CACHE.clear();   // 扫描动画每帧变数：达到最大防泄漏
   TEX_CACHE.set(s, html);
   return html;
@@ -514,8 +515,11 @@ function barPosPref() {
   } catch (_) { return 'left'; }
 }
 function writeQuery() {
-  const [path] = nowHash().split('?');
-  const parts = [];
+  const [path, query = ''] = nowHash().split('?');
+  // 画板状态使用「板号.参数」。保留页面自身的查询项，例如正在阅读的结论编号。
+  const parts = Array.from(new URLSearchParams(query))
+    .filter(([key]) => !key.includes('.'))
+    .map(([key, value]) => encodeURIComponent(key) + '=' + encodeURIComponent(value));
   for (const b of BOARDS) {
     if (b.pagePath !== path) continue; // 防抖窗口内换了页：旧页画板不再写入
     for (const { s, key } of b.sliders) parts.push(b.qid + '.' + key + '=' + encodeURIComponent(s.value));

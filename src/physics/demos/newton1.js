@@ -4,6 +4,7 @@
    轨道上每 0.12 s 落一枚小点，点距就是那一段的快慢：斜面上下坡时点距在变，
    水平面上不再变——这是「维持运动不需要力」的图上证据。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 import { spot } from './axes.js';
 
@@ -12,7 +13,7 @@ const G = 9.8;
 const B0 = 1.2;              // 两斜面之间那一段水平面
 const DDOT = 0.12;           // 打点间隔（秒）
 const HOLD = 0.85;           // 升到同一高度后停一下再重放
-const THETA = { steep: Math.PI / 4, gentle: Math.PI / 5, flat: 0 };
+const THETA = { steep: Math.PI / 4, gentle: Math.PI / 9, flat: 0 };
 
 export function create(st) {
   let t = 0;
@@ -20,7 +21,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const mode = THETA[p.mode] !== undefined ? p.mode : 'steep';
     const th = THETA[mode];
@@ -59,6 +60,8 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    sceneHeading(ctx, 20, 24, '等时位置与速度', pal.ink, pal.indigo);
 
     /* ── 世界坐标 → 屏幕：等比、居中 ── */
     const padL = 42, padR = 26, padT = 26, padB = 42;
@@ -181,12 +184,12 @@ export function create(st) {
     const br = 8;
     const bx = X(s.x) + s.nx * br;
     const by = Y(s.y) - s.ny * br;
-    spot(ctx, bx, by, br, pal.blue, pal.bg2);
+    probe(ctx, bx, by, pal.blue, br);
     const len = clamp(s.v / v1, 0, 1) * 52;
     if (len > 5) arrow(ctx, bx, by, bx + s.tx * len, by - s.ty * len, pal.green, 2.2);
 
     /* ── 文字 ── */
-    label(ctx, '同一高度', rl + (xmax - xmin) * k / 2, Y(H) - 11, pal.orange, 'center', 13);
+    label(ctx, '同一高度', X(xmax)-8, Y(H) - 13, pal.orange, 'right', 13);
     label(ctx, '释放高度 H', X(P0.x) + 10, Y(H) - 14, pal.ink, 'left', 13);
     if (flat) {
       arrow(ctx, X(B0 + 1.3), Y(0) - 3, X(xmax) - 12, Y(0) - 3, pal.orange, 1.6);
@@ -196,12 +199,13 @@ export function create(st) {
     }
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['高度 y', fmt(s.y, 2) + ' m'],
-      ['速率 v', fmt(s.v, 2) + ' m/s'],
-      ['加速度 a', fmt(s.a, 2) + ' m/s²'],
-      ['右斜面倾角', flat ? '0°（放平）' : fmt(th * 180 / Math.PI, 0) + '°'],
-      ['释放高度 H', fmt(H, 2) + ' m'],
+      ['时间', fmt(t, 2), 't', 's', 'graphite'],
+      ['高度', fmt(s.y, 2), 'y', 'm', 'indigo'],
+      ['速率', fmt(s.v, 2), 'v', 'm/s', 'green'],
+      ['切向加速度', fmt(s.a, 2), 'a_t', 'm/s²', 'orange'],
+      ['右坡倾角', fmt(th*180/Math.PI, 0), '\\theta', '°', 'graphite'],
+      ['释放高度', fmt(H, 2), 'H', 'm', 'purple'],
+      ['图像判读', flat ? '水平段合力为零，等时间隔内的位移相等。' : '轨道光滑，小球在右坡可回到释放高度。'],
     ]);
   }
 

@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 光5 光的衍射与偏振。
    两档：
    ① 单缝衍射 —— 缝宽 a、波长 λ，屏上强度 I = I₀(sinα/α)²，α = πa sinθ/λ，
@@ -8,7 +9,7 @@
       再过与它成 θ 的第二块偏振片，强度为 I₀/2·cos²θ（马吕斯定律）。
       各处的振动箭头随时间伸缩，一串箭头看起来就沿着光路向右行进。 */
 import { label, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 /** 波长 → 画面上用的颜色（近似可见光谱） */
 function wlColor(wl) {
@@ -50,9 +51,11 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, st.params.mode === 'pol' ? .57 : .50, st.params.mode === 'pol' ? '起偏与检偏' : '单缝光路', st.params.mode === 'pol' ? '透射光强' : '光强与条纹');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const pol = (q.mode || 'slit') === 'pol';
@@ -68,7 +71,9 @@ export function create(st) {
     const am = aum * 1e-6;
     const th = (thd * Math.PI) / 180.0;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     if (!pol) {
       /* ══ 单缝衍射 ══════════════════════════════ */
@@ -175,6 +180,7 @@ export function create(st) {
       label(ctx, '屏', xs + 6, h * 0.06 + 4, pal.mut, 'left', 13);
       label(ctx, `L = ${fmt(Lm, 2)} m`, (xb + xs) / 2, h * 0.90 + 16, pal.mut, 'center', 12);
 
+      panels.chart();
       /* 右栏：衍射图样 */
       const y1mm = ((Lm * lam) / am) * 1000;
       const Ymax = Math.max(0.15, y1mm * 3.2);
@@ -224,23 +230,24 @@ export function create(st) {
       ctx.restore();
       label(ctx, '屏上的衍射条纹', srec.x + 2, srec.y + srec.h + 16, pal.mut, 'left', 12);
 
+      panels.close();
       st.readout([
-        ['波长 λ', fmt(lamN, 0) + ' nm'],
-        ['缝宽 a', fmt(aum, 0) + ' μm'],
-        ['屏距 L', fmt(Lm, 2) + ' m'],
-        ['缝宽与波长之比 a/λ', fmt(aum / lamN, 2)],
-        ['第一极小 sinθ = λ/a', fmt(lam / am, 4)],
-        ['第一极小位置 y₁ = Lλ/a', fmt(y1mm, 3) + ' mm'],
-        ['中央亮纹宽度 2y₁', fmt(2 * y1mm, 3) + ' mm'],
-        ['两侧亮纹宽度（近似）', fmt(y1mm, 3) + ' mm'],
-        ['衍射现象', aum / lamN > 200 ? '很弱，光近似沿直线传播' : aum / lamN > 50 ? '可观察，条纹已经展开' : '明显，条纹张得很开'],
+        ["波长", fmt(lamN, 0), "\\lambda", "nm", "indigo"],
+        ["缝宽", fmt(aum, 0), "a", "\\mu m", "orange"],
+        ["屏距", fmt(Lm, 2), "L", "m", "green"],
+        ["缝宽波长比", fmt(am / lam,2), "a/\\lambda", "", "purple"],
+        ["首个极小", fmt(lam / am, 4), "\\sin\\theta_1", "", "indigo"],
+        ["第一极小位置", fmt(y1mm, 3), "y_1", "mm", "orange"],
+        ["中央亮纹宽度 2y₁", fmt(2 * y1mm, 3), "", "mm", "green"],
+        ["两侧亮纹宽度", fmt(y1mm, 3), "", "mm", "purple"],
+        ["图像判读", am / lam > 200 ? '很弱，光近似沿直线传播' : am / lam > 50 ? '可观察，条纹已经展开' : '明显，条纹张得很开'],
       ]);
       return;
     }
 
     /* ══ 偏振 ══════════════════════════════════════ */
     const cy = h * 0.50;
-    const p1 = w * 0.30, p2 = w * 0.56;
+    const p1 = w * 0.21, p2 = w * 0.39;
     const x0 = w * 0.05, x1 = w * 0.48;
 
     // 光波是交变的电场：每支箭头按行波的相位伸缩，一串箭头看起来就向右行进
@@ -324,31 +331,33 @@ export function create(st) {
     const Irel = 0.5 * amp * amp;
     const [pr, pg, pb] = wlColor(lamN);
     const col = `rgba(${pr},${pg},${pb},${(0.18 + 0.82 * amp).toFixed(3)})`;
-    for (let x = p2 + 26; x < w * 0.52; x += 26) {
+    for (let x = p2 + 26; x < w * 0.56; x += 26) {
       twin(ctx, x, cy, Math.PI / 2 - th, (4 + 15 * amp) * osc(x), col, 2.2);
     }
     label(ctx, '箭头的长短在变：光波的电场在振荡', x0, cy + h * 0.27, pal.mut, 'left', 12);
 
+    panels.chart();
     /* 右栏：马吕斯定律 */
     const rc = { x: w * 0.60, y: h * 0.14, w: w * 0.36, h: h * 0.62 };
     const g = panel(ctx, rc, [0, 180], [0, 0.56], pal, { xlab: 'θ/°', ylab: 'I/I₀', nx: 4, ny: 4 });
     const pts = [];
     for (let i = 0; i <= 180; i++) pts.push([i, 0.5 * Math.cos((i * Math.PI) / 180) ** 2]);
     poly(ctx, g.X, g.Y, pts, pal.orange, 2);
-    spot(ctx, g.X(thd), g.Y(Irel), 4.6, pal.orange, pal.bg2);
+    probe(ctx, g.X(thd), g.Y(Irel), pal.orange, 4.6);
     label(ctx, `I/I₀ = ${fmt(Irel, 3)}`, g.X(thd) + 8, g.Y(Irel) - 12, pal.mut, 'left', 12);
     label(ctx, '透过 P₂ 的光强随 θ 变化', rc.x + 2, rc.y - 14, pal.mut, 'left', 13);
 
+    panels.close();
     st.readout([
-      ['波长 λ（取作颜色）', fmt(lamN, 0) + ' nm'],
-      ['入射自然光强度 I₀', '1.000'],
-      ['过 P₁ 后', '0.500（线偏振，强度减半）'],
-      ['两偏振片的夹角 θ', fmt(thd, 0) + '°'],
-      ['过 P₂ 后 I₂/I₀', fmt(Irel, 3)],
-      ['马吕斯定律 (1/2)cos²θ', fmt(0.5 * Math.cos(th) ** 2, 3)],
-      ['P₁、P₂ 透振方向', thd < 1 ? '平行，光全通过' : thd > 179 ? '平行（转过 180°）' : Math.abs(thd - 90) < 1 ? '垂直，光全被挡住' : '斜交'],
+      ["波长", fmt(lamN, 0), "\\lambda", "nm", "indigo"],
+      ["入射光强比", '1.000', "I_0/I_0", "", "orange"],
+      ["起偏后光强比", '.500', "I_1/I_0", "", "green"],
+      ["两偏振片的夹角", fmt(thd, 0), "\\theta", "°", "purple"],
+      ["透射光强比", fmt(Irel, 3), "I_2/I_0", "", "indigo"],
+      ["光强比核验", fmt(0.5 * Math.cos(th) ** 2, 3), "\\tfrac12\\cos^2\\theta", "", "orange"],
+      ["图像判读", thd < 1 ? '平行，光全通过' : thd > 179 ? '平行（转过 180°）' : Math.abs(thd - 90) < 1 ? '垂直，光全被挡住' : '斜交'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

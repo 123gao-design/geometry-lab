@@ -1,0 +1,39 @@
+.board.shift-board {
+  --shift-kai: KaiTi, "Kaiti SC", STKaiti, BiauKai, "AR PL UKai CN", serif;
+  --font-song: var(--shift-kai);
+  font-family: var(--shift-kai);
+}
+.board.shift-board :is(.btn, .slider, .fn-board-note, .fn-board-guide),
+.board.fn-board.shift-board .chips .chip,
+.board.fn-board.shift-board .chips .chip > :is(b, span) {
+  font-family: var(--shift-kai);
+}
+.board.shift-board > .ctrl:not(.chips) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+.board.shift-board .fn-preset-row { grid-column: 1 / -1; }
+.board.shift-board .slider { min-width: 0; }
+.board.shift-board .slider input { flex: 1; min-width: 30px; max-width: 18rem; }
+.board.shift-board .ctrl > .btn { white-space: nowrap; padding-inline: .65em; }
+.board.shift-board .slider > span { white-space: nowrap; }
+.board.shift-board .shift-root-combinations {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.shift-root-combinations .chip > b { min-height: 1.65em; }
+@container function-readings (max-width: 420px) {
+  .board.shift-board .shift-root-combinations { column-gap: 2px; }
+  .board.shift-board .ctrl.chips .shift-root-combinations > .chip[data-reading] { padding-inline: 1px; }
+  .shift-root-combinations .chip > b .katex { display: none; }
+  .board.shift-board .shift-root-combinations .chip[data-reading] > span { font-size: 13px; }
+}
+.board.shift-board:has(.slider + .slider) > .ctrl:not(.chips) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+}
+@container fn-board (max-width: 580px) {
+  .board.shift-board:has(.slider + .slider) > .ctrl:not(.chips) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .board.shift-board .slider:has(+ .slider) { grid-column: 1 / -1; }
+}

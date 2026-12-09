@@ -2,8 +2,8 @@
   <div>
     <div class="chapter-head">
       <h1>函数与微积分初步</h1>
-      <p class="sub">从输入与输出的关系出发，用交互图象研究函数的性质、零点和变换，再学习导数与定积分。</p>
-      <div class="readall">学习进度：已读 {{ totalRead() }} / 35 章</div>
+      <p class="sub">从输入与输出的关系出发，用交互图象研究函数的性质、零点和变换，再用导数与定积分分析极值点和等高根的位置。</p>
+      <div class="readall">学习进度：已读 {{ totalRead() }} / 39 章</div>
     </div>
 
     <h3 class="sec">子专题一 · 从映射到函数<span class="prog">已读 {{ cnt(cs, '/functions/c') }}/{{ cs.length }}</span></h3>
@@ -60,11 +60,26 @@
       </router-link>
     </div>
 
+    <h3 class="sec">子专题七 · 导数及其应用<span class="prog">已读 {{ cnt(D_CHAPTERS, D_BASE) }}/{{ D_CHAPTERS.length }}</span></h3>
+    <div class="chapter-grid">
+      <router-link v-for="(title, i) in D_CHAPTERS" :key="title" class="topic-card" :to="D_BASE + (i + 1)">
+        <span class="tag">D{{ i + 1 }}</span><span v-if="isRead(D_BASE + (i + 1))" class="tag done">✓</span>
+        <h3>{{ title }}</h3><p>{{ applications[i] }}</p>
+      </router-link>
+    </div>
+
     <div class="note good">继续学习可进入<router-link to="/sequences">数列</router-link>、<router-link to="/inequalities">不等式</router-link>或<router-link to="/calc1">一元函数微积分</router-link>。<router-link to="/cheatsheet">定理速查</router-link>收录各章的核心结论。</div>
   </div>
 </template>
 <script setup>
 import { READ, isRead } from '../../lib/progress.js';
+import { D_CHAPTERS, D_BASE } from './applications/dnav.js';
+const applications = [
+  '用水平弦比较左右两根到谷底的距离，再用泰勒展开解释局部偏移。',
+  '把左根反射到右侧，证明对数模型和指数模型的弦中点向相反方向偏移。',
+  '用根的比值、中点配对和根积估计两根的位置，并处理含参数的方程。',
+  '改变形状与尺度，比较两根的和、积、倒数和，求出大小关系翻转的参数。',
+];
 import { texMix } from '../../lib/board.js'; // 卡片标题/简介支持 '$…$' 公式段
 const cs = [
   { t: '映射与函数', d: '从 A 到 B 的映射给 A 中每个元素指定唯一的像。' },

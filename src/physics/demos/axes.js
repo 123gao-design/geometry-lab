@@ -92,14 +92,15 @@ export function panel(ctx, r, xr, yr, pal, o = {}) {
   ctx.strokeStyle = TX;
   ctx.lineWidth = 1;
   for (let x = Math.ceil(xr[0] / sx) * sx; x <= xr[1] + 1e-9; x += sx) {
-    if (Math.abs(x) < 1e-9) continue;
     const px = X(x);
-    if (px < r.x + 10 || px > r.x + r.w - 10) continue;
+    if (!o.xTicksBelow && !o.outsideLabels && (Math.abs(x) < 1e-9 || px < r.x + 10 || px > r.x + r.w - 10)) continue;
+    // 曲线会穿过横轴时，可把刻度数字沿网格下沿对齐，给曲线和动点留出空间。
+    const tickY = o.xTicksBelow || o.outsideLabels ? r.y + r.h : hAy;
     ctx.beginPath();
-    ctx.moveTo(px, hAy);
-    ctx.lineTo(px, ay + 5);
+    ctx.moveTo(px, tickY);
+    ctx.lineTo(px, tickY + 5);
     ctx.stroke();
-    label(ctx, num(x), px, ay + 14, TX, 'center', 12);
+    label(ctx, num(x), px, tickY + 13, TX, 'center', o.outsideLabels ? 13 : 12, o.outsideLabels ? {fixed: true} : undefined);
   }
   for (let y = Math.ceil(yr[0] / sy) * sy; y <= yr[1] + 1e-9; y += sy) {
     if (Math.abs(y) < 1e-9) continue;
@@ -109,16 +110,25 @@ export function panel(ctx, r, xr, yr, pal, o = {}) {
     ctx.moveTo(ax - 5, py);
     ctx.lineTo(ax, py);
     ctx.stroke();
-    label(ctx, num(y), ax - 7, py, TX, 'right', 12);
+    label(ctx, num(y), ax - 7, py, TX, 'right', o.outsideLabels ? 13 : 12, o.outsideLabels ? {fixed: true} : undefined);
   }
   ctx.restore();
 
   // 两轴在框内相交时，交点补一枚原点记号（落在左下那一角，躲开刻度数字）。
   // 字号跟刻度数字同级，不进可拖动标签的表——免得给老演示的文字位置存档错位。
-  if (hasZeroX && hasZeroY) label(ctx, 'O', ax - 7, ay + 13, AX, 'right', 12.5);
+  if (!o.omitOrigin && hasZeroX && hasZeroY && !(o.outsideLabels && yr[0] === 0)) label(ctx, 'O', ax - 7, ay + 13, AX, 'right', 12.5);
 
-  if (o.xlab) label(ctx, o.xlab, r.x + r.w - 13, ay - 11, AX, 'right', 13.5);
-  if (o.ylab) label(ctx, o.ylab, ax + 10, r.y + 15, AX, 'left', 13.5);
+  if (o.outsideLabels) {
+    if (o.ylab) label(ctx, o.ylab, r.x, r.y - 12, AX, 'left', 14, { fixed: true });
+    if (o.xlab) {
+      const atTip = o.xUnitAtTip;
+      label(ctx, o.xlab, r.x + r.w + (atTip ? 1 : 0), atTip ? ay - 9 : r.y - 12,
+        AX, atTip ? 'left' : 'right', 14, { fixed: true });
+    }
+  } else {
+    if (o.xlab) label(ctx, o.xlab, r.x + r.w - 13, ay - 11, AX, 'right', 13.5);
+    if (o.ylab) label(ctx, o.ylab, ax + 10, r.y + 15, AX, 'left', 13.5);
+  }
 
   return { X, Y, sx, sy, ax, ay };
 }

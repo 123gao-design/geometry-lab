@@ -1,6 +1,6 @@
 <template>
   <ChPage :cur="4" title="极点与极线" sub="固定一个极点，每条实割线都给出一个调和共轭点。"
-    :toc="[{ id: 'c4-def', t: '二次曲线为什么产生调和' }, { id: 'c4-t1', t: '在圆上看见极线' }, { id: 'c4-t2', t: '用四点形作图' }, { id: 'c4-t3', t: '内点、曲线上与外点' }, { id: 'c4-lh', t: 'La Hire 互易' }]">
+    :toc="[{ id: 'c4-def', t: '二次曲线为什么产生调和' }, { id: 'c4-t1', t: '在圆上看见极线' }, { id: 'c4-t2', t: '用四点形作图' }, { id: 'c4-t3', t: '内点、曲线上与外点' }, { id: 'c4-polar-equation', t: '如何从曲线方程求极线' }, { id: 'c4-lh', t: 'La Hire 互易' }]">
     <h3 class="sec" id="c4-def">二次曲线为什么自然产生调和点对？</h3>
     <p>§2 给出了一条直线上的配对方法，§3 给出了一种作图。对一条非退化二次曲线 <Katex tex="\mathcal C" />，实割线与曲线的两个不同交点 <Katex tex="U,V" />，就为这条线选定了调和的基点。固定一个不在曲线上的点 <Katex tex="P" />，换不同割线、得到不同的 <Katex tex="U,V" />，为什么各自算出的共轭点 <Katex tex="P'" /> 还能连成一条线？</p>
     <p><strong>先把曲线限制在一条割线上。</strong> 用齐次坐标表示，由 <Katex tex="U,V" /> 确定的点可写成 <Katex tex="sU+tV" />。设曲线方程为 <Katex tex="F(X)=0" />。由于 <Katex tex="U,V" /> 都在曲线上，<Katex tex="F(sU+tV)" /> 展开后，<Katex tex="s^2,t^2" /> 两项的系数都是零，只剩 <Katex tex="st" /> 的交叉项。</p>
@@ -41,6 +41,27 @@
     </ConicFigure>
 
     <p><strong>把三种观点用在同一个例子里。</strong> 对椭圆 <Katex tex="x^2/4+y^2=1" />，取 <Katex tex="P=(4,0)" />。极线公式给出 <Katex tex="x=1" />，与椭圆联立得到两个切点 <Katex tex="T_\pm=(1,\pm\sqrt3/2)" />。再看过 <Katex tex="P" /> 的水平割线，它在椭圆上截出 <Katex tex="U=(-2,0),V=(2,0)" />。按 §2 的中点乘积公式，<Katex tex="P" /> 的共轭点横坐标满足 <Katex tex="4x=2^2" />，同样落在 <Katex tex="x=1" /> 上。</p>
+
+    <h3 class="sec" id="c4-polar-equation">如何从曲线方程求极线</h3>
+    <p>先看圆 <Katex tex="x^2+y^2=R^2"/>，其中 <Katex tex="R"/> 是半径。设切点为 <Katex tex="T=(r,s)"/>，切线上的点为 <Katex tex="X=(x,y)"/>。半径垂直于切线，故</p>
+    <Katex display tex="r(x-r)+s(y-s)=0."/>
+    <Katex display tex="rx+sy=r^2+s^2=R^2."/>
+    <p>现在固定圆外一点 <Katex tex="Q=(u,v)"/>，反问切点在哪里。切线经过 <Katex tex="Q"/> 恰好要求 <Katex tex="ru+sv=R^2"/>。两个切点都满足这同一个一次方程，把未知的切点坐标改记为 <Katex tex="(x,y)"/>，就得到切点弦，也就是 <Katex tex="Q"/> 的极线 <Katex tex="ux+vy=R^2"/>。</p>
+    <p><strong>同样的方法适用于三种圆锥曲线。</strong> 取<router-link to="/conics/def4#d4-cartesian">焦点坐标下的统一方程</router-link>。设切点仍为 <Katex tex="T=(r,s)"/>。沿非零方向 <Katex tex="(m,n)"/> 从切点走 <Katex tex="t"/> 倍，代入曲线得</p>
+    <Katex display tex="(r+tm)^2+(s+tn)^2=e^2(r-d+tm)^2."/>
+    <p>由于 <Katex tex="T"/> 在曲线上，常数项抵消。要使 <Katex tex="t=0"/> 是重根，一次项的系数也必须为零。比较两边一次项的系数并除以二，得到</p>
+    <Katex display tex="rm+sn=e^2(r-d)m."/>
+    <p>令 <Katex tex="(m,n)=(x-r,y-s)"/>，便是在求切线上点 <Katex tex="X"/> 的条件。把切点本身满足的等式 <Katex tex="r^2+s^2=e^2(r-d)^2"/> 加回去：</p>
+    <Katex display tex="r(x-r)+s(y-s)=e^2(r-d)(x-r)"/>
+    <Katex display tex="rx+sy=e^2(r-d)(x-d)."/>
+    <p>令这条切线经过 <Katex tex="Q=(u,v)"/>，就得到 <Katex tex="ru+sv=e^2(r-d)(u-d)"/>。再将未知切点的坐标改记为 <Katex tex="(x,y)"/>，得到 <Katex tex="Q"/> 的极线：</p>
+    <Katex display tex="\boxed{ux+vy=e^2(u-d)(x-d)}"/>
+    <p>这个方程对两个点的坐标是对称的，正是本节开头的极线条件 <Katex tex="B(Q,X)=0"/>。即使从 <Katex tex="Q"/> 引不出实切线，仍可用它求极线。在有心曲线的中心，计算会得到没有有限解的常数等式，对应无穷远直线。</p>
+    <p><strong>换成其他坐标也能计算。</strong> 对一般二次方程，固定极点 <Katex tex="(u,v)"/> 后，平方项各取两个点的一个坐标，混合项和一次项取对称平均，常数保留。具体替换为</p>
+    <Katex display tex="x^2\mapsto ux,\qquad y^2\mapsto vy"/>
+    <Katex display tex="xy\mapsto\frac{uy+vx}{2}"/>
+    <Katex display tex="x\mapsto\frac{x+u}{2},\qquad y\mapsto\frac{y+v}{2}."/>
+    <p>例如在抛物线的顶点坐标中，<Katex tex="y^2=2px"/> 给出极线 <Katex tex="vy=p(x+u)"/>，其中 <Katex tex="p"/> 是焦点到准线的距离。在焦点坐标中，把 <Katex tex="Q=F=(0,0)"/> 代入方框内的公式，得到 <Katex tex="0=-e^2d(x-d)"/>，即 <Katex tex="x=d"/>。这就证明了焦点的极线是准线。<router-link to="/conics/syn3?theorem=2#theorem-2">在推论 2 中看这条极线如何确定切线交点</router-link>。</p>
 
     <h3 class="sec" id="c4-lh">La Hire 定理：极点和极线的互易关系</h3>
     <p>记 <Katex tex="p=\operatorname{polar}(P),\ q=\operatorname{polar}(Q)" />。前面证明中的 <Katex tex="B(P,Q)=B(Q,P)" /> 说明 <Katex tex="Q" /> 在 <Katex tex="p" /> 上与 <Katex tex="P" /> 在 <Katex tex="q" /> 上是同一个条件。对椭圆，取两个有限点的齐次坐标末项为 1，就得到</p>

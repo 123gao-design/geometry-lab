@@ -8,7 +8,7 @@
     <h3 class="sec" id="i2-mirror">互余的镜像：y=x</h3>
     <p><Katex tex="\frac{\pi}{2}-\alpha" /> 与 <Katex tex="\alpha" /> 互余（和为直角）。几何上这有句漂亮的话：互余两角的终边关于直线 <Katex tex="y=x" /> 对称 —— 把单位圆沿 <Katex tex="y=x" /> 一折，角 <Katex tex="\alpha" /> 的终边恰好压在角 <Katex tex="\frac{\pi}{2}-\alpha" /> 的终边上。而 <Katex tex="y=x" /> 这面镜子的专长是<strong>坐标对调</strong>：点 <Katex tex="(\cos\alpha,\sin\alpha)" /> 照过去变成 <Katex tex="(\sin\alpha,\cos\alpha)" />。可对调后的点仍要按「横 <Katex tex="\cos" /> 纵 <Katex tex="\sin" />」读数（<RouterLink class="xref" to="/trig/u1">单位圆定义与三角函数线</RouterLink>的规矩），于是横坐标读出 <Katex tex="\cos\beta=\sin\alpha" />、纵坐标读出 <Katex tex="\sin\beta=\cos\alpha" /> —— <strong>换名不是新规定，是坐标对调的直译</strong>。板上把 <Katex tex="k" /> 拨到 <Katex tex="1" />、镜像线正落在 <Katex tex="45^\circ" />，<Katex tex="P" /> 与 <Katex tex="P'" /> 的两条坐标读数恰好互为倒序，一眼验证。</p>
 
-    <h3 class="sec" id="i2-rot">π/2+α：直角旋转</h3>
+    <h3 class="sec" id="i2-rot"><Katex tex="\pi/2" />+α：直角旋转</h3>
     <p><Katex tex="\frac{\pi}{2}+\alpha" /> 换个角度理解：把 <Katex tex="P" /> 逆时针<strong>旋转 <Katex tex="90^\circ" /></strong>，坐标按轮换规矩 <Katex tex="(x,y)\to(-y,x)" /> 变形（旋转不改变长度，只换座位）。于是 <Katex tex="\sin\beta=x=\cos\alpha" />（横坐标顶上纵位）、<Katex tex="\cos\beta=-y=-\sin\alpha" />。也可以走链式推导：<Katex tex="\frac{\pi}{2}+\alpha=\frac{\pi}{2}-(-\alpha)" />，先做 ② 的 <Katex tex="x" /> 轴镜像、再做本节的 <Katex tex="y=x" /> 镜像，两步复合出直角旋转 —— 诱导公式之间可以互相拼装，不必每条都另起炉灶。</p>
 
     <h3 class="sec" id="i2-rule">奇变偶不变与完整总表</h3>

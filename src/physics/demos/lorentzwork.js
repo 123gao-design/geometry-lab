@@ -1,3 +1,5 @@
+import { instrumentPalette } from './electric-display.js';
+import { observationPaper, stackedPanels, probe, strokePath } from './motion-display.js';
 /* 电10b 洛伦兹力不做功，安培力却做功。
    导体棒横放在两根竖直导轨之间，电流由左向右，磁场垂直纸面向里，
    安培力 F = BIL 沿导轨向上，棒以速率 v杆 匀速上移。
@@ -9,15 +11,50 @@
    总功恒为零——机械能与电能经由这两支互相转移，洛伦兹力本身不改变总能量。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
 
-const TAU = Math.PI * 2;
+const chargePerLength=4; // 示例棒的 n q S，单位 C/m，正载流子。
+const tau=2*Math.PI;
+
+function enlargedCarrier(ctx,pal,x,width,h,drift,rod) {
+  // 用 F/(qB) 作图，两个分量在数值上等于速度分量转过 90° 的结果。
+  const scale=Math.min((width-58)/(drift+rod),(h-92)/Math.max(drift,rod));
+  const dx=scale*drift, dy=scale*rod;
+  const ox=x+(width-dx-dy)/2+dy, oy=(h+Math.max(dx,dy))/2-2;
+  const V=[ox+dx,oy-dy], F=[ox-dy,oy-dx];
+  const C=[ox,oy], driftEnd=[V[0],oy], alongEnd=[F[0],oy];
+  ctx.save();ctx.globalAlpha=.08;
+  for(const [end,corner,ink] of [[V,driftEnd,pal.orange],[F,alongEnd,pal.purple]]) {
+    ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(...C);ctx.lineTo(...corner);ctx.lineTo(...end);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+  arrow(ctx,...C,...driftEnd,pal.orange,1.7);
+  arrow(ctx,...driftEnd,...V,pal.blue,1.7);
+  arrow(ctx,...C,...alongEnd,pal.orange,1.7);
+  arrow(ctx,...alongEnd,...F,pal.blue,1.7);
+  arrow(ctx,...C,...V,pal.cyan,2.8);
+  arrow(ctx,...C,...F,pal.purple,2.8);
+  const norm=Math.hypot(dx,dy), k=11/norm;
+  strokePath(ctx,[[ox+k*dx,oy-k*dy],[ox+k*(dx-dy),oy-k*(dx+dy)],[ox-k*dy,oy-k*dx]],pal.graphite,1);
+  probe(ctx,...C,pal.orange,4);
+  label(ctx,'P',ox,oy+14,pal.orange,'center',14);
+  label(ctx,'v',V[0],V[1]-12,pal.cyan,'center',16);
+  label(ctx,'F洛',F[0],F[1]-12,pal.purple,'center',15);
+  label(ctx,'v漂',driftEnd[0],oy+14,pal.orange,'center',12);
+  label(ctx,'F∥',alongEnd[0],oy+14,pal.orange,'center',12);
+  label(ctx,'v杆',V[0]+5,(oy+V[1])/2,pal.blue,'left',12);
+  label(ctx,'F⊥',F[0]-4,(oy+F[1])/2,pal.blue,'right',12);
+  label(ctx,'磁力按 F/(qB) 缩放，两支合矢量垂直',x+width/2,h-12,pal.mut,'center',13);
+}
 
 export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx } = st;
+    const pal=instrumentPalette(st.pal);
+    const panels = stackedPanels(st, 0.48, '运动导体与载流子 P', 'P 点放大 · 速度与磁力');
+    const { w, h } = panels;
     const p = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const B = clamp(fn(p.B, 0.5), 0.1, 1.5);
@@ -35,176 +72,64 @@ export function create(st) {
     const F = B * I * L; // 安培力 F = BIL
     const emf = B * L * vw; // 感应电动势 ε = BLv杆
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
-    /* ── 左：导轨与导体棒 ───────────────────────────── */
-    const xa = w * 0.12;
-    const xb = w * 0.42;
-    const yT = h * 0.15;
-    const yB = h * 0.85;
-    const cxr = (xa + xb) / 2;
-    const yLow = yB - h * 0.05;
-    const yHigh = yT + h * 0.14;
-    const span = Math.max(yLow - yHigh, 8);
-
-    // 磁场：叉号，垂直纸面向里
-    ctx.save();
-    ctx.strokeStyle = pal.mut;
-    ctx.lineWidth = 1.3;
-    ctx.globalAlpha = 0.42;
-    for (let yy = yT + 12; yy < yB - 6; yy += 30) {
-      for (let xx = xa + 16; xx < xb - 6; xx += 30) {
-        ctx.beginPath();
-        ctx.moveTo(xx - 3, yy - 3);
-        ctx.lineTo(xx + 3, yy + 3);
-        ctx.moveTo(xx + 3, yy - 3);
-        ctx.lineTo(xx - 3, yy + 3);
-        ctx.stroke();
-      }
+    const width=w*.48;
+    const drift=I/chargePerLength;
+    // 两个方向使用同一长度和慢动作时间标尺，P 的运动方向与放大图一致。
+    const metre=(width-58)/1.05;
+    const length=L*metre, xa=(width-length)/2, xb=xa+length;
+    const top=56, bottom=h-46, travel=bottom-top;
+    const time=.32*T;
+    const y=bottom-(time*vw*metre)%travel;
+    const px=xa+((.45*length+time*drift*metre)%length);
+    ctx.save();ctx.strokeStyle=pal.graphite;ctx.globalAlpha=.28;ctx.lineWidth=1;
+    for(let gx=16;gx<width-14;gx+=27) for(let gy=top;gy<bottom;gy+=27) {
+      ctx.beginPath();ctx.moveTo(gx-2.6,gy-2.6);ctx.lineTo(gx+2.6,gy+2.6);
+      ctx.moveTo(gx+2.6,gy-2.6);ctx.lineTo(gx-2.6,gy+2.6);ctx.stroke();
     }
     ctx.restore();
-    label(ctx, `B = ${fmt(B, 2)} T，垂直纸面向里`, xa - 8, yT - 12, pal.mut, 'left', 13);
-
-    // 导轨
-    ctx.save();
-    ctx.strokeStyle = pal.mut;
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(xa, yT);
-    ctx.lineTo(xa, yB);
-    ctx.moveTo(xb, yT);
-    ctx.lineTo(xb, yB);
-    ctx.stroke();
-    ctx.restore();
-
-    // 棒：向上匀速移动，走到顶再从底下重新出来
-    const SPDy = clamp(26 + 52 * vw, 30, 105);
-    const yRod = yLow - ((T * SPDy) % span);
-    const Wspan = xb - xa;
-
-    ctx.save();
-    ctx.strokeStyle = pal.ink;
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(xa - 8, yRod);
-    ctx.lineTo(xb + 8, yRod);
-    ctx.stroke();
-    ctx.restore();
-
-    // 棒里的载流子：沿棒向右漂，速率随 I 变
-    const SPDd = clamp(24 + 7.5 * I, 26, 70);
-    const xc = xa + ((T * SPDd) % Wspan);
-    ctx.save();
-    ctx.fillStyle = pal.orange;
-    ctx.globalAlpha = 0.9;
-    for (let k = -6; k <= 6; k++) {
-      const xx = xc + k * 34;
-      if (xx < xa + 2 || xx > xb - 2) continue;
-      ctx.beginPath();
-      ctx.arc(xx, yRod, 2.8, 0, TAU);
-      ctx.fill();
+    for(const rail of [xa,xb]) strokePath(ctx,[[rail,top-5],[rail,bottom+6]],pal.graphite,2.4);
+    strokePath(ctx,[[xa-7,y],[xb+7,y]],pal.ink,4.2);
+    // 把整根棒的两个方向标在导轨外侧，P 附近只保留微观速度箭头。
+    arrow(ctx,xa-12,y,xa-12,y-24,pal.purple,1.8);
+    label(ctx,'F安',xa-14,y-28,pal.purple,'center',12);
+    arrow(ctx,xb+12,y,xb+12,y-24,pal.blue,1.8);
+    label(ctx,'v杆',xb+13,y-28,pal.blue,'center',12);
+    const spacing=length/5;
+    for(let i=1;i<5;i++) {
+      const x=xa+((px-xa+i*spacing)%length);
+      ctx.beginPath();ctx.arc(x,y,2.2,0,tau);ctx.fillStyle=pal.orange;ctx.fill();
     }
-    ctx.restore();
+    probe(ctx,px,y,pal.orange,4);
+    ctx.save();ctx.strokeStyle=pal.orange;ctx.setLineDash([2,3]);
+    ctx.beginPath();ctx.arc(px,y,11,0,tau);ctx.stroke();ctx.restore();
+    label(ctx,'P',px+12,y+13,pal.orange,'left',14);
+    const l=.65*Math.min(46,length*.56)/Math.hypot(drift,vw);
+    arrow(ctx,px,y,px+l*drift,y-l*vw,pal.cyan,2.2);
+    label(ctx,'B ⊗',15,15,pal.graphite,'left',14);
+    label(ctx,'I →',width-18,15,pal.orange,'right',14);
+    label(ctx,'v漂 = '+fmt(drift,2)+' m/s    v杆 = '+fmt(vw,2)+' m/s',width/2,h-11,pal.mut,'center',13);
 
-    // 电流方向：棒上两枚小箭头
-    for (const f of [0.3, 0.7]) {
-      const xx = xa + Wspan * f;
-      arrow(ctx, xx - 9, yRod - 16, xx + 9, yRod - 16, pal.orange, 2.2);
-    }
-    label(ctx, 'I', xa - 16, yRod - 16, pal.orange, 'right', 14);
+    panels.chart();
+    enlargedCarrier(ctx,pal,width,w-width,h,drift,vw);
 
-    // 安培力（青，向上）与棒的速率（蓝，向上）
-    const LF = clamp(18 + 20 * F, 18, h * 0.12);
-    const LV = clamp(h * 0.055 + 10, 16, h * 0.11);
-    arrow(ctx, cxr - 34, yRod - 6, cxr - 34, yRod - 6 - LF, pal.cyan, 2.8);
-    label(ctx, 'F安', cxr - 44, yRod - 6 - LF * 0.55, pal.cyan, 'right', 14);
-    arrow(ctx, cxr + 34, yRod - 6, cxr + 34, yRod - 6 - LV, pal.blue, 2.6);
-    label(ctx, 'v杆', cxr + 44, yRod - 6 - LV * 0.55, pal.blue, 'left', 14);
-
-    label(ctx, '橙点沿棒向右漂，棒整体同时上移', xa - 8, yB + 22, pal.ink, 'left', 13);
-    label(ctx, '两者的合成速度见右栏', xa - 8, yB + 42, pal.faint, 'left', 13);
-
-    /* ── 右：速度的合成、洛伦兹力的分解 ─────────────── */
-    ctx.save();
-    ctx.strokeStyle = pal.line;
-    ctx.globalAlpha = 0.6;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.52, h * 0.1);
-    ctx.lineTo(w * 0.52, h * 0.92);
-    ctx.stroke();
-    ctx.restore();
-
-    const rx = w * 0.56;
-    const rw = w * 0.42;
-    const top = h * 0.095;
-    const bot = h * 0.95;
-    const blk = (bot - top) / 2;
-    const A = Math.min(rw * 0.155, h * 0.112);
-    const ox = rx + rw * 0.2;
-    const oy1 = top + h * 0.02 + A + h * 0.045;
-    const oy2 = top + blk + h * 0.02 + A + h * 0.045;
-
-    // 第一块：v = v漂 + v杆
-    label(ctx, '载流子的速度', rx, top + h * 0.02, pal.ink, 'left', 15);
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = pal.faint;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(ox + A, oy1);
-    ctx.lineTo(ox + A, oy1 - A);
-    ctx.moveTo(ox, oy1 - A);
-    ctx.lineTo(ox + A, oy1 - A);
-    ctx.stroke();
-    ctx.restore();
-    arrow(ctx, ox, oy1, ox + A, oy1, pal.orange, 2.2);
-    arrow(ctx, ox, oy1, ox, oy1 - A, pal.blue, 2.2);
-    arrow(ctx, ox, oy1, ox + A, oy1 - A, pal.green, 2.8);
-    label(ctx, 'v漂', ox + A * 0.5, oy1 + 17, pal.orange, 'center', 13);
-    label(ctx, 'v杆', ox - 12, oy1 - A * 0.5, pal.blue, 'right', 13);
-    label(ctx, 'v', ox + A + 10, oy1 - A - 2, pal.green, 'left', 14);
-    label(ctx, 'v = v漂 + v杆，方向朝右上', rx, oy1 + A + h * 0.035, pal.faint, 'left', 13);
-
-    // 第二块：F洛 的两个分量
-    label(ctx, '洛伦兹力的两个分量', rx, top + blk + h * 0.02, pal.ink, 'left', 15);
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = pal.faint;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(ox, oy2 - A);
-    ctx.lineTo(ox - A, oy2 - A);
-    ctx.moveTo(ox - A, oy2);
-    ctx.lineTo(ox - A, oy2 - A);
-    ctx.stroke();
-    ctx.restore();
-    arrow(ctx, ox, oy2, ox, oy2 - A, pal.cyan, 2.6);
-    arrow(ctx, ox, oy2, ox - A, oy2, pal.pink, 2.6);
-    arrow(ctx, ox, oy2, ox - A, oy2 - A, pal.purple, 2.8);
-    label(ctx, 'F⊥', ox + 12, oy2 - A * 0.55, pal.cyan, 'left', 13);
-    label(ctx, 'F∥', ox - A * 0.55, oy2 + 17, pal.pink, 'center', 13);
-    label(ctx, 'F洛', ox - A * 0.52 + 14, oy2 - A * 0.52 - 8, pal.purple, 'left', 13);
-    label(ctx, '横向分量就是安培力，做正功', rx, oy2 + A + h * 0.03, pal.faint, 'left', 13);
-    label(ctx, '纵向分量逆着电流，做负功', rx, oy2 + A + h * 0.03 + 20, pal.faint, 'left', 13);
-    if (h > 430) {
-      label(ctx, '两项功率相等、符号相反，合计为零', rx, oy2 + A + h * 0.03 + 40, pal.purple, 'left', 13);
-    }
-
+    panels.close();
     st.readout([
-      ['磁感应强度 B', fmt(B, 2) + ' T'],
-      ['电流 I', fmt(I, 1) + ' A'],
-      ['棒长 L', fmt(L, 2) + ' m'],
-      ['棒的速率 v杆', fmt(vw, 2) + ' m/s'],
-      ['安培力 F = BIL', fmt(F, 2) + ' N'],
-      ['安培力做功的功率 F·v杆', fmt(F * vw, 2) + ' W'],
-      ['感应电动势 ε = BLv杆', fmt(emf, 2) + ' V'],
-      ['电源多供的功率 εI', fmt(emf * I, 2) + ' W'],
-      ['洛伦兹力做的功', '恒为零'],
+      ['磁感应强度 B', fmt(B, 2), '', "T", 'indigo'],
+      ['电流 I', fmt(I, 1), '', "A", 'orange'],
+      ['棒长 L', fmt(L, 2), '', "m", 'green'],
+      ['棒速 v杆', fmt(vw, 2), '', "m/s", 'purple'],
+      ['安培力 F = BIL', fmt(F, 2), '', "N", 'indigo'],
+      ['安培力功率', fmt(F * vw, 2), '', "W", 'orange'],
+      ['反电动势 ε', fmt(emf, 2), '', "V", 'green'],
+      ['电源补给 εI', fmt(emf * I, 2), '', "W", 'purple'],
+      ['单粒磁力功', '0', '', 'J', 'purple'],
+      ['图像判读', '沿棒的磁力分量与漂移反向，垂直棒的分量与棒速同向。两项功率等大反号，单粒磁力的总功率为零。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset() { last = ''; } };
 }

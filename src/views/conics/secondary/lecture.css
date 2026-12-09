@@ -1,0 +1,58 @@
+.conic-secondary-lecture { --lecture-reading-size: 1.0625rem; }
+.conic-secondary-lecture .chapmain article,
+.conic-secondary-lecture .chapter-head .sub {
+  font-family: var(--font-song);
+}
+.conic-secondary-lecture .chapter-head h1,
+.conic-secondary-lecture article > h3.sec,
+.conic-secondary-lecture .reader header h3,
+.conic-secondary-lecture .reader .claim h4 {
+  font-weight: 700;
+}
+.conic-secondary-lecture .chapmain :where(.chapter-head,article) :is(p,button,summary,label,select,li,figcaption),
+.conic-secondary-lecture .chapmain .conic-cap-title {
+  font-weight: 400;
+}
+.conic-secondary-lecture .chapter-board :is(.chip > b,.chip > span,.chapter-key,.slider) {
+  font-weight: 400;
+}
+.conic-secondary-lecture .chapmain .chapter-head .sub,
+.conic-secondary-lecture .chapmain article > p,
+.conic-secondary-lecture .chapmain article :is(.claim, .notation, .original) p {
+  font-size: var(--lecture-reading-size);
+  font-weight: 300;
+  font-synthesis-weight: none;
+}
+.conic-secondary-lecture .reader .katex { white-space: nowrap; }
+
+@media screen {
+  .conic-secondary-lecture .proof-curve-controls {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto 1fr;
+    align-items: center;
+  }
+  .conic-secondary-lecture .proof-curve-controls > .slider { grid-area: 1 / 1; }
+  .conic-secondary-lecture .proof-curve-controls > .btn { grid-area: 1 / 2; justify-self: start; }
+  .conic-secondary-lecture .proof-curve-controls > .chapter-presets { grid-row: 2; grid-column: 1 / -1; }
+}
+.proof-curve-controls .curve-picker { grid-area: 1 / 3; justify-self: end; display: flex; gap: 4px; }
+.proof-curve-controls .curve-picker button {
+  min-height: 28px; padding: 2px .65em; border: 1px solid var(--pj-axis); border-radius: 6px;
+  background: var(--pj-paper); color: var(--pj-ink); cursor: pointer;
+  font: 400 .88rem/1.3 var(--font-song); white-space: nowrap;
+}
+.proof-curve-controls .curve-picker button:is(:hover, [aria-pressed=true]) { border-color: var(--pj-blue); }
+.proof-curve-controls .curve-picker button[aria-pressed=true] { color: var(--pj-blue); background: color-mix(in srgb, var(--pj-blue) 12%, var(--pj-paper)); }
+.proof-curve-controls .curve-picker button:focus-visible { outline: 2px solid var(--pj-blue); outline-offset: 1px; }
+@container fn-board (max-width: 540px) {
+  .conic-secondary-lecture .proof-curve-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .conic-secondary-lecture .proof-curve-controls > .slider {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 28px auto;
+    align-items: center; gap: 0;
+  }
+  .conic-secondary-lecture .proof-curve-controls .slider input { width: 100%; max-width: 130px; min-width: 0; }
+  .conic-secondary-lecture .proof-curve-controls > .btn { grid-area: 2 / 1; }
+  .conic-secondary-lecture .proof-curve-controls > .chapter-presets { grid-area: 2 / 2; grid-template-columns: repeat(2, auto); }
+  .proof-curve-controls .curve-picker { grid-column: 2; align-self: start; gap: 3px; }
+  .proof-curve-controls .curve-picker button { padding-inline: .35em; }
+}

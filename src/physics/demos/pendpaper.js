@@ -1,3 +1,4 @@
+import { observationPaper, probe } from './motion-display.js';
 /* 振2c 单摆与匀速纸带。摆球下端接一支笔，笔尖贴着纸面；纸带沿 +z 匀速平移，
    笔尖在纸面上留下 x = L sin(θ₀ cos ωτ) 对 z = v(t − τ) 的曲线，波长 λ = vT。
    三维感由一支手写的正交投影给出（物理演示不接 three.js）：
@@ -63,7 +64,7 @@ export function create(st) {
     ctx.restore();
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -124,7 +125,8 @@ export function create(st) {
       return [OX + S * X, OY - S * U];
     };
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
 
     /* ── 纸面：投影后的平行四边形，近边在下、远边往右后方退 ── */
     const nA = P(-XW, 0, 0);
@@ -225,8 +227,8 @@ export function create(st) {
         const o1y = a1[1] + ny * off;
         doubleArrow(ctx, o0x, o0y, o1x, o1y, pal.orange, 1.6);
         label(ctx, 'λ', (o0x + o1x) / 2 + nx * 14, (o0y + o1y) / 2 + ny * 14, pal.orange, 'center', 13);
-        spot(ctx, a0[0], a0[1], 3.4, pal.purple, pal.bg2);
-        spot(ctx, a1[0], a1[1], 3.4, pal.purple, pal.bg2);
+        probe(ctx, a0[0], a0[1], pal.purple, 3.4);
+        probe(ctx, a1[0], a1[1], pal.purple, 3.4);
       }
     }
 
@@ -291,7 +293,7 @@ export function create(st) {
     ctx.moveTo(piv[0], piv[1]);
     ctx.lineTo(bobS[0], bobS[1]);
     ctx.stroke();
-    spot(ctx, bobS[0], bobS[1], bobR, pal.blue, pal.ink);
+    probe(ctx, bobS[0], bobS[1], pal.blue, bobR);
 
     /* 笔杆：球心竖直落到纸面，笔尖正是墨迹的末端 */
     const tip = P(bobX, 0, 0);
@@ -304,16 +306,17 @@ export function create(st) {
     ctx.lineTo(tip[0], tip[1]);
     ctx.stroke();
     ctx.restore();
-    spot(ctx, tip[0], tip[1], 4, pal.purple, pal.bg2);
+    probe(ctx, tip[0], tip[1], pal.purple, 4);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['摆角 θ', fmt(th / D2R, 1) + ' °'],
-      ['周期 T', fmt(T, 2) + ' s'],
-      ['纸带速度 v', fmt(vp, 2) + ' m/s'],
-      ['纸带走过的距离', fmt(vp * t, 2) + ' m'],
-      ['空间周期 λ', fmt(lam, 2) + ' m'],
-      ['轨迹振幅', fmt(amp, 2) + ' m'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["摆角", fmt(th / D2R, 1), "\\theta", "°", "orange"],
+      ["周期", fmt(T, 2), "T", "s", "green"],
+      ["纸带速度", fmt(vp, 2), "v", "m/s", "purple"],
+      ["纸带走过的距离", fmt(vp * t, 2), "", "m", "indigo"],
+      ["空间周期", fmt(lam, 2), "\\lambda", "m", "orange"],
+      ["轨迹振幅", fmt(amp, 2), "", "m", "green"],
+      ["图像判读", "两个相邻波峰间的距离等于一个周期内纸带前进的距离。"],
     ]);
   }
 

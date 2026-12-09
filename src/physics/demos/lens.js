@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 光3 透镜成像。
    薄透镜公式 1/u + 1/v = 1/f（实像 v > 0、虚像 v < 0），放大率 m = −v/u。
    凸透镜 f > 0、凹透镜 f < 0；物是一支竖箭头，像由三条特殊光线定出。
@@ -5,15 +6,17 @@
    右栏画像距 v 随物距 u 的变化曲线，凸透镜在 u = f 处断开（物在焦点上，
    出射光平行、像在无穷远），u = 2f 处 v 也等于 2f——像与物等大，是放大与缩小的分界。 */
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .56, '光具座', '像距与物距');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const conc = (q.mode || 'convex') === 'concave';
@@ -39,7 +42,9 @@ export function create(st) {
     else if (u0 > f0) rel = 'f < u < 2f：倒立、放大的实像';
     else rel = 'u < f：正立、放大的虚像';
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ── 取景：左栏光具座，右栏小图 ─────────────── */
     const benchW = w * 0.56;
@@ -92,7 +97,7 @@ export function create(st) {
     ctx.stroke();
     ctx.restore();
     label(ctx, conc ? '凹透镜' : '凸透镜', px0, cy - R - 14, pal.cyan, 'center', 14);
-    spot(ctx, px0, cy, 3.2, pal.cyan, pal.bg2);
+    probe(ctx, px0, cy, pal.cyan, 3.2);
     label(ctx, 'O', px0 + 6, cy + 17, pal.faint, 'left', 13);
 
     /* ── 焦点 ───────────────────────────────────── */
@@ -199,7 +204,7 @@ export function create(st) {
       const Ix = PX(v), Iy = PY(hp);
       if (v > 0) {
         arrow(ctx, Ix, cy, Ix, Iy, pal.pink, 2.6);
-        label(ctx, '实像', Ix + 8, Iy + (hp < 0 ? 16 : -10), pal.pink, 'left', 14);
+        label(ctx, '实像', Ix - 6, Iy + (hp < 0 ? 12 : -10), pal.pink, 'right', 14);
       } else {
         ctx.save();
         ctx.setLineDash([6, 5]);
@@ -228,6 +233,7 @@ export function create(st) {
       label(ctx, rel, 12, 22, pal.orange, 'left', 13);
     }
 
+    panels.chart();
     /* ── 右栏：像距随物距的变化 ─────────────────── */
     const rc = { x: w * 0.60, y: h * 0.13, w: w * 0.36, h: h * 0.68 };
     const YV = 3 * f0;
@@ -292,7 +298,7 @@ export function create(st) {
 
     // 当前取值
     if (Number.isFinite(v) && Math.abs(v) <= YV) {
-      spot(ctx, g.X(u0), g.Y(v), 4.4, pal.orange, pal.bg2);
+      probe(ctx, g.X(u0), g.Y(v), pal.orange, 4.4);
       label(ctx, `u = ${fmt(u0, 0)}, v = ${fmt(v, 1)}`, g.X(u0) + 8, g.Y(v) - 12, pal.mut, 'left', 12);
     }
     label(ctx, '像距 v 随物距 u 变化', rc.x + 2, rc.y - 14, pal.mut, 'left', 13);
@@ -308,22 +314,21 @@ export function create(st) {
     const kind = inf
       ? '物在焦点上，不成像'
       : (v > 0 ? '倒立实像' : '正立虚像') + '，' + size;
+    panels.close();
     st.readout([
-      ['透镜', conc ? '凹透镜（f < 0）' : '凸透镜（f > 0）'],
-      ['焦距 |f|', fmt(f0, 1) + ' cm'],
-      ['物距 u', fmt(u0, 1) + ' cm'],
-      ['物高 h', fmt(hh, 2) + ' cm'],
-      ['像距 v', inf ? '—（∞）' : fmt(v, 2) + ' cm' + (v > 0 ? '（实）' : '（虚）')],
-      ['像高 h′', inf ? '—' : fmt(hp, 2) + ' cm'],
-      ['放大率 |m| = |v/u|', inf ? '—' : fmt(mag, 3)],
-      ['像的性质', kind],
-      ['物距所处的档', rel],
-      ['2F 分界（凸透镜）', conc ? '不适用' : `u = v = 2f = ${fmt(2 * f0, 1)} cm`],
-      ['1/u + 1/v', inf ? '—' : fmt(1 / u0 + 1 / v, 5)],
-      ['1/f', fmt(1 / f, 5)],
-      ['二倍焦距 2|f|', fmt(2 * f0, 1) + ' cm'],
+      ["焦距", fmt(f0, 1), "|f|", "cm", "indigo"],
+      ["物距", fmt(u0, 1), "u", "cm", "orange"],
+      ["物高", fmt(hh, 2), "h", "cm", "green"],
+      ["像距", inf ? '\\infty' : fmt(v, 2), "v", "cm", "purple"],
+      ["像高", inf ? '—' : fmt(hp, 2), "h'", "cm", "indigo"],
+      ["放大率", inf ? '—' : fmt(mag, 3), "|m|", "", "orange"],
+      ["物像距核验", inf ? '—' : fmt(1 / u0 + 1 / v, 5), "1/u+1/v", "cm^{-1}", "green"],
+      ["焦距倒数", fmt(1 / f, 5), "1/f", "cm^{-1}", "purple"],
+      ["二倍焦距 2|f|", fmt(2 * f0, 1), "", "cm", "indigo"],
+      ["物距所处的档", rel],
+      ["图像判读", kind],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

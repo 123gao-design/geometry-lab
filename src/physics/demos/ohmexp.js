@@ -1,3 +1,4 @@
+import { experimentPanels, experimentPlot, experimentLegend } from './experiment-display.js';
 /* 实7 伏安法测电阻：待测电阻与两个电表的内阻都定下来，两种接法各有系统误差的去处。
    内接时电压表跨在电流表与 Rₓ 上，测得的 R = Rₓ + R_A（偏大）；
    外接时电压表只跨在 Rₓ 上，电流表多读了一路表分流，R = RₓR_V/(Rₓ + R_V)（偏小）。
@@ -12,9 +13,9 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const Rx = clamp(fn(q.Rx, 50), 5, RMAX);
@@ -26,11 +27,12 @@ export function create(st) {
     if (key !== last) { last = key; T = 0; }
     T = dt > 0 ? T + dt : T;
 
-    ctx.clearRect(0, 0, w, h);
+    const panels = experimentPanels(st, skyTime, 0.55, '电流表与电压表接法', '两种接法的误差');
+    const { w, h } = panels;
 
     const rMeas = mode === 'inner' ? Rx + RA : (Rx * RV) / (RV + Rx);
     const eps = (rMeas - Rx) / Rx;
-    const Rxc = Math.sqrt(RA * RV);
+    const Rxc = (RA + Math.sqrt(RA*RA + 4*RA*RV))/2;
 
     // ———— 左栏：电路 ————
     const xL = w * 0.13, xR = w * 0.40;
@@ -44,12 +46,12 @@ export function create(st) {
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(xL, yBat - 10);
+    ctx.moveTo(xL, yBat - 6);
     ctx.lineTo(xL, yT);
     ctx.lineTo(xR, yT);
     ctx.lineTo(xR, yB);
     ctx.lineTo(xL, yB);
-    ctx.lineTo(xL, yBat + 10);
+    ctx.lineTo(xL, yBat + 6);
     ctx.stroke();
     ctx.restore();
 
@@ -81,7 +83,7 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'A', xA, yT + 5, pal.ink, 'center', 13);
+    label(ctx, 'A', xA, yT, pal.ink, 'center', 13);
 
     // 待测电阻（右竖线上，yT 与 yM 之间）
     const yRx = (yT + yM) / 2;
@@ -129,7 +131,7 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'V', xVm, yM + 5, pal.cyan, 'center', 13);
+    label(ctx, 'V', xVm, yM, pal.cyan, 'center', 13);
 
     // 电流方向（底导线上）
     arrow(ctx, xR - 34, yB, xR - 76, yB, pal.orange, 2);
@@ -137,11 +139,11 @@ export function create(st) {
 
     // 接法说明
     label(ctx, mode === 'inner' ? '电压表跨在 A 与 Rₓ 上' : '电压表只跨在 Rₓ 上', xL, yB + 36, pal.mut, 'left', 12);
-    label(ctx, mode === 'inner' ? 'U 含电流表的分压，I 是真的' : 'U 是真的，I 含电压表的分流', xL, yB + 56, pal.mut, 'left', 12);
 
+    panels.chart();
     // ———— 右栏：两条相对误差曲线 ————
-    const rect = { x: w * 0.60, y: h * 0.18, w: w * 0.36, h: h * 0.62 };
-    const g = panel(ctx, rect, [0, RMAX], [0, EMAX], pal, { xlab: 'Rₓ / Ω', ylab: '相对误差', nx: 5, ny: 6 });
+    const rect = experimentPlot(ctx, h);
+    const g = panel(ctx, rect, [0, RMAX], [0, EMAX], pal, { outsideLabels: true, xlab: 'Rₓ / Ω', ylab: '相对误差', nx: 5, ny: 6 });
 
     const x0 = Math.max(2, RA / EMAX);
     const pin = [], pout = [];
@@ -158,8 +160,6 @@ export function create(st) {
     poly(ctx, g.X, g.Y, pin, pal.orange, 1.8);
     poly(ctx, g.X, g.Y, pout, pal.blue, 1.8, [6, 4]);
 
-    label(ctx, '橙：内接 R_A/Rₓ', rect.x + rect.w - 10, rect.y + 38, pal.orange, 'right', 12);
-    label(ctx, '蓝：外接 Rₓ/R_V', rect.x + rect.w - 10, rect.y + 56, pal.blue, 'right', 12);
 
     // 临界电阻
     if (Rxc > 6 && Rxc < RMAX - 6) {
@@ -179,7 +179,6 @@ export function create(st) {
       ctx.arc(cx, g.Y(RA / Rxc), 3.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      label(ctx, `√(R_A R_V) = ${fmt(Rxc, 0)} Ω`, cx + 8, rect.y + rect.h - 18, pal.purple, 'left', 12);
     }
 
     // 当前 Rₓ
@@ -209,19 +208,20 @@ export function create(st) {
     ctx.fill();
     ctx.restore();
 
-    let judge;
-    if (Math.abs(eps) < 0.01) judge = '偏差不到 1%，两种接法都可用';
-    else if (mode === 'inner') judge = '测量值偏大，Rₓ 大于临界值，宜用内接';
-    else judge = '测量值偏小，Rₓ 小于临界值，宜用外接';
+    const bias = mode === 'inner' ? '内接示值偏大' : '外接示值偏小';
+    const judge = Math.abs(Rx-Rxc)<1e-6 ? '两种接法的相对误差大小相等。'
+      : bias + '；在当前阻值下，' + (Rx>Rxc ? '内接' : '外接') + '的相对误差更小。';
 
+    experimentLegend(ctx,h,[['内接',pal.orange],['外接',pal.blue,true],['临界值',pal.purple]]);
+    panels.close();
     st.readout([
-      ['待测电阻 Rₓ', fmt(Rx, 0) + ' Ω'],
-      ['电流表内阻 R_A', fmt(RA, 1) + ' Ω'],
-      ['电压表内阻 R_V', fmt(RV / 1000, 1) + ' kΩ'],
-      ['当前接法', mode === 'inner' ? '电流表内接' : '电流表外接'],
-      ['测量值 R = U/I', fmt(rMeas, 2) + ' Ω'],
-      ['相对误差', (eps >= 0 ? '+' : '') + fmt(eps * 100, 2) + ' %'],
-      ['临界电阻 √(R_A R_V)', fmt(Rxc, 0) + ' Ω'],
+      ["待测电阻", fmt(Rx, 0), "R_x", "\\Omega", "indigo"],
+      ["电流表内阻", fmt(RA, 1), "R_A", "\\Omega", "indigo"],
+      ["电压表内阻", fmt(RV / 1000, 1), "R_V", "k\\Omega", "indigo"],
+      ["当前接法", mode === 'inner' ? '电流表内接' : '电流表外接'],
+      ["测量电阻", fmt(rMeas, 2), "U/I", "\\Omega", "orange"],
+      ["相对误差", (eps >= 0 ? '+' : '') + fmt(eps * 100, 2), "\\delta", "\\%", "indigo"],
+      ["临界电阻", fmt(Rxc, 0), "R_c", "\\Omega", "indigo"],
       ['判读', judge],
     ]);
   }

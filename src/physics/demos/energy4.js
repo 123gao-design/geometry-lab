@@ -4,6 +4,7 @@
    右栏是一根堆叠条：绿色是动能（水平面上机械能就是动能），粉色是摩擦生成的内能，
    两者之和被青色横线卡住——机械能减少的部分，一分不少地变成了内能。 */
 
+import { sceneHeading, observationPaper } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 
 const G = 9.8;
@@ -16,7 +17,7 @@ export function create(st) {
   let tEnd = 1;
   const reset = () => { t = 0; hold = 0; };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const m = clamp(nn(q.m, 2), 0.5, 3);
@@ -51,18 +52,20 @@ export function create(st) {
     const Q = Math.max(0, E0 - Ek);
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '粗糙面上滑行', pal.ink, pal.indigo);
 
     const gy = h * 0.63;
-    const x0 = sw * 0.12;
-    const scale = (sw * 0.72) / Math.max(1e-6, sEnd);
+    const x0 = sw * .25;
+    const scale = (sw * .48) / Math.max(1e-6, sEnd);
     const bh = 34;
     const half = 20;
     const bx = x0 + s * scale;
@@ -143,16 +146,18 @@ export function create(st) {
     }
 
     /* 摩擦力箭头：与运动方向相反 */
-    arrow(ctx, bx - half - 4, gy - bh * 0.5, bx - half - 46, gy - bh * 0.5, pal.purple, 2.4);
-    label(ctx, 'f = μmg = ' + fmt(f, 1) + ' N', bx - half - 52, gy - bh * 0.5 + 5,
+    if (v > 0) arrow(ctx, bx - half - 4, gy - bh * 0.5, bx - half - 46, gy - bh * 0.5, pal.purple, 2.4);
+    if (v > 0) label(ctx, 'f', bx - half - 26, gy - bh * .5 - 13,
       pal.purple, 'right', 13);
 
     /* ── 右：堆叠能量条 ── */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '能量的转化', pal.ink, pal.green);
       const pw = w - px0 - 20;
-      const baseY = h * 0.76;
-      const topY = h * 0.14;
+      const baseY = top + h * 0.76;
+      const topY = top + h * 0.14;
       const sc = (baseY - topY) / (Math.max(E0, 1e-6) * 1.10);
       const bw = Math.min(58, pw * 0.24);
       const cx = px0 + pw * 0.34;
@@ -217,12 +222,13 @@ export function create(st) {
     }
 
     st.readout([
-      ['速度 v', fmt(v, 2) + ' m/s'],
-      ['位移 s', fmt(s, 2) + ' m'],
-      ['摩擦力 f', fmt(f, 1) + ' N'],
-      ['动能 Ek', fmt(Ek, 1) + ' J'],
-      ['内能 Q', fmt(Q, 1) + ' J'],
-      ['总能量', fmt(E0, 1) + ' J'],
+      ["速度", fmt(v, 2), "v", "m/s", "indigo"],
+      ["位移", fmt(s, 2), "s", "m", "orange"],
+      ["摩擦力", fmt(v > 0 ? f : 0, 1), "f", "N", "green"],
+      ["动能", fmt(Ek, 1), "E_k", "J", "purple"],
+      ["内能增量", fmt(Q, 1), "Q", "J", "indigo"],
+      ["总能量", fmt(E0, 1), "E", "J", "green"],
+      ["图像判读", "水平固定粗糙面上，损失的动能等于摩擦产生的内能。"],
     ]);
   }
 

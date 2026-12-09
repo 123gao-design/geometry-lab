@@ -31,7 +31,7 @@
     <div class="note warn tip">
       <div class="tip-t"><span class="tip-ic">💡</span>提示</div>
       <ul class="tip-list">
-        <li><strong>提示一：长度乘的是 4/3，不是 1/3。</strong>每层段数乘 4、每段长乘 1/3，合起来长度乘 4/3。只盯着单段变短，会误以为总长在减。</li>
+        <li><strong>提示一：长度乘的是 <Katex tex="4/3" />，不是 <Katex tex="1/3" />。</strong>每层段数乘 4、每段长乘 <Katex tex="1/3" />，合起来长度乘 <Katex tex="4/3" />。只盯着单段变短，会误以为总长在减。</li>
         <li><strong>提示二：雪花的周长与面积要分开算。</strong>周长趋于无穷，面积收敛到 <Katex tex="8A_0/5" />。两个结论不矛盾，量的是不同的东西。</li>
         <li><strong>提示三：维数 1.262 介于线与面之间。</strong>曲线不是直线段，也没填满面积，所以维数落在 1 与 2 之间。数值越接近 2，曲线在平面上盘得越满。</li>
         <li><strong>提示四：连续推不出可导。</strong>科赫曲线处处连续、处处不可导。判断光滑性要看差商的极限，不能凭「看起来连成一条」下结论。</li>

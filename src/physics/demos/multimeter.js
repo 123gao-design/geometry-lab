@@ -1,3 +1,4 @@
+import { experimentPanels, experimentPlot, dialFace } from './experiment-display.js';
 /* 实9 多用电表与传感器：
    ① 欧姆挡——指针偏转由 I/I_max = R中/(R中+Rₓ) 决定，刻度左密右疏、0 在右端；
       读数 = 指针示数 × 倍率，指针落在中值附近时读数最可靠。
@@ -13,20 +14,22 @@ const RSER = 200;         // 串联的定值电阻（Ω）
 const TICKS = [0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 200, 500, 1000];
 
 export function create(st) {
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'sensor' ? 'sensor' : 'ohm';
 
-    ctx.clearRect(0, 0, w, h);
-    if (mode === 'ohm') drawOhm(ctx, w, h, pal, q, fn);
-    else drawSensor(ctx, w, h, pal, q, fn);
+    const panels = experimentPanels(st, skyTime, 0.55, mode === 'ohm' ? '欧姆刻度与指针' : '热敏电阻电路', mode === 'ohm' ? '示数与倍率' : '阻值与温度');
+    const { w, h } = panels;
+    if (mode === 'ohm') drawOhm(ctx, w, h, pal, q, fn, panels);
+    else drawSensor(ctx, w, h, pal, q, fn, panels);
+    panels.close();
   }
 
   // ———— 欧姆挡 ————
-  function drawOhm(ctx, w, h, pal, q, fn) {
+  function drawOhm(ctx, w, h, pal, q, fn, panels) {
     const Rx = clamp(fn(q.Rx, 1500), 1, 5000);
     const n = Math.round(clamp(fn(q.mul, 2), 0, 3));
     const mul = Math.pow(10, n);
@@ -38,13 +41,14 @@ export function create(st) {
     const R = Math.min(w * 0.23, h * 0.54);
     const th = d => Math.PI * (1 - RMID / (RMID + d));
 
+    dialFace(ctx,cx,cy,R,Math.PI,2*Math.PI,pal);
     // 可靠的读数区：中值的三分之一到五倍
     ctx.save();
     ctx.strokeStyle = pal.green;
     ctx.globalAlpha = 0.45;
     ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.arc(cx, cy, R - 3, th(3), th(75));
+    ctx.arc(cx, cy, R - 3, -th(75), -th(5));
     ctx.stroke();
     ctx.restore();
 
@@ -67,7 +71,7 @@ export function create(st) {
     }
     ctx.restore();
     for (const d of TICKS) {
-      if (d < 1 || d === 200) continue;
+      if (![2,5,10,15,30,50,100].includes(d)) continue;
       const a = th(d);
       const tx = cx + Math.cos(a) * R * 0.80;
       const ty = cy - Math.sin(a) * R * 0.80 + 4;
@@ -95,34 +99,34 @@ export function create(st) {
     ctx.fill();
     ctx.restore();
 
+    panels.chart();
     // 右侧说明
     const x2 = w * 0.58;
-    const y0 = h * 0.24;
-    label(ctx, '欧姆挡', x2, y0, pal.ink, 'left', 15);
+    const y0 = Math.max(8,(h-190)/2);
     label(ctx, `挡位倍率 ×${mul}`, x2, y0 + 34, pal.mut, 'left', 13);
     label(ctx, `中值电阻 ${fmt(rmid, 0)} Ω`, x2, y0 + 58, pal.green, 'left', 13);
-    label(ctx, `指针示数 ${fmt(dial, 1)} Ω`, x2, y0 + 82, pal.mut, 'left', 13);
-    label(ctx, `读数 = ${fmt(dial, 1)} × ${mul} = ${fmt(dial, mul >= 100 ? 0 : 1)} Ω`, x2, y0 + 110, pal.orange, 'left', 13);
+    label(ctx, `指针示数 ${fmt(dial, n)} Ω`, x2, y0 + 82, pal.mut, 'left', 13);
+    label(ctx, `读数 = ${fmt(dial, n)} × ${mul} = ${fmt(Rx, 0)} Ω`, x2, y0 + 110, pal.orange, 'left', 13);
     label(ctx, '刻度左密右疏，0 在右端', x2, y0 + 150, pal.mut, 'left', 12);
     label(ctx, '指针落在绿弧内读数可靠', x2, y0 + 172, pal.mut, 'left', 12);
 
     let judge = '指针在中值附近，读数可靠';
-    if (dial < RMID / 5) judge = '指针偏右，换小一挡倍率';
+    if (dial < RMID / 3) judge = '指针偏右，换小一挡倍率';
     else if (dial > RMID * 5) judge = '指针偏左，换大一挡倍率';
 
     st.readout([
-      ['挡位', `×${mul}`],
-      ['中值电阻', fmt(rmid, 0) + ' Ω'],
-      ['待测电阻 Rₓ', fmt(Rx, 0) + ' Ω'],
-      ['指针示数', fmt(dial, 1) + ' Ω'],
-      ['读数 = 示数 × 倍率', fmt(dial * mul, 0) + ' Ω'],
-      ['偏转比例 I/I_max', fmt(100 * f, 1) + ' %'],
+      ["倍率", mul, "", "", "indigo"],
+      ["中值电阻", fmt(rmid, 0), "R_m", "\\Omega", "indigo"],
+      ["待测电阻", fmt(Rx, 0), "R_x", "\\Omega", "indigo"],
+      ["表盘示数", fmt(dial, n), "", "\\Omega", "indigo"],
+      ["换算电阻", fmt(dial * mul, 0), "R", "\\Omega", "indigo"],
+      ["偏转比例", fmt(100 * f, 1), "I/I_{\\max}", "\\%", "indigo"],
       ['判读', judge],
     ]);
   }
 
   // ———— 热敏电阻 ————
-  function drawSensor(ctx, w, h, pal, q, fn) {
+  function drawSensor(ctx, w, h, pal, q, fn, panels) {
     const T = clamp(fn(q.T, 25), 0, 100);
     const B = clamp(fn(q.B, 3500), 1500, 5000);
     const Tk = T + 273.15;
@@ -176,7 +180,7 @@ export function create(st) {
     const yBat = (yT + yB) / 2;
     ctx.save();
     ctx.fillStyle = pal.bg2;
-    ctx.fillRect(xL - 12, yBat - 16, 24, 32);
+    ctx.fillRect(xL - 12, yBat - 5, 24, 10);
     ctx.strokeStyle = pal.ink;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
@@ -202,7 +206,7 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'A', xA, yT + 5, pal.ink, 'center', 13);
+    label(ctx, 'A', xA, yT, pal.ink, 'center', 13);
 
     // 热敏电阻（右竖线）
     const yTh = (yT + yB) / 2;
@@ -215,23 +219,23 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'Rθ', xR, yTh + 5, pal.purple, 'center', 12);
-    label(ctx, `${fmt(Rth / 1000, 1)} kΩ`, xR + 22, yTh + 4, pal.purple, 'left', 12);
+    label(ctx, 'Rθ', xR, yTh, pal.purple, 'center', 12);
+    label(ctx, `${fmt(Rth / 1000, 1)} kΩ`, xR - 17, yTh + 34, pal.purple, 'right', 12);
 
     // 受热箭头
     for (let i = 0; i < 3; i++) {
       const ay = yTh - 24 + i * 22;
       arrow(ctx, xL + 24, ay, xR - 26, ay, pal.orange, 1.6);
     }
-    label(ctx, '受热', (xL + xR) / 2, yTh - 42, pal.orange, 'center', 12);
     label(ctx, `I = ${fmt(I * 1000, 2)} mA`, xL + 0.5 * (xR - xL), yB + 24, pal.orange, 'center', 12);
     arrow(ctx, xR - 40, yB, xR - 78, yB, pal.orange, 2);
 
+    panels.chart();
     // 右栏 R–T 曲线
     const r0c = R0 * Math.exp(B * (1 / 273.15 - 1 / T25)) / 1000;
     const yTop = Math.max(8, r0c * 1.08);
-    const rect = { x: w * 0.60, y: h * 0.18, w: w * 0.36, h: h * 0.62 };
-    const g = panel(ctx, rect, [0, 100], [0, yTop], pal, { xlab: 't / ℃', ylab: 'R / kΩ', nx: 5, ny: 4 });
+    const rect = experimentPlot(ctx, h);
+    const g = panel(ctx, rect, [0, 100], [0, yTop], pal, { outsideLabels: true, xlab: 't / ℃', ylab: 'R / kΩ', nx: 5, ny: 4 });
 
     const pts = [];
     for (let i = 0; i <= 50; i++) {
@@ -257,14 +261,13 @@ export function create(st) {
     ctx.arc(g.X(T), g.Y(Rth / 1000), 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    label(ctx, '温度升高，阻值下降（NTC）', rect.x + 10, rect.y + 38, pal.mut, 'left', 12);
 
     st.readout([
-      ['温度 t', fmt(T, 0) + ' ℃'],
-      ['热敏电阻 Rθ', fmt(Rth / 1000, 2) + ' kΩ'],
-      ['25 ℃ 时的阻值 R₀', '10.00 kΩ'],
-      ['Rθ / R₀', fmt(Rth / R0, 2)],
-      ['电路电流 I', fmt(I * 1000, 2) + ' mA'],
+      ["温度", fmt(T, 0), "t", "{}^\\circ C", "indigo"],
+      ["热敏电阻", fmt(Rth / 1000, 2), "R_\\theta", "k\\Omega", "indigo"],
+      ["参考阻值", '10.00', "R_0", "k\\Omega", "indigo"],
+      ["阻值比", fmt(Rth / R0, 2), "R_\\theta/R_0", "", "indigo"],
+      ["电路电流", fmt(I * 1000, 2), "I", "mA", "indigo"],
       ['判读', 'NTC：阻值随温度上升而减小'],
     ]);
   }

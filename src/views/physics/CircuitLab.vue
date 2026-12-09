@@ -1797,7 +1797,7 @@ onBeforeUnmount(() => {
 .cl-coil { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .cl-core { stroke: var(--mut); stroke-width: 2.2; stroke-linecap: round; }
 .cl-dio { fill: var(--ink); stroke: var(--ink); stroke-width: 1.2; }
-.cl-mtr { fill: var(--ink); font-size: 12px; text-anchor: middle; dominant-baseline: central; }
+.cl-mtr { fill: var(--ink); font-size: 14px; text-anchor: middle; dominant-baseline: central; }
 .cl-sign { fill: var(--mut); font-size: 12px; }
 .cl-contact { fill: var(--ink); }
 .cl-lever { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
@@ -1809,7 +1809,7 @@ onBeforeUnmount(() => {
 .cl-el.sel .cl-body2 { stroke: var(--blue); }
 .cl-el.sel .cl-wire { stroke: var(--blue); }
 
-.cl-lb { fill: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.cl-lb { fill: var(--mut); font-size: 14px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .cl-lb.cur { fill: var(--green); }
 .cl-warn { position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
   background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--orange);
@@ -1843,7 +1843,7 @@ onBeforeUnmount(() => {
 .cl-bdash { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
 .cl-brated { fill: var(--card); stroke: var(--orange); stroke-width: 1.8; }
 .cl-bop { fill: var(--blue); }
-.cl-blab { fill: var(--mut); font-size: 10px; font-variant-numeric: tabular-nums; }
+.cl-blab { fill: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cl-seg { display: flex; gap: 6px; margin: 4px 0 8px; }
 .cl-seg button { flex: 1; border: 1px solid var(--line); background: var(--bg2); color: var(--mut);
   border-radius: 9px; padding: 5px 6px; font-size: 12px; cursor: pointer; transition: border-color .16s, color .16s; }

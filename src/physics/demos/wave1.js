@@ -1,8 +1,8 @@
 /* 波1 波的形成与描述：绳的一端被波源上下驱动，波形沿绳向右传。
    每个质点在原地上下振动，不随波迁移；波长取相邻两个波峰的距离，
    波前的位置 x = vt 直接标出来。 */
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 
 const LM = 6; // 画面里那根绳代表 6 m
 
@@ -15,7 +15,7 @@ export function create(st) {
     hold = 0;
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -42,7 +42,9 @@ export function create(st) {
       }
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
+    sceneHeading(ctx,16,23,'波前与示踪质点',st.pal.ink,st.pal.indigo);
 
     const xA = w * 0.06;
     const xB = w * 0.95;
@@ -88,12 +90,12 @@ export function create(st) {
 
     // 绳上的质点
     for (let xm = 0; xm <= LM + 1e-9; xm += 0.5) {
-      spot(ctx, X(xm), y0 - wave(xm) * ampS, 3, pal.blue, pal.card);
+      probe(ctx, X(xm), y0 - wave(xm) * ampS, pal.blue, 3);
     }
 
     // 波源
     const ys = Math.sin(om * t) * A;
-    spot(ctx, X(0), y0 - ys * ampS, 6, pal.orange, pal.ink);
+    probe(ctx, X(0), y0 - ys * ampS, pal.orange, 6);
     label(ctx, '波源', X(0), y0 + ampPix + 22, pal.orange, 'center', 13);
 
     // 高亮的质点：只在原地上下
@@ -108,7 +110,7 @@ export function create(st) {
     ctx.lineTo(X(xh), y0 + ampPix + 8);
     ctx.stroke();
     ctx.restore();
-    spot(ctx, X(xh), yh, 5.5, pal.green, pal.ink);
+    probe(ctx, X(xh), yh, pal.green, 5.5);
     // 这一点的速度方向
     const vNow = xh <= vw * t ? -A * om * Math.cos(om * t - kk * xh) : 0;
     if (Math.abs(vNow) > 0.02) {
@@ -167,12 +169,13 @@ export function create(st) {
     label(ctx, '波的传播方向', w * 0.565, h * 0.165, pal.faint, 'left', 13);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['波长 λ', fmt(lam, 2) + ' m'],
-      ['周期 T', fmt(T, 3) + ' s'],
-      ['频率 f', fmt(f, 2) + ' Hz'],
-      ['波速 v', fmt(vw, 2) + ' m/s'],
-      ['已传播', fmt(Math.min(xf, LM), 2) + ' m'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["波长", fmt(lam, 2), "\\lambda", "m", "orange"],
+      ["周期", fmt(T, 3), "T", "s", "green"],
+      ["频率", fmt(f, 2), "f", "Hz", "purple"],
+      ["波速", fmt(vw, 2), "v", "m/s", "indigo"],
+      ["波前位置", fmt(Math.min(xf, LM), 2), "x", "m", "green"],
+      ["图像判读", "波形向前传播，质点在平衡位置附近振动。"],
     ]);
   }
 

@@ -38,6 +38,7 @@ export const CHOICES = {
   physPaper: ['theme', 'paper', 'sand', 'mint', 'sakura', 'slate', 'abyss', 'forest', 'plum'],
   // 物理画板背景方格：自动（有坐标网格时收起）/ 始终显示 / 隐藏
   physGrid: ['auto', 'on', 'off'],
+  physReadingLayout: ['stacked', 'inline'],
   // 数学画板背景方格：不画 / 自动（板上有坐标网格时收起）/ 方格 / 点阵 / 横线
   boardGrid: ['off', 'auto', 'square', 'dots', 'lines'],
   // 数学画板纸面：跟随主题 / 四档浅纸 / 四档深纸（与物理画板共用 lib/papers.js 那张表）
@@ -100,6 +101,7 @@ const DEFAULTS = {
   physScale: 1,                 // 物体大小倍率（0.5–1.8，滑块给；小屏或看全局时缩一档）
   physHold: 'off',              // 默认不停格；开了以后指针碰到物体，实验就停住
   physPaper: 'theme',           // 物理画板纸面默认跟随主题（深色家族深板岩、浅色家族暖米）
+  physReadingLayout: 'stacked',
   physGrid: 'auto',             // 背景方格默认「自动」：演示里有坐标网格时先收起来，免得两套网格打架
   physFont: 1.1,                // 画板内字号倍率（0.8–1.6）；读数、刻度、公式标签一起放大
   physLineW: 1.25,              // 画板线条粗细倍率（0.6–2.5）；500 多处硬编码线宽统一乘它

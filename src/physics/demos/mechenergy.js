@@ -1,3 +1,5 @@
+import { probe } from './motion-display.js';
+import { experimentClock, experimentPanels, experimentPlot, experimentLegend } from './experiment-display.js';
 /* 实3 验证机械能守恒：重物自由下落、纸带记录。
    取重物为研究对象，忽略阻力，下落 h 后 v² = 2gh，即 ½v² = gh。
    右栏把实测的 ½v² 点与理论直线 gh 画在一起，两者重合就说明机械能守恒。 */
@@ -8,22 +10,24 @@ const G = 9.8;
 const HMAX = 1.2;
 
 export function create(st) {
-  let last = '';
+  const clock = experimentClock();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
-    const hh = clamp(fn(q.h, 0.6), 0.1, HMAX);
+    const drop = clamp(fn(q.h, 0.6), 0.1, HMAX);
 
-    const key = String(hh);
-    if (key !== last) last = key;
+    const time = clock.time(dt, drop, Math.sqrt(2*drop/G), .16);
+    const hh = Math.min(drop,.5*G*time*time);
 
-    ctx.clearRect(0, 0, w, h);
+
+    const panels = experimentPanels(st, skyTime, 0.55, '纸带与下落高度', '单位质量的能量');
+    const { w, h } = panels;
 
     const yTop = h * 0.12, yBot = h * 0.86;
-    const yOf = z => yBot - (z / HMAX) * (yBot - yTop);
+    const yOf = z => yTop + (z / HMAX) * (yBot - yTop);
 
     // 标尺
     const rx = w * 0.10;
@@ -60,8 +64,9 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    // 每隔 0.05 m 一个点
-    for (let z = 0; z <= hh + 1e-9; z += 0.05) {
+    // 每隔 0.02 s 一个点，点距随下落速度增大
+    for (let tick = 0; 0.5 * G * (tick * .02)**2 <= hh + 1e-9; tick++) {
+      const z = 0.5 * G * (tick * .02)**2;
       const y = yOf(z);
       ctx.save();
       ctx.fillStyle = pal.mut;
@@ -80,7 +85,7 @@ export function create(st) {
     ctx.roundRect(tx + 18, oy - 16, 42, 32, 5);
     ctx.fill();
     ctx.restore();
-    label(ctx, '重物', tx + 39, oy + 4, '#fff', 'center', 12);
+    label(ctx, '重物', tx + 39, oy + 4, pal.paper, 'center', 12);
 
     // 落点虚线
     ctx.save();
@@ -88,14 +93,15 @@ export function create(st) {
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(tx - 14, oy);
-    ctx.lineTo(w * 0.53, oy);
+    ctx.lineTo(tx + 16, oy);
     ctx.stroke();
     ctx.restore();
-    label(ctx, `h = ${fmt(hh, 2)} m`, w * 0.535, oy + 4, pal.orange, 'left', 12);
+    label(ctx, `h = ${fmt(hh, 2)} m`, tx + 24, oy + (hh < .2 ? 27 : -27), pal.orange, 'left', 12);
 
+    panels.chart();
     // 右栏 ½v²–h
-    const rect = { x: w * 0.61, y: h * 0.16, w: w * 0.35, h: h * 0.66 };
-    const g = panel(ctx, rect, [0, HMAX], [0, 14], pal, { xlab: 'h/m', ylab: '½v² 与 gh / (J·kg⁻¹)', nx: 3, ny: 7 });
+    const rect = experimentPlot(ctx, h);
+    const g = panel(ctx, rect, [0, HMAX], [0, 14], pal, { outsideLabels: true, xlab: 'h/m', ylab: '能量 / (J·kg⁻¹)', nx: 3, ny: 7 });
 
     // 理论直线 gh
     poly(ctx, g.X, g.Y, [[0, 0], [HMAX, G * HMAX]], pal.green, 1.8, [6, 4]);
@@ -104,7 +110,7 @@ export function create(st) {
     const pts = [];
     for (let z = 0.05; z <= hh + 1e-9; z += 0.05) {
       const jit = 1 + 0.006 * Math.sin(z * 37);
-      pts.push([z, 0.5 * (G * z) * jit]);
+      pts.push([z, G * z * jit]);
     }
     for (const p of pts) {
       ctx.save();
@@ -114,24 +120,25 @@ export function create(st) {
       ctx.fill();
       ctx.restore();
     }
-    label(ctx, '橙点：½v² 实测', rect.x + 10, rect.y + 38, pal.orange, 'left', 12);
-    label(ctx, '绿虚线：gh', rect.x + 10, rect.y + 56, pal.green, 'left', 12);
+    experimentLegend(ctx,h,[['模拟测速',pal.orange],['理论 gh',pal.green,true]]);
 
+    probe(ctx,g.X(hh),g.Y(G*hh),pal.orange,4);
     const v = Math.sqrt(2 * G * hh);
     const half = 0.5 * v * v;
     const gh = G * hh;
     const t = Math.sqrt((2 * hh) / G);
 
+    panels.close();
     st.readout([
-      ['下落高度 h', fmt(hh, 2) + ' m'],
-      ['下落时间 t = √(2h/g)', fmt(t, 3) + ' s'],
-      ['速度 v = gt', fmt(v, 2) + ' m/s'],
-      ['½v²', fmt(half, 2) + ' J/kg'],
-      ['gh', fmt(gh, 2) + ' J/kg'],
-      ['两者之差', fmt(half - gh, 2) + ' J/kg'],
+      ["下落高度", fmt(hh, 2), "h", "m", "indigo"],
+      ["下落时间", fmt(t, 3), "t", "s", "indigo"],
+      ["当前速度", fmt(v, 2), "v", "m/s", "orange"],
+      ["单位质量动能", fmt(half, 2), "v^2/2", "J/kg", "indigo"],
+      ["势能减少量", fmt(gh, 2), "gh", "J/kg", "indigo"],
+      ["单位质量能量差", fmt(half - gh, 2), "\\Delta E/m", "J/kg", "indigo"],
       ['判读', '两条线重合，机械能守恒'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: clock.reset };
 }

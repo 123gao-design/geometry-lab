@@ -2,7 +2,7 @@
   <ChPage :cur="6" no="V6" base="/functions/v" :chapters="V_CHAPTERS"
     title="泰勒展开：从拟合到 e" sub="麦克劳林多项式在 0 处逐阶匹配函数及其导数。级数的收敛范围需单独判断。"
     :toc="[{ id: 'v6-fit', t: '拟合：从切线到逐阶对齐' }, { id: 'v6-e', t: 'e 的两种表达：级数与复利' }, { id: 'v6-table', t: '常用麦克劳林展开速查表' }, { id: 'v6-pit', t: '收敛半径与滥用' }]">
-    <div class="note good" id="v6-law"><strong>麦克劳林公式（x₀=0 处的泰勒）</strong>：与 f 在 0 处同值、同各阶导数（直到 n 阶）的多项式是 <Katex tex="P_n(x)=\sum_{k=0}^{n}\dfrac{f^{(k)}(0)}{k!}\,x^k" /> —— 阶乘来自求导计数：x^k 连求 k 次导得 k!。e^x 求导不变形 ⟹ 展开系数全是 1/k!：<Katex tex="e^x=1+x+\dfrac{x^2}{2!}+\dfrac{x^3}{3!}+\cdots" />；令 x=1 得 <Katex tex="e=\sum_{k=0}^{\infty}\dfrac{1}{k!}\approx 2.71828" />。</div>
+    <div class="note good" id="v6-law"><strong>麦克劳林公式（x₀=0 处的泰勒）</strong>：与 f 在 0 处同值、同各阶导数（直到 n 阶）的多项式是 <Katex tex="P_n(x)=\sum_{k=0}^{n}\dfrac{f^{(k)}(0)}{k!}\,x^k" /> —— 阶乘来自求导计数：x^k 连求 k 次导得 k!。e^x 求导不变形 ⟹ 展开系数全是 <Katex tex="1/k!" />：<Katex tex="e^x=1+x+\dfrac{x^2}{2!}+\dfrac{x^3}{3!}+\cdots" />；令 x=1 得 <Katex tex="e=\sum_{k=0}^{\infty}\dfrac{1}{k!}\approx 2.71828" />。</div>
     <div class="board-wrap">
       <BoardMount :factory="createFit" />
       <div class="cap">图 V6 · <b>泰勒多项式逼近</b>。零阶水平线经过展开点 <Katex tex="A=(0,f(0))" />；升到一阶，直线在 A 处与原曲线相切。移动检验点 <Katex tex="x_q" />，观察两图在该处的竖直距离。</div>

@@ -4,11 +4,12 @@
    行星身后那截绿色拖尾按固定时长取，近日点附近明显更长，说明那里走得快。
    右栏把 T² 与 a³ 画进同一张图：四颗内行星与当前轨道都落在 y = x 这条直线上。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 import { panel, spot } from './axes.js';
 
 const TAU = Math.PI * 2;
-const AMAX = 2;              // 取景按最大半长轴定，滑块一拖轨道就看得见地涨缩
+const AMAX = 1.35;              // 取景按最大半长轴定，滑块一拖轨道就看得见地涨缩
 const ANIM = 9;              // 一圈约 9 秒（外壳另乘速度倍率）
 const KM = 4.7405;           // 1 AU/年 ≈ 4.74 km/s
 
@@ -36,7 +37,7 @@ export function create(st) {
   const trueAnom = (E, e) =>
     2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const a = clamp(nn(p.a, 1), 0.5, 2);
@@ -46,17 +47,19 @@ export function create(st) {
     if (dt > 0) t += dt;
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '焦点与等时扇形', pal.ink, pal.indigo);
     const cx = sw * 0.5;
     const cy = h * 0.5;
-    const s = (sw * 0.60) / (2 * AMAX);   // 像素 / AU，主图形约占画框六成宽
+    const s = Math.min(sw*.39/Math.max(a, AMAX), (h-85)/(2*a));   // 像素 / AU，主图形约占画框六成宽
 
     const p0 = a * (1 - e * e);           // 半通径
     const radOf = f => p0 / (1 + e * Math.cos(f));
@@ -153,11 +156,11 @@ export function create(st) {
       ctx.arc(fx2, cy, 3.6, 0, TAU);
       ctx.stroke();
       ctx.restore();
-      label(ctx, 'F′', fx2, cy + 20, pal.mut, 'center', 13);
+      label(ctx, 'F′', fx2, cy - 14, pal.mut, 'center', 13);
     }
 
-    label(ctx, '近日点', SX(a * (1 - e)), cy + 20, pal.mut, 'center', 13);
-    label(ctx, '远日点', SX(-a * (1 + e)), cy + 20, pal.mut, 'center', 13);
+    label(ctx, '近日点', SX(a * (1 - e)), cy + 32, pal.mut, 'center', 13);
+    label(ctx, '远日点', SX(-a * (1 + e)), cy + 32, pal.mut, 'center', 13);
 
     /* ── 行星：半径、拖尾、速度 ── */
     const phi = phiOf(tau);
@@ -212,11 +215,13 @@ export function create(st) {
     ctx.restore();
 
     /* ── 右：T² 与 a³ 成正比 ── */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '周期与半长轴', pal.ink, pal.green);
       const pw = w - px0 - 20;
       const side = Math.min(pw, h - 100);
-      const r = { x: px0 + (pw - side) / 2, y: 42, w: side, h: side };
+      const r = { x: px0 + (pw - side) / 2, y: top + 42, w: side, h: side };
       const g = panel(ctx, r, [0, 8], [0, 8], pal, { xlab: 'a³ / AU³', ylab: 'T² / 年²', nx: 4, ny: 4 });
 
       ctx.save();
@@ -250,18 +255,19 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
       const right = g.X(a3) < r.x + r.w * 0.62;
-      spot(ctx, g.X(a3), g.Y(T2), 5, pal.orange, pal.bg2);
+      probe(ctx, g.X(a3), g.Y(T2), pal.orange, 5);
       label(ctx, '当前轨道', g.X(a3) + (right ? 9 : -9), g.Y(T2) + 15,
         pal.orange, right ? 'left' : 'right', 13);
     }
 
     st.readout([
-      ['半长轴 a', fmt(a, 2) + ' AU'],
-      ['离心率 e', fmt(e, 2)],
-      ['周期 T', fmt(T, 2) + ' 年'],
-      ['T² / a³', fmt((T * T) / (a * a * a), 3)],
-      ['当前距离 r', fmt(rr, 2) + ' AU'],
-      ['当前速率 v', fmt(vAU * KM, 1) + ' km/s'],
+      ["半长轴", fmt(a, 2), "a", "AU", "indigo"],
+      ["离心率", fmt(e, 2), "e", "", "orange"],
+      ["周期", fmt(T, 2), "T", "yr", "green"],
+      ["周期常量", fmt((T * T) / (a * a * a), 1), "T^2/a^3", "yr²/AU³", "purple"],
+      ["日心距", fmt(rr, 2), "r", "AU", "indigo"],
+      ["速率", fmt(vAU * KM, 1), "v", "km/s", "green"],
+      ["图像判读", "相等时间扫过相等面积；经过近日点时速度较大。"],
     ]);
   }
 

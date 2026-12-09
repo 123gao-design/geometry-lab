@@ -1,11 +1,14 @@
 <template>
   <PhysicsCh id="proj3"
-    sub="以斜向上的初速度抛出、只受重力的运动叫斜抛运动。水平方向匀速、竖直方向竖直上抛，两条分运动合成出对称的抛物线：飞行时间 T = 2v₀sinθ/g，射高 H = v₀²sin²θ/(2g)，射程 R = v₀²sin2θ/g。同一初速下，抛射角 45° 射程最大，互补的两个抛射角射程相同。"
+    sub="以斜向上的初速度抛出、只受重力的运动叫斜抛运动。水平方向匀速、竖直方向竖直上抛，两条分运动合成出对称的抛物线：飞行时间 T = 2v₀sinθ/g，射高 H = v₀²sin²θ/(2g)，射程 R = v₀²sin2θ/g。同一初速下，抛射角 45° 射程最大，互余的两个抛射角射程相同。"
     :toc="[
       { id: 'p3-cond', t: '斜抛运动的定义与分解' },
       { id: 'p3-formula', t: '飞行时间、射高与射程' },
       { id: 'p3-best', t: '45° 的最大射程' },
       { id: 'p3-sym', t: '斜抛的对称性' },
+      { id: 'p3-incline', t: '斜交分解与斜坡落点' },
+      { id: 'p3-midpoint', t: '相似三角形与反向中点' },
+      { id: 'p3-envelope', t: '轨迹族的包络线' },
     ]">
     <div class="note good">
       以与水平方向成 <Katex tex="\theta" /> 角的初速度 <Katex tex="v_0" /> 抛出、抛出后只受重力，这是<strong>斜抛运动</strong>。水平方向初速度为 <Katex tex="v_0\cos\theta" />、不受力，做匀速直线运动；竖直方向初速度为 <Katex tex="v_0\sin\theta" />、只受重力，做竖直上抛。两相结合得到三个常用结论（落回抛出高度时）：飞行时间 <Katex tex="T=\dfrac{2v_0\sin\theta}{g}" />，射高 <Katex tex="H=\dfrac{v_0^2\sin^2\theta}{2g}" />，射程 <Katex tex="R=\dfrac{v_0^2\sin 2\theta}{g}" />。射程在 <Katex tex="\theta=45^\circ" /> 时取最大值 <Katex tex="v_0^2/g" />。
@@ -32,21 +35,52 @@
     <p>三个式子都只含 <Katex tex="v_0" /> 与 <Katex tex="\theta" />，与质量无关。同一初速下，抛射角越大，射高越大、飞行时间越长；射程先增后减，中间有一个极大值。</p>
 
     <PhysicsDemo :def="DEMO" />
-    <p class="cap">图 力15 · <b>斜抛运动</b>：小球以初速 <Katex tex="v_0" />、抛射角 <Katex tex="\theta" /> 抛出，橙色实线是已经走过的部分，虚线是整条轨迹。最高点向下画一道竖虚线作为对称轴，地面上量出射程 <Katex tex="R" />，抛射角的位置画出 θ 弧。球上三根箭头：蓝的水平分速始终不变，橙的竖直分速由正变负（过最高点后翻向下），绿的合速度大小始终等于 <Katex tex="v_0" />。右栏是射程随抛射角变化的曲线 <Katex tex="R=\dfrac{v_0^2\sin2\theta}{g}" />，橙点是当前角，紫圈是互补角 <Katex tex="90^\circ-\theta" />，两点用虚线连起来、高度相同。看点一：把「抛射角 θ」拖到 45°，橙点落在曲线最高处，读数栏的射程取到最大；左右各拖 10°（35° 与 55°），两处射程相等。看点二：拖动「初速度 v0」，整条曲线升降，最大值按 <Katex tex="v_0^2/g" /> 变化，45° 始终是峰位。看点三：观察最高点之后竖直分速变负、合速度仍等于初速——真空里只有重力做功方式的转换，合速度的大小从抛出的那一刻到落回地面始终不变。</p>
+    <p class="cap">图 力15a · <b>斜抛运动</b>。紫色虚线是相同初速下余角的轨迹，两条轨迹共用起点和落点。最高点处竖直分速为零，速率最小；落回出发高度时，速率恢复为 <Katex tex="v_0" />。</p>
 
     <h3 class="sec" id="p3-best">45° 的最大射程</h3>
     <p>射程式里的变量只剩 <Katex tex="\sin2\theta" />。它的最大值为 1，在 <Katex tex="2\theta=90^\circ" /> 即 <Katex tex="\theta=45^\circ" /> 时取到，此时</p>
     <p style="text-align:center"><Katex tex="R_{\max}=\frac{v_0^2}{g}." display /></p>
     <p>这一结论对落回同一高度的抛体成立。若抛出点与落地点不等高（例如从高台向地面斜抛、斜面上抛），最省力的角度会偏向一侧，射程式要另行推导，45° 的说法不再适用。</p>
     <p>射程关于 <Katex tex="\theta=45^\circ" /> 对称，源于 <Katex tex="\sin2\theta=\sin(180^\circ-2\theta)" />。设两个抛射角之和为 <Katex tex="90^\circ" />，例如 30° 与 60°，则 <Katex tex="\sin 60^\circ=\sin120^\circ" />，两者射程相同。射高与飞行时间并不相同：抛射角大的那个上得更高、飞得更久，只是横向走得一样远。</p>
-    <p>两条轨迹画在同一张图上时，射程相同的两发会在出发点与落点相交，两条抛物线围出一个透镜形的区域。炮弹的射击表里，同一距离上常给高低两个射角，就是这个道理。</p>
+    <p>在图中对照两条互余抛角的小球轨迹，它们在抛出点与落点重合，中间各处则是较陡的轨迹更高。</p>
 
     <h3 class="sec" id="p3-sym">斜抛的对称性</h3>
     <p>斜抛的轨迹关于过最高点的竖直线对称，运动也随之成对：</p>
     <p><strong>时间对称</strong>。上升到最高点用时 <Katex tex="\dfrac{v_0\sin\theta}{g}" />，与从最高点落回原高度用时相等，合计即飞行时间 <Katex tex="T" />。</p>
-    <p><strong>速率对称</strong>。最高点的竖直分速为零，此处合速度最小，等于 <Katex tex="v_0\cos\theta" />。轨迹上同一高度的两点，速率相等、速度方向关于竖直方向对称：一点斜向上 <Katex tex="\theta" />，另一点斜向下 <Katex tex="\theta" />。全过程中合速度的大小从 <Katex tex="v_0" /> 减小到 <Katex tex="v_0\cos\theta" /> 再回升到 <Katex tex="v_0" />。</p>
+    <p><strong>速率对称</strong>。最高点的竖直分速为零，此处合速度最小，等于 <Katex tex="v_0\cos\theta" />。轨迹上同一高度的两点，速率相等、水平分速度相同，竖直分速度等大反向，因此两个速度矢量关于水平方向对称。全过程中合速度的大小从 <Katex tex="v_0" /> 减小到 <Katex tex="v_0\cos\theta" /> 再回升到 <Katex tex="v_0" />。</p>
     <p><strong>速度偏角对称</strong>。最高点两侧同一高度处，速度偏角的大小相同、符号相反。合速度的方向在最高点由斜向上转为斜向下，转折是连续的，因为水平分速始终存在，方向不会突变。</p>
-    <p>这三条对称可以合成一句判断：斜抛在任意高度的往返，等价于先竖直上抛到该高度再平抛回来。处理斜面上的斜抛问题、处理「越过高墙」一类问题时，抓住最高点分段，一半的运动算清楚，另一半照对称写出来即可。</p>
+    <p>落点如果位于上坡，球提前与坡面相遇，飞行时间也随之改变。此时把一个分运动取在坡面上，可以直接从另一个分运动读出落点条件。</p>
+
+    <h3 class="sec" id="p3-incline">斜交分解与斜坡落点</h3>
+    <p>设坡角为 <Katex tex="\beta" />，小球从坡面向上抛，初速度与水平的夹角为 <Katex tex="\theta" />，与坡面的夹角为 <Katex tex="\delta=\theta-\beta>0" />。从起点先沿坡向上走 <Katex tex="s" />，再竖直向上走 <Katex tex="z" /> 就到达小球。这里 <Katex tex="z" /> 是球和它正下方坡面之间的<strong>竖直间距</strong>。坡角大于零时，这两个坐标方向斜交。</p>
+    <PhysicsDemo :def="OBLIQUE" />
+    <p class="cap">图 力15b · <b>斜交分解</b>。蓝边沿坡、绿边竖直，紫色对角线给出从抛出点到小球的位移，橙色曲线是实际轨迹。选「定格最大间距」，可以对照左图的完整平行四边形与右图的顶点。继续播放，竖直间距再次降到零时，小球落回坡面。</p>
+    <p><strong>为什么沿坡坐标匀速增加？</strong>设初速度在上述两个方向的系数分别为 <Katex tex="u,w" />。竖直分运动没有水平分量，只有沿坡分运动贡献水平速度，故 <Katex tex="u\cos\beta=v_0\cos\theta" />。再比较竖直分量，得到 <Katex tex="u\sin\beta+w=v_0\sin\theta" />，因此</p>
+    <p><Katex tex="u=\frac{v_0\cos\theta}{\cos\beta},\qquad w=\frac{v_0\sin(\theta-\beta)}{\cos\beta}." display /></p>
+    <p>重力加速度已沿竖直坐标方向，所以两个斜交坐标的加速度系数分别为零和 <Katex tex="-g" />。这也解释了为什么沿坡系数 <Katex tex="u" /> 保持不变。若求速度在坡面上的<strong>正交投影</strong>，得到的是 <Katex tex="v_0\cos\delta" />，它与这里的斜交系数是两个量。</p>
+    <p><strong>何时落坡？</strong>由 <Katex tex="s=ut" />、<Katex tex="z=wt-\tfrac12gt^2" />，第二次取 <Katex tex="z=0" /> 就得到飞行时间 <Katex tex="T=2w/g" />。竖直间距在 <Katex tex="T/2" /> 最大，为 <Katex tex="w^2/(2g)" />。此时球的竖直速度恰好等于它正下方那一点坡面高度的增长率，而小球本身在上坡情形下仍有向上的速度。</p>
+    <p><strong>什么抛角沿坡最远？</strong>把飞行时间代入 <Katex tex="S=uT" />，再用积化和差，得到</p>
+    <p><Katex tex="S=\frac{v_0^2}{g\cos^2\beta}\big[\sin(2\theta-\beta)-\sin\beta\big]." display /></p>
+    <p>固定初速与坡角，正弦项取到 1 时沿坡距离最大，即 <Katex tex="\theta=45^\circ+\beta/2" />。代回并用 <Katex tex="\cos^2\beta=(1-\sin\beta)(1+\sin\beta)" /> 化简，得到 <Katex tex="S_{\max}=v_0^2/[g(1+\sin\beta)]" />。例如上坡 <Katex tex="20^\circ" /> 时，应与水平成 <Katex tex="55^\circ" />、与坡面成 <Katex tex="35^\circ" />；把坡放平，就回到熟悉的 <Katex tex="45^\circ" />。</p>
+
+    <h3 class="sec" id="p3-midpoint">相似三角形与速度反向延长线</h3>
+    <p>换一种斜交分解，把两个方向取为<strong>初速度方向和竖直向下</strong>。从抛出点 <Katex tex="O" /> 沿初速度画到 <Katex tex="A" />，使 <Katex tex="OA=v_0t" />。没有重力时，球会在时刻 <Katex tex="t" /> 到达这里。再从 <Katex tex="A" /> 竖直向下画 <Katex tex="AP=gt^2/2" />，就得到球的实际位置 <Katex tex="P" />。请先猜一猜：沿 <Katex tex="P" /> 处的速度箭头反向延长，它会落在 <Katex tex="OA" /> 的哪里？</p>
+    <PhysicsDemo :def="MIDPOINT" />
+    <p class="cap">图 力15c · <b>位移构图与速度三角形</b>。两道短刻痕标出 <Katex tex="OM=MA" />。选「最高点」时，绿色切线变为水平；选「上升段」或「下降段」，交点仍平分初速度方向上的 <Katex tex="OA" />。图中截取的是空中运动的一段。</p>
+    <p><strong>用两条边证明。</strong>先取 <Katex tex="OA" /> 的中点 <Katex tex="M" />。在速度图中，沿初速度画 <Katex tex="\overrightarrow{UV}=\vec v_0" />，再竖直向下画 <Katex tex="\overrightarrow{VW}=\vec g\,t" />。首尾相接，<Katex tex="\overrightarrow{UW}" /> 就是瞬时速度。比较两图中的橙边和蓝边：</p>
+    <p><Katex tex="\frac{MA}{UV}=\frac{v_0t/2}{v_0}=\frac t2,\qquad \frac{AP}{VW}=\frac{gt^2/2}{gt}=\frac t2." display /></p>
+    <p>两组边分别同向，夹角相等，因此由两边成比例且夹角相等，<Katex tex="\triangle MAP\sim\triangle UVW" />。把速度三角形的三条边同时乘以 <Katex tex="t/2" /> 再平移，恰好得到位移图中的三条边。所以 <Katex tex="\overrightarrow{MP}=(t/2)\vec v(t)" />。这就证明了<strong>从球所在的点逆着瞬时速度画直线，必经过 <Katex tex="OA" /> 的中点</strong>。</p>
+    <p>做题时，已知 <Katex tex="P" /> 和初速度方向，从 <Katex tex="P" /> 作竖直线便可找到 <Katex tex="A" />；取 <Katex tex="OA" /> 中点，连 <Katex tex="MP" /> 即得速度方向。平抛时 <Katex tex="OA" /> 恰好水平，结论就成为「反向延长线经过水平位移中点」。</p>
+
+    <h3 class="sec" id="p3-envelope">轨迹族的包络线</h3>
+    <p>回到水平地面。从同一点以相同速率向右上方抛球，只改变抛角。在距原点 <Katex tex="x" /> 处竖起一把尺，每条经过这里的轨迹都在尺上留下一个高度。沿水平方向移动尺子，把每处最高的刻度连起来，就得到这族轨迹的上边界，称为<strong>包络线</strong>。</p>
+    <PhysicsDemo :def="ENVELOPE" />
+    <p class="cap">图 力15d · <b>抛球轨迹族的上边界</b>。拖动截面，橙色轨迹与绿色包络线的接触位置也随之移动。选择「正上方」和「地面边界」能分别读出最大上升高度和同高最大射程。</p>
+    <p><strong>用配方证明。</strong>对 <Katex tex="x>0" />，令 <Katex tex="q=\tan\theta" />。利用 <Katex tex="1/\cos^2\theta=1+q^2" />，轨迹方程可写成 <Katex tex="y=xq-\frac{gx^2}{2v_0^2}(1+q^2)" />。固定 <Katex tex="x" /> 后，这是关于 <Katex tex="q" /> 的二次式，配方得到</p>
+    <p><Katex tex="Y(x)=\frac{v_0^2}{2g}-\frac{gx^2}{2v_0^2}," display /></p>
+    <p><Katex tex="Y(x)-y=\frac{g}{2v_0^2}\left(xq-\frac{v_0^2}{g}\right)^2\ge 0." display /></p>
+    <p>因此所有轨迹都在这条抛物线下方或与它接触。在给定的正截面上，当 <Katex tex="xq=v_0^2/g" /> 时等号成立。反过来固定这个抛角，高度差关于 <Katex tex="x" /> 恰有一个二重零点，两条曲线在该处相切。切点是同一截面上不同轨迹的最高位置，通常与橙色轨迹自身的顶点不同。</p>
+    <p>图中只画水平地面以上的部分。<Katex tex="x=0" /> 处由竖直上抛达到 <Katex tex="v_0^2/(2g)" />；令 <Katex tex="Y(x)=0" /> 得右端点 <Katex tex="x=v_0^2/g" />，此时等号条件给出 <Katex tex="\tan\theta=1" />。这样从同一条边界也能读出 <Katex tex="45^\circ" /> 时同高射程最大的结论。</p>
 
     <div class="note warn tip">
       <div class="tip-t"><span class="tip-ic">💡</span>提示</div>
@@ -68,4 +102,7 @@ import Katex from '../../../components/Katex.vue';
 import { demoOf } from '../../../physics/demos/index.js';
 
 const DEMO = demoOf('proj3');
+const OBLIQUE = demoOf('oblique');
+const MIDPOINT = demoOf('obliquemidpoint');
+const ENVELOPE = demoOf('envelope');
 </script>

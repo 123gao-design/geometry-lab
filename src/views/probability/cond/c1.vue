@@ -10,7 +10,7 @@
     </div>
 
     <h3 class="sec" id="c1-def">条件概率的定义</h3>
-    <p>一副牌去掉大小王，<Katex tex="A" /> 为「抽到红桃」，<Katex tex="B" /> 为「抽到 K」。已知抽到红桃，此时 13 张牌里只有红桃 K 这一张满足，所以 <Katex tex="P(B\mid A)=1/13" />；而 <Katex tex="P(B)=4/52=1/13" />。反过来，已知抽到 K 时抽到红桃的机会是 1/4，<Katex tex="P(A\mid B)=1/4" />，与 <Katex tex="P(B\mid A)" /> 不等 —— 条件概率的先后次序不能交换。</p>
+    <p>一副牌去掉大小王，<Katex tex="A" /> 为「抽到红桃」，<Katex tex="B" /> 为「抽到 K」。已知抽到红桃，此时 13 张牌里只有红桃 K 这一张满足，所以 <Katex tex="P(B\mid A)=1/13" />；而 <Katex tex="P(B)=4/52=1/13" />。反过来，已知抽到 K 时抽到红桃的机会是 <Katex tex="1/4" />，<Katex tex="P(A\mid B)=1/4" />，与 <Katex tex="P(B\mid A)" /> 不等 —— 条件概率的先后次序不能交换。</p>
     <p>公式的来历就是「缩小样本空间」：新的样本空间是 <Katex tex="A" />，其中属于 <Katex tex="B" /> 的部分是 <Katex tex="A\cap B" />，两边的概率同除以 <Katex tex="P(A)" />，便得到条件概率。图 独1 里这一点看得最清楚：圆外的点淡出以后，剩下点中紫色那部分的占比就是条件概率。要求 <Katex tex="P(A)>0" /> 也是这个原因，分母为零时没有可缩的空间。</p>
 
     <h3 class="sec" id="c1-mul">乘法公式</h3>

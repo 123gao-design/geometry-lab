@@ -32,7 +32,7 @@
     <p>图像上说得更清楚。<strong>把波源的位移—时间图整条向右平移 <Katex tex="\Delta t" />，就得到 <Katex tex="x" /> 处质点的位移—时间图</strong>——形状一模一样，只是所有事情都晚发生一段时间。下面那块板右上的两条曲线正是这样：橙色虚线是波源，绿色实线是点 P，两条曲线横向错开 <Katex tex="\Delta t=x_0/v" />，纵向读出的位移与斜率完全对应。读数栏里「P 的位移」与「波源在 <Katex tex="t-\Delta t" /> 的位移」两行，就是为了逐帧核验这个等式。</p>
 
     <PhysicsDemo :def="DEMO" />
-    <p class="cap">图 波4a · <b>波的方程</b>：左栏是某一时刻的稳态波形，橙色为波源（<Katex tex="x=0" />），绿色为查看点 P（<Katex tex="x=x_0" />），绿色竖虚线固定住 P 的位置，P 处的绿箭头是它此刻的振动速度，紫色双箭头量出一个波长。右上把波源（橙虚线）与 P（绿实线）的位移—时间曲线叠在一起：两条曲线形状相同，横向错开 <Katex tex="\Delta t=x_0/v" />，紫色双箭头量出的正是这段滞后。右下是相位差随距离的直线，斜率即波数 <Katex tex="k" />，绿点是同相点 <Katex tex="n\lambda" />、紫点是反相点 <Katex tex="(n+\frac{1}{2})\lambda" />，橙点标出当前的 <Katex tex="x_0" />。看点一：拖动查看点，右上的两条曲线缝宽跟着变，右下的橙点沿直线移动，读数栏里「相位差 <Katex tex="kx_0" />」与「<Katex tex="2\pi x_0/\lambda" />」两行始终相等。看点二：把 <Katex tex="x_0" /> 拖到绿点处，两条振动曲线完全重合，相位差是 <Katex tex="2\pi" /> 的整数倍；拖到紫点处，两条曲线正好上下相反，相位差是 <Katex tex="\pi" /> 的奇数倍。看点三：读数栏里「P 的位移」与「波源在 <Katex tex="t-\Delta t" /> 的位移」逐帧相等，这就是 <Katex tex="y(x,t)=y(0,t-x/v)" />。看点四：「<Katex tex="v_y" />」「波形斜率」「<Katex tex="-v\cdot(\partial y/\partial x)" />」三行中第三行始终等于第一行，拖动任何滑块都不破坏，这就是 <Katex tex="v_y=-v\,\partial y/\partial x" />。</p>
+    <p class="cap">图 波4a · <b>波的方程</b>。对照波源与探针的时间曲线，读取传播时间差，再用相位图核对它对应的相位差。</p>
 
     <p>若波源起振时并不在平衡位置，比如 <Katex tex="y(0,t)=A\sin(\omega t+\varphi_0)" />，同样的推理给出 <Katex tex="y=A\sin(\omega t-kx+\varphi_0)" />，结构没变，只是多了一个初相。<Katex tex="\varphi_0" /> 由波源起振的时机决定，与介质、与 <Katex tex="x" /> 都无关。本章其余部分取 <Katex tex="\varphi_0=0" />，相当于把计时起点选在波源经过平衡位置、向正方向运动的时刻。</p>
 
@@ -79,7 +79,7 @@
     <p>下面那块板把三种写法放在同一根绳上一档一档地看。按钮切换括号里的形式，绿色小点始终跟住一个波峰，读数栏报出这个波峰此刻的位置与它往哪一边移动：第一档与第三档的波峰都向右，只有第二档向左；而第三档的整条曲线与标准形上下对翻，波峰恰好落在标准形的波谷上。</p>
 
     <PhysicsDemo :def="DEMO2" />
-    <p class="cap">图 波4b · <b>传播方向与符号</b>：一根 6 m 长的绳，三档按钮分别取 <Katex tex="\omega t-kx" />、<Katex tex="\omega t+kx" /> 与 <Katex tex="kx-\omega t" />。左上写出当前档的方程，右上箭头标出传播方向，绿色小点是相位取 <Katex tex="\pi/2" /> 的那个点即一个波峰。看点一：切到 <Katex tex="\omega t+kx" /> 档，箭头翻向左，波峰随之向左跑，读数栏「波峰移动」一栏改成「向左」——这是唯一沿 <Katex tex="-x" /> 传播的一档。看点二：切到 <Katex tex="kx-\omega t" /> 档，箭头仍朝右，波峰仍向右跑，背后多出一条淡色虚线画的是标准形 <Katex tex="\omega t-kx" />；两条曲线在每一处高度相反，绿色波峰正落在虚线的波谷上，这就是 <Katex tex="\sin(kx-\omega t)=-\sin(\omega t-kx)" />。看点三：三个档位共用同一组振幅、频率与波速滑块，读数栏的 <Katex tex="\lambda" />、<Katex tex="T" />、<Katex tex="v" /> 在换档时纹丝不动，变的只是符号与方向。</p>
+    <p class="cap">图 波4b · <b>传播方向与符号</b>。保持相位不变，观察绿点的移动方向。整体改变波函数的正负号会交换峰谷，传播方向保持相同。</p>
 
     <h3 class="sec" id="w4-graph">一条方程，两张图</h3>
     <p>同一个方程能画两张图，这正是它比一句话描述好用的地方。</p>

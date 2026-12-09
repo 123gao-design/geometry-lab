@@ -1,3 +1,5 @@
+import { dialFace } from './experiment-display.js';
+import { observationPaper, sceneHeading } from './motion-display.js';
 /* 实15 刻度尺、天平与电表：三种常见的「指针式」量具。
    刻度尺分度 1 mm，估读到 0.1 mm；天平的游码每小格 0.2 g；
    电流表 0.6 A 档分度 0.02 A，估读到 0.01 A。三档共一条规矩：
@@ -13,13 +15,11 @@ export function create(st) {
   function ruler() {
     const { ctx, w, h, pal } = st;
     const x = clamp(fn(st.params.x, 4.87), 0.2, 9.6);
-    const x0 = w * 0.20, x1 = w * 0.80;
+    const x0 = 23, x1 = w - 45;
     const sx = (x1 - x0) / 10;
     const X = cm => x0 + cm * sx;
     const yR = h * 0.52;
 
-    label(ctx, '刻度尺：分度 1 mm，读数估读到 0.1 mm', x0, h * 0.16, pal.mut, 'left', 13);
-    label(ctx, '两条刻线之间的空隙靠眼睛分成十份，末位因此是估计出来的', x0, h * 0.16 + 22, pal.faint, 'left', 12);
 
     ctx.save();
     ctx.fillStyle = pal.card;
@@ -53,11 +53,11 @@ export function create(st) {
     ctx.fillStyle = pal.blue;
     ctx.globalAlpha = 0.85;
     ctx.beginPath();
-    ctx.roundRect(X(0.4), yR - 30, X(x) - X(0.4), 18, 4);
+    ctx.roundRect(X(0), yR - 30, X(x) - X(0), 18, 4);
     ctx.fill();
     ctx.restore();
-    if (X(x) - X(0.4) > 80) {
-      label(ctx, '被测物', (X(0.4) + X(x)) / 2, yR - 21, pal.bg2, 'center', 12);
+    if (X(x) - X(0) > 80) {
+      label(ctx, '被测物', (X(0) + X(x)) / 2, yR - 21, pal.bg2, 'center', 12);
     }
 
     ctx.save();
@@ -71,13 +71,12 @@ export function create(st) {
     ctx.restore();
     label(ctx, `读数 ${x.toFixed(2)} cm`, X(x), yR - 48, pal.purple, 'center', 14);
 
-    label(ctx, '分度值 1 mm　→　估读一位到 0.1 mm　→　以 cm 记作两位小数', x0, h * 0.82, pal.faint, 'left', 13);
 
     st.readout([
-      ['分度值', '1 mm'],
-      ['估读到', '0.1 mm（即 0.01 cm）'],
-      ['读数', x.toFixed(2) + ' cm'],
-      ['换成毫米', (x * 10).toFixed(1) + ' mm'],
+      ["分度值", '1', "", "mm", "indigo"],
+      ["估读位", '0.1', "", "mm", "indigo"],
+      ["端点读数", x.toFixed(2), "x", "cm", "orange"],
+      ["换算读数", (x * 10).toFixed(1), "x", "mm", "orange"],
       ['读法', '先读整毫米，再把一格分成十份估读，末位是估出来的'],
     ]);
   }
@@ -95,11 +94,9 @@ export function create(st) {
     const rider = clamp(Math.round(rem / 0.2) * 0.2, 0, 5);
     const total = W + rider;
 
-    const bx = w * 0.5, by = h * 0.34;
+    const bx = w * 0.5, by = h * 0.25;
     const arm = Math.min(w * 0.26, 200);
 
-    label(ctx, '托盘天平：砝码由大到小试放，余下的由游码补足', w * 0.20, h * 0.14, pal.mut, 'left', 13);
-    label(ctx, '游码每小格 0.2 g，读数不再估读', w * 0.20, h * 0.14 + 22, pal.faint, 'left', 12);
 
     // 横梁与立柱
     ctx.save();
@@ -154,7 +151,7 @@ export function create(st) {
     ctx.roundRect(bx - arm - 26, panY - 26, 52, 20, 4);
     ctx.fill();
     ctx.restore();
-    label(ctx, '被测物', bx - arm, panY - 44, pal.blue, 'center', 12);
+    label(ctx, '被测物', bx - arm, panY + 24, pal.blue, 'center', 12);
 
     // 右盘放砝码：一行小方块
     ctx.save();
@@ -167,11 +164,11 @@ export function create(st) {
       ctx.fill();
     }
     ctx.restore();
-    label(ctx, used.length ? used.map(v => v + ' g').join(' + ') : '无砝码', bx + arm, panY - 44, pal.orange, 'center', 12);
+    label(ctx, used.length ? W + ' g' : '无砝码', bx + arm, panY + 24, pal.orange, 'center', 12);
 
     // 游码标尺（画在横梁下方，便于读数）
     const rx0 = bx - arm, rx1 = bx + arm;
-    const yR = by + 150;
+    const yR = by + 140;
     ctx.save();
     ctx.strokeStyle = pal.mut;
     ctx.lineWidth = 1.4;
@@ -203,15 +200,15 @@ export function create(st) {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-    label(ctx, `游码 ${rider.toFixed(1)} g`, rxp, yR - 30, pal.purple, 'center', 12);
+    label(ctx, `游码 ${rider.toFixed(1)} g`, rxp, yR - 24, pal.purple, 'center', 12);
 
-    label(ctx, `砝码 ${W} g ＋ 游码 ${rider.toFixed(1)} g ＝ ${total.toFixed(1)} g`, w * 0.20, h * 0.88, pal.orange, 'left', 14);
+    label(ctx, `砝码 ${W} g ＋ 游码 ${rider.toFixed(1)} g ＝ ${total.toFixed(1)} g`, bx, Math.min(h-16,yR+48), pal.orange, 'center', 14);
 
     st.readout([
-      ['砝码总质量', W + ' g'],
-      ['游码读数', rider.toFixed(1) + ' g'],
-      ['读数 = 砝码 + 游码', total.toFixed(1) + ' g'],
-      ['被测质量（设定值）', m.toFixed(1) + ' g'],
+      ["砝码总质量", W, "M", "g", "indigo"],
+      ["游码读数", rider.toFixed(1), "m", "g", "orange"],
+      ["称量结果", total.toFixed(1), "", "g", "indigo"],
+      ["设定质量", m.toFixed(1), "", "g", "indigo"],
       ['读法', '砝码由大到小试放到平衡，余下的由游码补足；游码每小格 0.2 g'],
     ]);
   }
@@ -223,12 +220,11 @@ export function create(st) {
     const Ir = Math.round(I / 0.01) * 0.01;
 
     const cx = w * 0.5, cy = h * 0.60;
-    const R = Math.min(w * 0.22, h * 0.34);
+    const R = Math.min(w * 0.35, h * 0.34);
     const a0 = Math.PI * 200 / 180, a1 = Math.PI * 340 / 180;
+    dialFace(ctx,cx,cy,R,a0,a1,pal);
     const ang = v => a0 + (a1 - a0) * (v / 0.6);
 
-    label(ctx, '电流表（0 – 0.6 A 量程）：先把分度值认下来', w * 0.20, h * 0.14, pal.mut, 'left', 13);
-    label(ctx, '30 个小格对应 0.6 A，每格 0.02 A；读数估读到 0.01 A', w * 0.20, h * 0.14 + 22, pal.faint, 'left', 12);
 
     ctx.save();
     ctx.strokeStyle = pal.mut;
@@ -252,7 +248,7 @@ export function create(st) {
       label(ctx, (k * 0.02).toFixed(1), cx + Math.cos(th) * (R + 18), cy + Math.sin(th) * (R + 18), pal.mut, 'center', 12);
     }
 
-    const th = ang(Ir);
+    const th = ang(I);
     ctx.save();
     ctx.strokeStyle = pal.orange;
     ctx.lineWidth = 2.4;
@@ -266,23 +262,25 @@ export function create(st) {
     ctx.fill();
     ctx.restore();
 
-    label(ctx, `读数 ${Ir.toFixed(2)} A`, cx, cy - R * 0.34, pal.orange, 'center', 15);
-    label(ctx, '分度 0.02 A　·　估读 0.01 A', cx, cy - R * 0.34 + 24, pal.faint, 'center', 12);
+    label(ctx, `读数 ${Ir.toFixed(2)} A`, cx, cy + 21, pal.orange, 'center', 15);
+    label(ctx, '分度 0.02 A　·　估读 0.01 A', cx, cy + 21 + 24, pal.faint, 'center', 12);
 
     st.readout([
-      ['量程', '0 – 0.6 A'],
-      ['分度值', '0.02 A'],
-      ['读数', Ir.toFixed(2) + ' A'],
-      ['指针位置（设定值）', I.toFixed(3) + ' A'],
+      ["量程", '0 – 0.6 A'],
+      ["分度值", '0.02', "", "A", "indigo"],
+      ["电流读数", Ir.toFixed(2), "I", "A", "orange"],
+      ["设定电流", I.toFixed(3), "I_0", "A", "indigo"],
       ['读法', '每一小格 0.02 A，估读到 0.01 A，末位是估出来的'],
     ]);
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const q = st.params;
     const mode = q.mode === 'balance' || q.mode === 'meter' ? q.mode : 'ruler';
     st.ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(st.ctx, st.w, st.h, st.pal, true, skyTime);
+    sceneHeading(st.ctx, 16, 23, { ruler: '毫米刻度尺', balance: '托盘天平与游码', meter: '电流表盘' }[mode], st.pal.ink, st.pal.indigo);
     if (mode === 'balance') balance();
     else if (mode === 'meter') meter();
     else ruler();

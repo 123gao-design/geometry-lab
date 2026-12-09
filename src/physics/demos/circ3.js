@@ -5,8 +5,9 @@
    物块沿一条向外弯的路线滑出圆盘——这就是离心运动。
    右栏画「需要的向心力随角速度的增长」与「最大静摩擦这把尺子」，两条线的交点即 ωc。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const G = 9.8;
 const RD = 1.2;        // 圆盘半径（米）
@@ -25,7 +26,7 @@ export function create(st) {
   };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const r0 = clamp(num(p.r, 0.6), 0.2, 1.2);
@@ -61,14 +62,16 @@ export function create(st) {
     }
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '转盘与物块', pal.ink, pal.indigo);
     const cx = sw / 2;
     const cy = h / 2 + 6;
     const Rp = Math.min(sw * 0.30, h * 0.36);
@@ -172,10 +175,12 @@ export function create(st) {
     }
 
     /* ── 右：需要的向心力与摩擦上限 ── */
-    if (dual) {
-      const px0 = sw + 22;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 18 : sw+8) + 22;
+      sceneHeading(ctx, px0, top + 23, '向心力与摩擦上限', pal.ink, pal.green);
       const pw = Math.max(150, w - px0 - 16);
-      const rct = { x: px0, y: 44, w: pw, h: Math.max(90, h - 44 - 54) };
+      const rct = { x: px0, y: top + 44, w: pw, h: Math.max(90, h - 44 - 54) };
       const omMax = Math.max(10, om * 1.2);
       const fTop = Math.max(mm * omMax * omMax * r0, Fmax) * 1.1;
       const g = panel(ctx, rct, [0, omMax], [0, fTop], pal, {
@@ -200,7 +205,7 @@ export function create(st) {
       ctx.restore();
       label(ctx, '最大静摩擦 μmg', rct.x + 10, g.Y(Fmax) - 13, pal.orange, 'left', 12);
 
-      spot(ctx, g.X(wc), g.Y(Fmax), 3.6, pal.pink, pal.card);
+      probe(ctx, g.X(wc), g.Y(Fmax), pal.pink, 3.6);
       ctx.save();
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = pal.faint;
@@ -212,17 +217,17 @@ export function create(st) {
       ctx.restore();
       label(ctx, 'ωc', g.X(wc) + 9, g.Y(0) - 8, pal.pink, 'left', 12);
 
-      spot(ctx, g.X(om), g.Y(mm * om * om * r0), 4, pal.blue, pal.card);
+      probe(ctx, g.X(om), g.Y(mm * om * om * r0), pal.blue, 4);
       label(ctx, '需要的向心力 mω²r', rct.x + rct.w - 12, rct.y + 15, pal.mut, 'right', 12);
     }
 
     st.readout([
-      ['需要向心力 mω²r', fmt(mm * om * om * r0, 2) + ' N'],
-      ['最大静摩擦 μmg', fmt(Fmax, 2) + ' N'],
-      ['临界角速度 ωc', fmt(wc, 2) + ' rad/s'],
-      ['临界线速度 vc', fmt(wc * r0, 2) + ' m/s'],
-      ['当前半径', fmt(rr, 2) + ' m'],
-      ['状态', slide ? '静摩擦不够，离心滑出' : (om * om * r0 > mu * G ? '即将滑出' : '随盘转动')],
+      ["所需向心力", fmt(mm * om * om * r0, 2), "F_c", "N", "indigo"],
+      ["摩擦上限", fmt(Fmax, 2), "f_m", "N", "orange"],
+      ["临界角速度", fmt(wc, 2), "\\omega_c", "rad/s", "green"],
+      ["临界速率", fmt(wc * r0, 2), "v_c", "m/s", "purple"],
+      ["当前半径", fmt(rr, 2), "r", "m", "indigo"],
+      ["图像判读", slide ? '静摩擦不够，离心滑出' : (om * om * r0 > mu * G ? '即将滑出' : '随盘转动')],
     ]);
   }
 

@@ -2,8 +2,8 @@
    括号里 ωt 与 kx 异号的（ωt − kx、kx − ωt）沿 +x 传播，同号的（ωt + kx）沿 −x 传播；
    kx − ωt 与标准形只差一个整体负号，曲线上下对翻而传播方向不变。
    绿色小点跟住一个波峰，读数栏给出它此刻的位置与移动方向。 */
+import { observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 
 const LM = 6; // 绳长（米）
 
@@ -11,7 +11,7 @@ export function create(st) {
   let last = '';
   let t = 0;
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -32,7 +32,8 @@ export function create(st) {
     }
     if (dt > 0) t = (t + dt) % (4 * T);
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     const xA = w * 0.07;
     const xB = w * 0.94;
@@ -105,7 +106,7 @@ export function create(st) {
 
     // 质点
     for (let xm = 0; xm <= LM + 1e-9; xm += 0.5) {
-      spot(ctx, X(xm), y0 - ys(xm) * ampS, 2.4, pal.ink, pal.bg2);
+      probe(ctx, X(xm), y0 - ys(xm) * ampS, pal.ink, 2.4);
     }
 
     // 绿色波峰：相位取 π/2 + 2πn，取离绳中点最近的那一个
@@ -114,17 +115,16 @@ export function create(st) {
     const nC = Math.round((3 - xc0) / stepX);
     const xc = clamp(xc0 + nC * stepX, 0.1, LM - 0.1);
     const yc = y0 - ys(xc) * ampS;
-    spot(ctx, X(xc), yc, 6, pal.green, pal.card);
+    probe(ctx, X(xc), yc, pal.green, 6);
     label(ctx, '波峰', X(xc), yc - 13, pal.green, 'center', 13);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['波长 λ', fmt(lam, 2) + ' m'],
-      ['周期 T', fmt(T, 3) + ' s'],
-      ['波速 v', fmt(vw, 2) + ' m/s'],
-      ['波峰位置 x', fmt(xc, 2) + ' m'],
-      ['波峰移动', dir > 0 ? '向右（+x）' : '向左（−x）'],
-      ['与标准形', mode === 'neg' ? '上下对翻（差一个负号）' : mode === 'plus' ? 'x 的系数改号' : '本身'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["波长", fmt(lam, 2), "\\lambda", "m", "orange"],
+      ["周期", fmt(T, 3), "T", "s", "green"],
+      ["波速", fmt(vw, 2), "v", "m/s", "purple"],
+      ["波峰位置", fmt(xc, 2), "x", "m", "indigo"],
+      ["图像判读", (dir > 0 ? '向右（+x）' : '向左（−x）') + "，" + (mode === 'neg' ? '上下对翻（差一个负号）' : mode === 'plus' ? 'x 的系数改号' : '本身')],
     ]);
   }
 

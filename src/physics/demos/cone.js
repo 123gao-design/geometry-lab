@@ -6,8 +6,8 @@
    世界坐标 x 向右、y 竖直向上、z 朝读者。取景每帧按投影后的包围盒现算，
    转到哪个角度画面都留在画框里。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 import { makeOrbit } from './orbit.js';
 
 const TAU = Math.PI * 2;
@@ -26,7 +26,7 @@ export function create(st) {
   /* 视角：从右前上方看，锥面与圆一眼分得清 */
   const orb = makeOrbit({ yaw: -0.62, pitch: 0.40, ylim: 1.25, pmin: 0.14, pmax: 1.05 });
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -82,7 +82,9 @@ export function create(st) {
       return [OX + S * X, OY - S * U];
     };
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
+    sceneHeading(ctx,16,23,'张力的两个分量',st.pal.ink,st.pal.indigo);
 
     const piv = P(0, H, 0);
     const O = P(0, 0, 0);
@@ -130,7 +132,7 @@ export function create(st) {
     ctx.lineTo(O[0], O[1]);
     ctx.stroke();
     ctx.restore();
-    spot(ctx, O[0], O[1], 3, pal.mut, pal.bg2);
+    probe(ctx, O[0], O[1], pal.mut, 3);
 
     /* ── 半径：圆心到摆球在圆面上的投影 ── */
     const foot = P(r * cif, 0, r * sif);
@@ -173,7 +175,7 @@ export function create(st) {
     ctx.lineTo(bobS[0], bobS[1]);
     ctx.stroke();
     const bobR = clamp(S * 0.045, 6, 13);
-    spot(ctx, bobS[0], bobS[1], bobR, pal.blue, pal.ink);
+    probe(ctx, bobS[0], bobS[1], pal.blue, bobR);
 
     /* ── 摆球上的三支力：T 沿绳、mg 竖直向下、合力 mω²r 水平指向圆心。
           T 竖直向上的分量 T cosθ 用虚线补出，与 mg 等长反向；
@@ -236,14 +238,15 @@ export function create(st) {
     label(ctx, 'T', tEnd[0] + dT[0] * 9, tEnd[1] + dT[1] * 9, pal.blue, 'center', 13);
 
     st.readout([
-      ['摆长 L', fmt(L, 2) + ' m'],
-      ['偏角 θ', fmt(th / D2R, 1) + ' °'],
-      ['圆半径 r', fmt(r, 2) + ' m'],
-      ['角速度 ω', fmt(om, 2) + ' rad/s'],
-      ['周期 T', fmt(Tp, 2) + ' s'],
-      ['绳张力 T', fmt(Tn, 2) + ' N'],
-      ['T cosθ / mg', fmt(Tn * Math.cos(th), 2) + ' / ' + fmt(mg, 2) + ' N'],
-      ['T sinθ / mω²r', fmt(Tn * Math.sin(th), 2) + ' / ' + fmt(Fc, 2) + ' N'],
+      ["摆长", fmt(L, 2), "L", "m", "indigo"],
+      ["摆角", fmt(th / D2R, 1), "\\theta", "°", "orange"],
+      ["半径", fmt(r, 2), "r", "m", "green"],
+      ["角速度", fmt(om, 2), "\\omega", "rad/s", "purple"],
+      ["周期", fmt(Tp, 2), "T_p", "s", "indigo"],
+      ["张力", fmt(Tn, 2), "T", "N", "green"],
+      ["竖直分量", fmt(Tn * Math.cos(th), 2), "T\\cos\\theta", "N", "indigo"],
+      ["水平分量", fmt(Tn * Math.sin(th), 2), "T\\sin\\theta", "N", "orange"],
+      ["图像判读", "竖直分量平衡重力，水平分量提供向心力。"],
     ]);
   }
 

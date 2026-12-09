@@ -1,180 +1,102 @@
-/* 加速度的方向：左栏一支绿箭头是速度、一支橙箭头是加速度，右栏是 v-t 图。
-   同号（两支箭头指向同一边）速率增大，异号速率减小，a = 0 速率不变；
-   v-t 图线的斜率只由 a 的符号决定，与 v 的正负各管一件事。 */
-import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot, niceStep, num } from './axes.js';
+// 轨道和速度图在同一时刻取样。两种箭头各有固定标尺，便于比较方向。
+import { KAI_FONT, arrow, clamp, fmt, label } from '../gfx.js';
+import { niceStep, num, panel, poly } from './axes.js';
+import { legend, observationPaper, probe, sceneHeading } from './motion-display.js';
 
-const TMAX = 6; // 一段观察 6 s，到时从 t = 0 重放
-
+const END = 6;
 export function create(st) {
-  let last = '';
-  let t = 0;
+  let t = 0, last = '', hold;
+  const reset = () => { t = 0; hold = undefined; };
+  const seek = time => { hold = time; };
 
-  const reset = () => { t = 0; };
-
-  function frame(dt) {
-    if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
-    const p = st.params;
-    const v0 = clamp(Number(p.v0) || 0, -4, 8);
-    const a = clamp(Number(p.a) || 0, -4, 4);
-
+  function frame(dt, skyTime) {
+    const {ctx,w,h,pal,params} = st;
+    if (!w || !h) return;
+    const v0 = Number(params.v0), a = Number(params.a);
     const key = v0 + '|' + a;
-    if (key !== last) { last = key; reset(); }
-    if (dt > 0) { t += dt; if (t > TMAX) t = 0; }
+    if (key !== last) { last = key; t = 0; }
+    if (hold !== undefined) { t = clamp(hold,0,END); hold = undefined; }
+    else if (dt > 0) t = (t+dt)%END;
+    const V = u => v0+a*u, X = u => v0*u+a*u*u/2;
+    const v = V(t), x = X(t), turn = a === 0 ? null : -v0/a;
+    const turns = turn !== null && turn>0 && turn<=END;
+    const status = a === 0 ? (v === 0 ? '速度与加速度均为零，小车保持静止。' : '加速度为零，小车保持匀速。')
+      : Math.abs(v)<1e-9 ? (t===0 ? '小车从静止出发，随后沿加速度方向运动。' : '速度瞬时为零，加速度仍在，小车在这里转向。')
+      : v*a>0 ? '速度与加速度同向，速率增大。' : '速度与加速度反向，速率减小。';
 
-    const V = tt => v0 + a * tt;
-    const X = tt => v0 * tt + 0.5 * a * tt * tt;
-    const v = V(t);
-    const x = X(t);
-
-    ctx.clearRect(0, 0, w, h);
-
-    /* ── 左：轨道与两支箭头 ── */
-    const xL = w * 0.045;
-    const xR = w * 0.44;
-
-    const cand = [X(0), X(TMAX)];
-    if (a !== 0) {
-      const tv = -v0 / a;
-      if (tv > 0 && tv < TMAX) cand.push(X(tv));
+    ctx.clearRect(0,0,w,h);
+    observationPaper(ctx,w,h,pal,true,skyTime);
+    const stacked = w<455;
+    const left = stacked ? 41 : 34, right = stacked ? w-30 : w*.46;
+    const width = right-left;
+    const headingY = stacked ? 38 : clamp(h * .145, 42, 74);
+    const plotGap = 22;
+    // 并排时把装置下移到左栏留白中；上下排布时保留速度图的高度。
+    const trackOffset = stacked ? 0 : clamp(h * .07, 20, 38);
+    const rail = headingY + plotGap + 91 + trackOffset;
+    sceneHeading(ctx,left,headingY,'小车与矢量',pal.ink,pal.green);
+    const xs = [0,X(END)];
+    if (turns) xs.push(X(turn));
+    const lo = Math.min(...xs), span = Math.max(1,Math.max(...xs)-lo);
+    const screenX = u => left + width*(.23 + .54*(u-lo)/span);
+    arrow(ctx,left,rail,right,rail,pal.graphite,1.4);
+    const tickStep = niceStep(span/.54,5);
+    for (let u=Math.ceil((lo-.38*span)/tickStep)*tickStep; screenX(u)<right-7; u+=tickStep) {
+      const px = screenX(u);
+      ctx.fillStyle = pal.graphite; ctx.fillRect(px,rail,1,5);
+      label(ctx,num(u),px,rail+14,pal.mut,'center',11);
     }
-    let xlo = Math.min(...cand);
-    let xhi = Math.max(...cand);
-    const xpad = Math.max((xhi - xlo) * 0.12, 1.2);
-    xlo -= xpad;
-    xhi += xpad;
-    const TX = u => xL + ((u - xlo) / (xhi - xlo)) * (xR - xL);
-
-    const yT = Math.round(h * 0.70) + 0.5;
-
-    arrow(ctx, xL, yT, xR, yT, pal.mut, 1.4);
-    const stp = niceStep(xhi - xlo, 5);
-    for (let u = Math.ceil(xlo / stp) * stp; u <= xhi + 1e-9; u += stp) {
-      const px = TX(u);
-      if (px < xL + 4 || px > xR - 6) continue;
-      ctx.strokeStyle = pal.faint;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(px, yT - 4);
-      ctx.lineTo(px, yT + 4);
-      ctx.stroke();
-      label(ctx, num(u), px, yT + 17, pal.faint, 'center', 12);
-    }
-    label(ctx, 'x / m', xR, yT - 15, pal.mut, 'right', 13);
-
-    /* 出发点 */
+    label(ctx,'x / m',right,rail+29,pal.graphite,'right',12);
+    const px = screenX(x);
     ctx.save();
-    ctx.strokeStyle = pal.faint;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(TX(0), yT - 34);
-    ctx.lineTo(TX(0), yT + 6);
-    ctx.stroke();
+    ctx.translate(px,rail);
+    const cartScale = clamp(width/260,1,1.5);
+    ctx.scale(cartScale,cartScale);
+    ctx.fillStyle = pal.indigo;
+    ctx.beginPath(); ctx.roundRect(-14,-18,28,11,3); ctx.fill();
+    ctx.fillStyle = pal.graphite;
+    for (const dx of [-9,9]) {
+      ctx.beginPath(); ctx.arc(dx,-4,3.4,0,2*Math.PI); ctx.fill();
+    }
     ctx.restore();
-    label(ctx, '起点', TX(0), yT - 42, pal.faint, 'center', 12);
+    const vector = (name,val,max,y,color) => {
+      const len = width*.18*val/max;
+      if (Math.abs(val)<1e-9) { label(ctx,name+' = 0',px,y,color,'center',13); return; }
+      arrow(ctx,px,y,px+len,y,color,2.1);
+      label(ctx,name,px+len,y-10,color,'center',13);
+    };
+    vector('v',v,Math.max(1,Math.abs(v0),Math.abs(V(END))),rail-41,pal.green);
+    vector('a',a,4,rail-69,pal.orange);
 
-    const px = TX(x);
-
-    /* 物块 */
-    const bw = 30;
-    const bh = 19;
-    ctx.fillStyle = pal.bg2;
-    ctx.strokeStyle = pal.ink;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.rect(px - bw / 2, yT - bh, bw, bh);
-    ctx.fill();
-    ctx.stroke();
-
-    /* 速度箭头（绿）与加速度箭头（橙） */
-    const vLen = clamp(Math.abs(v) * 13, 0, (xR - xL) * 0.30);
-    const aLen = clamp(Math.abs(a) * 22, 0, (xR - xL) * 0.30);
-    const yV = yT - bh - 26;
-    const yA = yT - bh - 58;
-
-    if (vLen > 3) {
-      const s = Math.sign(v);
-      arrow(ctx, px, yV, px + s * vLen, yV, pal.green, 2.2);
-      label(ctx, 'v', px + s * vLen + s * 8, yV + 4, pal.green, s > 0 ? 'left' : 'right', 14);
-    } else {
-      label(ctx, 'v = 0', px, yV + 4, pal.green, 'center', 13);
+    const chartHeadingY = stacked ? rail + 48 : headingY;
+    const top = chartHeadingY + plotGap;
+    const rect = {x:stacked?left:w*.53, y:top, w:stacked?w-70:w*.42, h:h-top-50};
+    sceneHeading(ctx,rect.x,chartHeadingY,'速度随时间变化',pal.ink,pal.indigo);
+    const min = Math.min(0,v0,V(END)), max = Math.max(0,v0,V(END)), pad = Math.max(1,(max-min)*.17);
+    const g = panel(ctx,rect,[0,END+.3],[min-pad,max+pad],pal,{xlab:'t / s',ylab:'v / (m/s)',nx:6,ny:4});
+    function area(start,end) {
+      if (end<=start) return;
+      const mid = (start+end)/2, positive = V(mid)>0;
+      const color = positive ? pal.indigo : pal.purple;
+      ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = .23;
+      ctx.beginPath(); ctx.moveTo(g.X(start),g.Y(0)); ctx.lineTo(g.X(start),g.Y(V(start)));
+      ctx.lineTo(g.X(end),g.Y(V(end))); ctx.lineTo(g.X(end),g.Y(0)); ctx.fill(); ctx.restore();
+      if (g.X(end)-g.X(start)>30 && Math.abs(g.Y(V(mid))-g.Y(0))>21)
+        label(ctx,positive?'+':'−',g.X(mid),g.Y(V(mid)/2),color,'center',14);
     }
-
-    if (aLen > 3) {
-      const s = Math.sign(a);
-      arrow(ctx, px, yA, px + s * aLen, yA, pal.orange, 2.2);
-      label(ctx, 'a', px + s * aLen + s * 8, yA + 4, pal.orange, s > 0 ? 'left' : 'right', 14);
-    } else {
-      label(ctx, 'a = 0', px, yA + 4, pal.orange, 'center', 13);
+    const split = turns ? Math.min(t,turn) : t;
+    area(0,split); area(split,t);
+    poly(ctx,g.X,g.Y,[[0,v0],[END,V(END)]],pal.indigo,2.5);
+    poly(ctx,g.X,g.Y,[[t,0],[t,v]],pal.graphite,1,[3,4]);
+    if (turns && Math.abs(g.X(t)-g.X(turn))>8) {
+      ctx.beginPath(); ctx.arc(g.X(turn),g.Y(0),3.4,0,2*Math.PI);
+      ctx.strokeStyle = pal.orange; ctx.lineWidth=1.2; ctx.stroke();
     }
-
-    const rel = a === 0 ? 'a = 0，匀速' : Math.sign(a) === Math.sign(v) ? '同号，速率增大' : '异号，速率减小';
-    label(ctx, rel, (xL + xR) / 2, h * 0.10, pal.blue, 'center', 15);
-
-    /* ── 右：v-t 图 ── */
-    const ys = [0, v0, V(TMAX)];
-    let ylo = Math.min(...ys);
-    let yhi = Math.max(...ys);
-    const ypad = Math.max((yhi - ylo) * 0.18, 1);
-    ylo -= ypad;
-    yhi += ypad;
-
-    const rect = { x: w * 0.53, y: h * 0.14, w: w * 0.43, h: h * 0.70 };
-    const g = panel(ctx, rect, [0, TMAX], [ylo, yhi], pal, {
-      xlab: 't / s',
-      ylab: 'v / (m/s)',
-      nx: 6,
-      ny: 4,
-    });
-
-    /* 已走过的那一段围出的有向面积 */
-    if (t > 0.02) {
-      ctx.save();
-      ctx.globalAlpha = 0.16;
-      ctx.fillStyle = pal.blue;
-      ctx.beginPath();
-      ctx.moveTo(g.X(0), g.Y(0));
-      ctx.lineTo(g.X(0), g.Y(v0));
-      const N = 60;
-      for (let i = 1; i <= N; i++) {
-        const tt = (t * i) / N;
-        ctx.lineTo(g.X(tt), g.Y(V(tt)));
-      }
-      ctx.lineTo(g.X(t), g.Y(0));
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    poly(ctx, g.X, g.Y, [[0, v0], [TMAX, V(TMAX)]], pal.blue, 2.2);
-
-    ctx.save();
-    ctx.strokeStyle = pal.faint;
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(g.X(t), g.Y(0));
-    ctx.lineTo(g.X(t), g.Y(v));
-    ctx.stroke();
-    ctx.restore();
-
-    spot(ctx, g.X(t), g.Y(v), 5.5, pal.orange, pal.bg2);
-
-    const slopeTxt = a > 0 ? '斜率 > 0，a > 0' : a < 0 ? '斜率 < 0，a < 0' : '图线水平，a = 0';
-    label(ctx, slopeTxt, rect.x + rect.w / 2, rect.y - 12, pal.orange, 'center', 13);
-
-    const speed = Math.abs(v);
-    st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['速度 v', fmt(v, 2) + ' m/s'],
-      ['加速度 a', fmt(a, 2) + ' m/s²'],
-      ['v 与 a', a === 0 ? 'a = 0' : Math.sign(a) === Math.sign(v) ? '同号' : '异号'],
-      ['速率 |v|', fmt(speed, 2) + ' m/s'],
-      ['速率变化', a === 0 ? '不变' : Math.sign(a) === Math.sign(v) ? '增大' : '减小'],
-      ['位移 x', fmt(x, 2) + ' m'],
-    ]);
+    probe(ctx,g.X(t),g.Y(v),pal.orange);
+    legend(ctx,w,h-18,[['速度',pal.green],['加速度',pal.orange],['正面积',pal.indigo],['负面积',pal.purple]], KAI_FONT);
+    st.readout([['时间',fmt(t,2),'t','s','graphite'],
+      ['速度',fmt(v,2),'v','m/s','green'],['速率',fmt(Math.abs(v),2),'|v|','m/s','green'],
+      ['位移',fmt(x,2),'\\Delta x','m','indigo'],['加速度',fmt(a,2),'a','m/s²','orange'],['方向判读',status]]);
   }
-
-  return { frame, reset };
+  return {frame,reset,seek};
 }

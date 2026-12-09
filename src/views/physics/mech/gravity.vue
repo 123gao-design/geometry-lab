@@ -31,13 +31,15 @@
     </ul>
 
     <h3 class="sec" id="g-hooke">胡克定律</h3>
-    <p>把不同质量的物块依次挂在同一根弹簧下面，可以看到弹簧的伸长量随所挂物体一起增大，而且伸长量跟拉力成正比。这个规律由胡克总结，叫<strong>胡克定律</strong>：</p>
-    <p style="text-align:center"><Katex tex="F=kx." display /></p>
+    <div class="physics-law">
+      <p>把不同质量的物块依次挂在同一根弹簧下面，可以看到弹簧的伸长量随所挂物体一起增大，而且伸长量跟拉力成正比。这个规律由胡克总结，叫<strong>胡克定律</strong>：</p>
+      <p style="text-align:center"><Katex tex="F=kx." display /></p>
+    </div>
     <p>其中 <Katex tex="k" /> 叫劲度系数，单位是 <Katex tex="\text{N/m}" />，由弹簧本身的材料、粗细、匝数与长度决定，与所挂物体无关；<Katex tex="x" /> 是形变量，即伸长或压缩的长度。弹簧被压缩时同样适用，只是 <Katex tex="x" /> 指压缩量，弹力方向改为向外推。</p>
     <p>需要留意的是，<Katex tex="x" /> 不是弹簧的长度。一根原长 <Katex tex="l_0" /> 的弹簧拉到长 <Katex tex="l" /> 时，形变量是 <Katex tex="x=l-l_0" />；把 <Katex tex="l" /> 直接代进公式，得到的就不是弹力。</p>
 
     <PhysicsDemo :def="DEMO" />
-    <p class="cap">图 力6 · <b>挂在弹簧下的物块</b>：物块从原长位置放下，弹力从零开始随伸长量一起增大，右图的动点沿 <Katex tex="F=kx" /> 这条直线爬升。当动点走到与重力虚线相交处，弹力与重力大小相等，物块停在这一位置，伸长量为 <Katex tex="x=G/k" />。看点：把劲度系数 <Katex tex="k" /> 调大，直线变陡，交点左移，弹簧更硬、伸长更少；把质量 <Katex tex="m" /> 调大，重力线上移，交点右移。</p>
+    <p class="cap">图 力6 · <b>挂在弹簧下的物块</b>。缓慢加载到物块静止悬挂。改变弹簧或质量，观察直线 <Katex tex="F=kx" /> 与水平线 <Katex tex="F=mg" /> 的交点如何移动。</p>
 
     <h3 class="sec" id="g-tips">读题时的几点</h3>
     <div class="note warn tip">

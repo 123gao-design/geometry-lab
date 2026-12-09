@@ -191,6 +191,7 @@
 <script setup>
 // 笔记页（wiki 式）：左栏文件夹树 + 右栏编辑器。写入区默认整宽（写作），可切分栏 / 只看预览，
 // 也可以「专注写」铺满整屏。md 走 mdmini，tex 走 KaTeX 分段渲染；导出 PDF 用打印视图。
+import { stackedFractions } from '../lib/stacked-fractions.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import {
   NOTES, SAVE, FILESAVE, createNote, updateNote, removeNote, getNote, fileName,
@@ -263,7 +264,7 @@ function renderTex(src) {
   while ((m = re.exec(s))) {
     if (m.index > last) out.push('<pre class="tex-plain">' + esc(s.slice(last, m.index).trim()) + '</pre>');
     const tex = m[1] || m[2];
-    out.push('<div class="md-math">' + katex.renderToString(tex, { displayMode: !!m[1], throwOnError: false }) + '</div>');
+    out.push('<div class="md-math">' + katex.renderToString(stackedFractions(tex), { displayMode: !!m[1], throwOnError: false }) + '</div>');
     last = re.lastIndex;
   }
   if (last < s.length) out.push('<pre class="tex-plain">' + esc(s.slice(last).trim()) + '</pre>');

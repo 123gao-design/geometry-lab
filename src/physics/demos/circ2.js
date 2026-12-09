@@ -6,25 +6,26 @@
    轻杆可以推，T 取负也照样把小球留在圆上。
    右栏画张力随角度的曲线 T(φ)：曲线穿过零的那一段就是两种模型的分界。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const G = 9.8;
 const TAU = Math.PI * 2;
 
 export function create(st) {
   let ph = 0;         // 从最低点量起的角
-  let dir = 1;        // 转动方向（上不去时掉头）
+  let omega = null;   // 有符号角速度，转折时连续经过零
   let state = 'circle';
   let fx = 0, fy = 0, fvx = 0, fvy = 0, ft = 0;
   let last = '';
 
   const reset = () => {
-    ph = 0; dir = 1; state = 'circle'; ft = 0;
+    ph = 0; omega = null; state = 'circle'; ft = 0;
   };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const r = clamp(num(p.r, 0.8), 0.3, 1.8);
@@ -42,17 +43,12 @@ export function create(st) {
         const n = 8;
         const hstep = dt / n;
         for (let i = 0; i < n && state === 'circle'; i++) {
-          const v2c = v2at(ph);
-          if (v2c <= 0.02) {
-            /* 上不到更高处：停在转折角上掉头 */
-            const c = clamp(1 - (v0 * v0) / (2 * G * r), -1, 1);
-            ph = dir > 0 ? Math.acos(c) : TAU - Math.acos(c);
-            dir = -dir;
-            continue;
-          }
-          if (rope && detachCos > -1 && Math.cos(ph) < detachCos) {
-            /* 绳张力要变成负数：脱离圆轨道 */
-            const vd = Math.sqrt(Math.max(v2c, 0));
+          if (omega === null) omega = v0 / r;
+          const half = omega - G / r * Math.sin(ph) * hstep / 2;
+          ph = (ph + half * hstep + TAU) % TAU;
+          omega = half - G / r * Math.sin(ph) * hstep / 2;
+          if (rope && detachCos > -1 && Math.cos(ph) < detachCos && Math.cos(ph) < 0) {
+            const vd = omega * r;
             fx = r * Math.sin(ph);
             fy = -r * Math.cos(ph);
             fvx = vd * Math.cos(ph);
@@ -61,28 +57,27 @@ export function create(st) {
             ft = 0;
             break;
           }
-          ph += (dir * Math.sqrt(v2c) * hstep) / r;
-          if (ph > TAU) ph -= TAU;
-          if (ph < 0) ph += TAU;
         }
       } else {
         ft += dt;
-        fvy -= G * dt;
         fx += fvx * dt;
-        fy += fvy * dt;
+        fy += fvy * dt - G * dt * dt / 2;
+        fvy -= G * dt;
         if (ft > 2 || fy < -r * 3 || Math.abs(fx) > r * 3) reset();
       }
     }
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '竖直圆轨道', pal.ink, pal.indigo);
     const cx = sw / 2;
     const cy = h / 2 + 8;
     const Rp = Math.min(sw * 0.30, h * 0.34);
@@ -146,14 +141,15 @@ export function create(st) {
     ctx.lineWidth = rope ? 1.4 : 3;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.lineTo(bx, by);
+    if (state === 'circle') ctx.lineTo(bx, by);
     ctx.stroke();
     ctx.restore();
 
     /* 速度：切向 */
     let tx, ty;
     if (state === 'circle') {
-      tx = Math.cos(ph); ty = -Math.sin(ph);
+      const direction = Math.sign(omega ?? v0);
+      tx = direction * Math.cos(ph); ty = -direction * Math.sin(ph);
     } else {
       const sp = Math.max(vv, 1e-6);
       tx = fvx / sp; ty = -fvy / sp;
@@ -198,10 +194,12 @@ export function create(st) {
     }
 
     /* ── 右：张力随角度变化 ── */
-    if (dual) {
-      const px0 = sw + 22;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 18 : sw+8) + 22;
+      sceneHeading(ctx, px0, top + 23, '径向约束力', pal.ink, pal.green);
       const pw = Math.max(150, w - px0 - 16);
-      const rct = { x: px0, y: 44, w: pw, h: Math.max(90, h - 44 - 54) };
+      const rct = { x: px0, y: top + 44, w: pw, h: Math.max(90, h - 44 - 54) };
       const Tat = a => mm * (v0 * v0 / r - 2 * G * (1 - Math.cos(a))) + mm * G * Math.cos(a);
       let lo = 0, hi = 0;
       for (let i = 0; i <= 48; i++) {
@@ -222,7 +220,7 @@ export function create(st) {
         const a = (TAU * i) / 96;
         const pt = [a / Math.PI, Tat(a)];
         all.push(pt);
-        if (v2at(a) >= 0) cur.push(pt);
+        if (v2at(a) >= 0 && (!rope || (Tat(a) >= 0 && (detachCos <= -1 || detachCos >= 0 || a <= Math.acos(detachCos))))) cur.push(pt);
         else if (cur.length) { if (cur.length > 1) segs.push(cur); cur = []; }
       }
       if (cur.length > 1) segs.push(cur);
@@ -242,9 +240,9 @@ export function create(st) {
       label(ctx, '最高点', gp.X(1), gp.Y(hi + padY) + 12, pal.faint, 'center', 12);
 
       /* 绳失效的角度 */
-      if (rope && detachCos > -1 && detachCos < 1) {
+      if (rope && detachCos > -1 && detachCos < 0) {
         const aD = Math.acos(detachCos);
-        spot(ctx, gp.X(aD / Math.PI), gp.Y(0), 3.4, pal.pink, pal.card);
+        probe(ctx, gp.X(aD / Math.PI), gp.Y(0), pal.pink, 3.4);
         label(ctx, 'T = 0', gp.X(aD / Math.PI) + 10, gp.Y(0) - 12, pal.pink, 'left', 12);
       }
 
@@ -259,22 +257,23 @@ export function create(st) {
         ctx.lineTo(gp.X(ph / Math.PI), gp.Y(hi + padY));
         ctx.stroke();
         ctx.restore();
-        spot(ctx, gp.X(ph / Math.PI), gp.Y(Tn), 3.6, pal.orange, pal.card);
+        probe(ctx, gp.X(ph / Math.PI), gp.Y(Tn), pal.orange, 3.6);
       }
       label(ctx, rope ? '轻绳：T 不能为负' : '轻杆：T 可为负', rct.x + rct.w - 12, rct.y + 15,
         pal.mut, 'right', 12);
     }
 
     const vTop2 = v0 * v0 - 4 * G * r;
-    const vTop = vTop2 >= 0 ? Math.sqrt(vTop2) : NaN;
+    const vTop = vTop2 >= (rope ? G * r : 0) ? Math.sqrt(vTop2) : NaN;
     const TTop = Number.isFinite(vTop) ? mm * (vTop * vTop / r) - mm * G : NaN;
     st.readout([
-      ['最高点速度 v顶', Number.isFinite(vTop) ? fmt(vTop, 2) + ' m/s' : '上不去'],
-      ['最高点张力', Number.isFinite(TTop) ? fmt(TTop, 2) + ' N' : '—'],
-      ['恰好过顶所需 v₀', fmt(Math.sqrt(rope ? 5 * G * r : 4 * G * r), 2) + ' m/s'],
-      ['当前速度 v', fmt(vv, 2) + ' m/s'],
-      ['当前张力 T', state === 'circle' ? fmt(Tn, 2) + ' N' : '0（已脱离）'],
-      ['当前高度 h', fmt(state === 'circle' ? r * (1 - Math.cos(ph)) : fy + r, 2) + ' m'],
+      ["顶端速率", Number.isFinite(vTop) ? fmt(vTop, 2) : '—', "v_t", Number.isFinite(vTop) ? "m/s" : "", "indigo"],
+      ["顶端径向力", Number.isFinite(TTop) ? fmt(TTop, 2) : '—', "F_t", Number.isFinite(TTop) ? "N" : "", "orange"],
+      ["临界初速", fmt(Math.sqrt(rope ? 5 * G * r : 4 * G * r), 2), "v_c", "m/s", "green"],
+      ["当前速率", fmt(vv, 2), "v", "m/s", "purple"],
+      ["径向约束力", state === 'circle' ? fmt(Tn,2) : '0.00', "F_r", "N", "indigo"],
+      ["高度", fmt(state === 'circle' ? r * (1 - Math.cos(ph)) : fy + r, 2), "h", "m", "green"],
+      ["图像判读", state !== 'circle' ? '绳已松弛，小球脱离圆轨道。' : "绳张力降至零后小球可能脱离圆轨道；杆可以提供向外的支持力。"],
     ]);
   }
 

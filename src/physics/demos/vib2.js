@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 振2 单摆。按 mode 分成两块单画面的板，各挂到用到它的那一节：
    force —— 单摆的受力：橙 mg、蓝 F拉、紫 F（重力沿切线的分力），
             两侧虚线把重力分解成沿绳的 mg cosθ 与沿切线的 mg sinθ；
@@ -5,7 +6,7 @@
    模型 θ = θ₀ cos(ωt)、ω = √(g/L)、T = 2π√(L/g)，与摆球质量无关。 */
 
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const D2R = Math.PI / 180;
 const TMAX = 6; // θ–t 图的时间窗（秒）
@@ -66,12 +67,14 @@ export function create(st) {
     ctx.moveTo(g.px, g.py);
     ctx.lineTo(g.bx, g.by);
     ctx.stroke();
-    spot(ctx, g.bx, g.by, g.bobR, pal.blue, pal.ink);
+    probe(ctx, g.bx, g.by, pal.blue, g.bobR);
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, st.params.mode === 'curve' ? .45 : 0, '单摆', '摆角随时间变化');
+    const { w, h } = panels;
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const L = clamp(nn(q.L, 1), 0.3, 2);
@@ -100,7 +103,9 @@ export function create(st) {
     const Tn = m * (g * Math.cos(th) + (v * v) / L); // 绳的拉力
 
     const mode = q.mode === 'curve' ? 'curve' : 'force';
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     if (mode === 'force') {
       /* ── 单摆的受力 ── */
@@ -159,15 +164,17 @@ export function create(st) {
         label(ctx, 'v', ex + tx * 13 * sgn, ey + ty * 13 * sgn, pal.green, 'center', 14);
       }
 
+      panels.close();
       st.readout([
-        ['摆角 θ', fmt(th / D2R, 1) + ' °'],
-        ['线速度 v', fmt(v, 2) + ' m/s'],
-        ['回复力 F', fmt(F, 3) + ' N'],
-        ['mg sinθ', fmt(-m * g * Math.sin(th), 3) + ' N'],
-        ['绳拉力 F拉', fmt(Tn, 2) + ' N'],
-        ['F拉 − mg cosθ', fmt(Tn - m * g * Math.cos(th), 2) + ' N'],
-        ['向心项 mv²/L', fmt((m * v * v) / L, 2) + ' N'],
-        ['周期 T', fmt(T, 3) + ' s'],
+        ["摆角", fmt(th / D2R, 1), "\\theta", "°", "indigo"],
+        ["线速度", fmt(v, 2), "v", "m/s", "orange"],
+        ["回复力", fmt(F, 3), "F", "N", "green"],
+        ["重力切向分量", fmt(-m * g * Math.sin(th), 3), "-mg\\sin\\theta", "N", "purple"],
+        ["绳拉力 F拉", fmt(Tn, 2), "", "N", "indigo"],
+        ["径向合力", fmt(Tn - m * g * Math.cos(th), 2), "F_T-mg\\cos\\theta", "N", "orange"],
+        ["向心项", fmt((m * v * v) / L, 2), "mv^2/L", "N", "green"],
+        ["周期", fmt(T, 3), "T", "s", "purple"],
+        ["图像判读", "绳拉力与重力的径向分量共同提供向心力。"],
       ]);
       return;
     }
@@ -176,6 +183,7 @@ export function create(st) {
     const r1 = { x: w * 0.02, y: h * 0.07, w: w * 0.42, h: h * 0.86 };
     pendBody(ctx, pal, pendGeom(r1, th, L), th);
 
+    panels.chart();
     const gr = { x: w * 0.50, y: h * 0.13, w: w * 0.465, h: h * 0.74 };
     const P = panel(ctx, gr, [0, TMAX], [-32, 32], pal, { xlab: 't/s', ylab: 'θ/°' });
 
@@ -235,15 +243,17 @@ export function create(st) {
     ctx.lineTo(P.X(t), P.Y(32));
     ctx.stroke();
     ctx.restore();
-    spot(ctx, P.X(t), P.Y(th / D2R), 4.5, pal.orange, pal.bg2);
+    probe(ctx, P.X(t), P.Y(th / D2R), pal.orange, 4.5);
 
+    panels.close();
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['摆角 θ', fmt(th / D2R, 1) + ' °'],
-      ['振幅 θ₀', fmt(th0 / D2R, 0) + ' °'],
-      ['周期 T', fmt(T, 3) + ' s'],
-      ['频率 f', fmt(1 / T, 3) + ' Hz'],
-      ['sinθ₀ / θ₀', fmt(Math.sin(th0) / th0, 3)],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["摆角", fmt(th / D2R, 1), "\\theta", "°", "orange"],
+      ["振幅", fmt(th0 / D2R, 0), "\\theta_0", "°", "green"],
+      ["周期", fmt(T, 3), "T", "s", "purple"],
+      ["频率", fmt(1 / T, 3), "f", "Hz", "indigo"],
+      ["小角近似", fmt(Math.sin(th0) / th0, 3), "\\sin\\theta_0/\\theta_0", "", "orange"],
+      ["图像判读", "摆长越大，周期越长；小角度下周期近似与摆角无关。"],
     ]);
   }
 

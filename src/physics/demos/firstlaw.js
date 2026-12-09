@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 热4 内能与热力学第一定律：ΔU = Q + W。
    两档：① 等压加热——气缸底部加热，气体吸热 Q，活塞缓慢升起、对外做功，
         横线下面的矩形面积就是 pΔV；② 绝热压缩——缸壁带保温层、Q = 0，
@@ -5,7 +6,7 @@
    按 n = 0.1 mol 的单原子理想气体算：ΔU = (3/2)nRΔT，p 用 kPa、V 用 L，
    于是 p·V 的数值就是焦耳（1 kPa·L = 1 J），读数栏的 Q、W、ΔU 可以逐项相加核对。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const N = 0.1; // 物质的量（mol）
 const RGAS = 8.31;
@@ -87,9 +88,11 @@ export function create(st) {
     ctx.restore();
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .43, '气体与外界', '做功的面积');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'adi' ? 'adi' : 'iso';
@@ -103,7 +106,9 @@ export function create(st) {
     }
 
     if (dt > 0) t += dt;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     // 过程进度：前 RUN 秒按余弦推进，后 HOLD 秒停在末态，然后从头再来
     const tt = t % (RUN + HOLD);
@@ -135,7 +140,7 @@ export function create(st) {
     const L = w * 0.1;
     const Rt = w * 0.34;
     const top = h * 0.15;
-    const bot = h * 0.86;
+    const bot = Math.min(h*.80,h-54);
     const VLo = mode === 'iso' ? V0 : V0 / kmax;
     const VHi = mode === 'iso' ? (V0 * (T0 + Qmax / (2.5 * N * RGAS))) / T0 : V0;
     const fy = clamp((V - VLo) / Math.max(1e-6, VHi - VLo), 0, 1);
@@ -222,10 +227,10 @@ export function create(st) {
       label(ctx, '绝热层：Q = 0', cx, bot + 26, pal.mut, 'center', 14);
     }
 
-    label(ctx, `V = ${fmt(V, 1)} L`, L, top - 20, pal.ink, 'left', 15);
-    label(ctx, `T = ${fmt(T, 0)} K`, Rt, top - 20, pal.ink, 'right', 15);
-    label(ctx, `p = ${fmt(p, 1)} kPa`, cx, bot + (mode === 'iso' ? 52 : 44), pal.ink, 'center', 15);
+    label(ctx, `V = ${fmt(V, 1)} L   T = ${fmt(T, 0)} K`, cx, top-15, pal.ink, 'center', 13);
+    label(ctx, `p = ${fmt(p, 1)} kPa`, cx, Math.min(h-10,bot + (mode === 'iso' ? 52 : 44)), pal.ink, 'center', 15);
 
+    panels.chart();
     /* ── 右栏：p–V 图，线下面积就是做功 ─────────────────── */
     const r = { x: w * 0.48, y: h * 0.17, w: w * 0.47, h: h * 0.64 };
     const xr = mode === 'iso' ? [0, 36] : [0, 24];
@@ -255,17 +260,19 @@ export function create(st) {
       poly(ctx, g.X, g.Y, [[V, 0], [V, p]], pal.faint, 1.2, [4, 4]);
       label(ctx, '曲线下的面积 = 外界做的功', r.x + 8, r.y + r.h - 12, pal.mut, 'left', 14);
     }
-    spot(ctx, g.X(V), g.Y(p), 5, pal.orange, pal.bg2);
+    probe(ctx, g.X(V), g.Y(p), pal.orange, 5);
 
+    panels.close();
     st.readout([
-      ['体积 V', fmt(V, 1) + ' L'],
-      ['温度 T', fmt(T, 0) + ' K'],
-      ['吸收热量 Q', fmt(Q, 0) + ' J'],
-      ['外界做功 W', fmt(Won, 0) + ' J'],
-      ['内能变化 ΔU', fmt(dU, 0) + ' J'],
-      ['ΔU − (Q + W)', fmt(dU - (Q + Won), 2)],
+      ["体积", fmt(V, 1), "V", "L", "indigo"],
+      ["温度", fmt(T, 0), "T", "K", "orange"],
+      ["吸收热量", fmt(Q, 0), "Q", "J", "green"],
+      ["外界做功", fmt(Won, 0), "W", "J", "purple"],
+      ["内能变化", fmt(dU, 0), "\\Delta U", "J", "indigo"],
+      ["收支差", fmt(dU - (Q + Won), 2), "\\Delta U-Q-W", "J", "orange"],
+      ["图像判读", mode === 'adi' ? '绝热压缩时，外界做的功全部计入内能增量。' : '等压膨胀时，吸热的一部分用于对外做功。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

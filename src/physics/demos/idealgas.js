@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 热3 理想气体状态方程：pV = nRT。
    两档：① 一定质量——活塞来回走一遍，物质的量 n 与温度 T 由滑块给定，
         压强按 p = nRT/V 现算，右栏 p–V 图上的点沿同一条双曲线走；改 n 或 T 就换一条曲线。
@@ -5,7 +6,7 @@
         物质的量一次次增加，压强沿一条直线上升。
    单位取 L 与 atm，R = 0.0821 L·atm/(mol·K)；两档读数栏最后一行 pV/(nT) 都不变。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const RGAS = 0.0821;
 const PERIOD = 10; // 一定质量档：活塞一遍来回的秒数
@@ -75,9 +76,11 @@ export function create(st) {
     }
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .46, st.params.mode === 'pump' ? '固定容积储气罐' : '气缸与活塞', st.params.mode === 'pump' ? '压强与打气次数' : '压强与体积');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'pump' ? 'pump' : 'state';
@@ -91,7 +94,9 @@ export function create(st) {
     }
 
     if (dt > 0) t += dt;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ── 一定质量档：气缸 + 活塞 + p–V 双曲线 ───────────── */
     if (mode === 'state') {
@@ -159,6 +164,7 @@ export function create(st) {
       label(ctx, `n = ${fmt(n, 1)} mol`, (L + Rt) / 2, bot + 22, pal.ink, 'center', 15);
       label(ctx, `T = ${fmt(T, 0)} K`, Rt, bot + 22, pal.ink, 'right', 15);
 
+      panels.chart();
       // 右栏：p–V 图，同一条曲线上 n、T 都不变
       const r = { x: w * 0.48, y: h * 0.16, w: w * 0.47, h: h * 0.66 };
       const cfg = { xr: [0, 50], yr: [0, 9] };
@@ -175,16 +181,18 @@ export function create(st) {
       poly(ctx, g.X, g.Y, pts, pal.blue, 2.2);
       poly(ctx, g.X, g.Y, [[V, 0], [V, p]], pal.faint, 1.2, [4, 4]);
       poly(ctx, g.X, g.Y, [[0, p], [V, p]], pal.faint, 1.2, [4, 4]);
-      spot(ctx, g.X(V), g.Y(p), 5, pal.orange, pal.bg2);
+      probe(ctx, g.X(V), g.Y(p), pal.orange, 5);
 
       label(ctx, 'p = nRT/V：n 与 T 不变，点沿同一条曲线走', r.x, r.y - 18, pal.ink, 'left', 15);
 
+      panels.close();
       st.readout([
-        ['体积 V', fmt(V, 1) + ' L'],
-        ['温度 T', fmt(T, 0) + ' K'],
-        ['物质的量 n', fmt(n, 1) + ' mol'],
-        ['压强 p', fmt(p, 2) + ' atm'],
-        ['pV/(nT)', fmt((p * V) / (n * T), 4)],
+        ["体积", fmt(V, 1), "V", "L", "indigo"],
+        ["温度", fmt(T, 0), "T", "K", "orange"],
+        ["物质的量", fmt(n, 1), "n", "mol", "green"],
+        ["压强", fmt(p, 2), "p", "atm", "purple"],
+        ["气体常量", fmt((p * V) / (n * T), 4), "pV/(nT)", "\\tfrac{L\\,atm}{mol\\,K}", "indigo"],
+        ["图像判读", "同一温度下，等量气体沿同一条等温线变化。"],
       ]);
       return;
     }
@@ -279,6 +287,7 @@ export function create(st) {
     label(ctx, `已打 ${kShow} 次`, tx1, ty1 + 22, pal.ink, 'right', 15);
     label(ctx, `n = ${fmt(n, 2)} mol`, (tx0 + tx1) / 2, ty0 + 26, pal.ink, 'center', 15);
 
+    panels.chart();
     // 右栏：p 随打气次数线性上升
     const r = { x: w * 0.5, y: h * 0.16, w: w * 0.45, h: h * 0.66 };
     const pMax = ((N0 + NSTROKE * N1) * RGAS * T) / VTANK;
@@ -295,18 +304,20 @@ export function create(st) {
     poly(ctx, g.X, g.Y, pts, pal.blue, 2.2);
     poly(ctx, g.X, g.Y, [[kShow, 0], [kShow, p]], pal.faint, 1.2, [4, 4]);
     poly(ctx, g.X, g.Y, [[0, p], [kShow, p]], pal.faint, 1.2, [4, 4]);
-    spot(ctx, g.X(kShow), g.Y(p), 5, pal.orange, pal.bg2);
+    probe(ctx, g.X(kShow), g.Y(p), pal.orange, 5);
 
     label(ctx, '每打一次 n 增加 0.1 mol，p 随之直线上升', r.x, r.y - 18, pal.ink, 'left', 15);
 
+    panels.close();
     st.readout([
-      ['打气次数', kShow + ' 次'],
-      ['物质的量 n', fmt(n, 2) + ' mol'],
-      ['温度 T', fmt(T, 0) + ' K'],
-      ['压强 p', fmt(p, 2) + ' atm'],
-      ['pV/(nT)', fmt((p * VTANK) / (n * T), 4)],
+      ["打气次数", kShow, "", "", "indigo"],
+      ["物质的量", fmt(n, 2), "n", "mol", "orange"],
+      ["温度", fmt(T, 0), "T", "K", "green"],
+      ["压强", fmt(p, 2), "p", "atm", "purple"],
+      ["气体常量", fmt((p * VTANK) / (n * T), 4), "pV/(nT)", "\\tfrac{L\\,atm}{mol\\,K}", "indigo"],
+      ["图像判读", "固定温度和体积，每次加入等量气体，压强增量相等。"],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

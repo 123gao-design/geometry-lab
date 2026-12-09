@@ -4,8 +4,9 @@
    下图是 p–t 曲线，同一段时间里动量的抬升正好等于这块面积。
    两张图共用一条时间轴，一条竖虚线贯穿，读数栏的 I 与 Δp 始终相等。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 export function create(st) {
   let last = '';
@@ -13,7 +14,7 @@ export function create(st) {
   let hold = 0;
   const reset = () => { t = 0; hold = 0; };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const m = clamp(nn(q.m, 1), 0.5, 3);
@@ -49,7 +50,9 @@ export function create(st) {
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
+    sceneHeading(ctx,16,23,'小球与恒力',st.pal.ink,st.pal.indigo);
 
     /* ── 上半：小球与推力 ── */
     const gy = h * 0.29;
@@ -73,7 +76,7 @@ export function create(st) {
 
     if (t < T) {
       arrow(ctx, bx - rB * 2.6, gy - rB, bx - rB * 1.05, gy - rB, pal.orange, 2.4);
-      label(ctx, 'F = ' + fmt(F, 1) + ' N', bx - rB * 2.7, gy - rB - 9, pal.orange, 'right', 13);
+      label(ctx, 'F = ' + fmt(F, 1) + ' N', bx - rB, gy - 3*rB - 4, pal.orange, 'center', 13);
     }
 
     ctx.save();
@@ -142,7 +145,7 @@ export function create(st) {
     if (pEnd - p0 > 1e-6) {
       arrow(ctx, P2.X(xD), P2.Y(p0), P2.X(xD), P2.Y(pEnd) - 2, pal.purple, 1.8);
       arrow(ctx, P2.X(xD), P2.Y(pEnd), P2.X(xD), P2.Y(p0) + 2, pal.purple, 1.8);
-      label(ctx, 'Δp = ' + fmt(pEnd - p0, 2), P2.X(xD) + 7, P2.Y((p0 + pEnd) / 2), pal.purple, 'left', 13);
+      label(ctx, 'Δp = ' + fmt(pEnd - p0, 2), P2.X(xD) - 7, P2.Y((p0 + pEnd) / 2), pal.purple, 'right', 13);
     }
     label(ctx, 'p₂ = ' + fmt(pEnd, 2), P2.X(tEnd) - 4, P2.Y(pEnd) - 10, pal.cyan, 'right', 13);
 
@@ -158,16 +161,17 @@ export function create(st) {
     ctx.lineTo(P2.X(t), r2.y + r2.h);
     ctx.stroke();
     ctx.restore();
-    if (t <= T) spot(ctx, P1.X(t), P1.Y(F), 4.2, pal.orange, pal.bg2);
-    spot(ctx, P2.X(t), P2.Y(pNow), 4.2, pal.blue, pal.bg2);
+    if (t <= T) probe(ctx, P1.X(t), P1.Y(F), pal.orange, 4.2);
+    probe(ctx, P2.X(t), P2.Y(pNow), pal.blue, 4.2);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['速度 v', fmt(vNow, 2) + ' m/s'],
-      ['动量 p', fmt(pNow, 2) + ' kg·m/s'],
-      ['冲量 I = Ft', fmt(I, 2) + ' N·s'],
-      ['动量变化 Δp', fmt(pNow - p0, 2) + ' kg·m/s'],
-      ['I − Δp', fmt(I - (pNow - p0), 2)],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["速度", fmt(vNow, 2), "v", "m/s", "orange"],
+      ["动量", fmt(pNow, 2), "p", "kg·m/s", "green"],
+      ["累计冲量", fmt(I, 2), "I", "N·s", "purple"],
+      ["动量变化", fmt(pNow - p0, 2), "\\Delta{p}", "kg·m/s", "indigo"],
+      ["差值", fmt(I - (pNow - p0), 2), "I-\\Delta{p}", "N·s", "green"],
+      ["图像判读", "撤去推力后，累计冲量和动量均保持不变。"],
     ]);
   }
 

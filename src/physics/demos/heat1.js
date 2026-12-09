@@ -1,9 +1,10 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 热1 分子动理论：盒子里的一群分子与速率分布，另加一档布朗运动。
    分子做匀速直线运动、与器壁弹性碰撞（理想气体近似，分子之间不计碰撞）。
    速率按麦克斯韦分布抽样，右栏画出分布曲线与模拟出来的直方图；
    温度一改，整批速率按 √T 缩放，曲线也随之展宽、峰位右移。 */
 import { label, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const KB = 1.38e-23;
 const MOL = 4.65e-26; // 氮分子质量
@@ -42,6 +43,7 @@ export function create(st) {
         y: 0,
         vx: gauss() * sig,
         vy: gauss() * sig,
+        vz: gauss() * sig,  // 水平投影用 vx、vy；速率分布用三个分量。
       });
     }
     if (mode === 'brown') big = { x: 0, y: 0, vx: 0, vy: 0, r: 15 };
@@ -62,9 +64,11 @@ export function create(st) {
     }
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .52, st.params.mode === 'brown' ? '颗粒轨迹' : '分子热运动', st.params.mode === 'brown' ? '颗粒位移' : '分子速率分布');
+    const { w, h } = panels;
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'brown' ? 'brown' : 'thermal';
@@ -79,6 +83,7 @@ export function create(st) {
         for (const p of parts) {
           p.vx *= f;
           p.vy *= f;
+          p.vz *= f;
         }
         if (big) {
           big.vx *= f;
@@ -168,7 +173,9 @@ export function create(st) {
       }
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     // 盒子
     ctx.strokeStyle = pal.ink;
@@ -178,7 +185,7 @@ export function create(st) {
     // 分子：快的橙色、慢的蓝色
     const sig = Math.sqrt((KB * T) / MOL) * VSCALE;
     for (const p of parts) {
-      const sp = Math.hypot(p.vx, p.vy);
+      const sp = Math.hypot(p.vx, p.vy, p.vz);
       ctx.fillStyle = sp > 1.9 * sig ? pal.orange : pal.blue;
       ctx.beginPath();
       ctx.arc(p.x, p.y, R, 0, Math.PI * 2);
@@ -197,7 +204,7 @@ export function create(st) {
           1.4,
         );
       }
-      spot(ctx, big.x, big.y, big.r, pal.green, pal.ink);
+      probe(ctx, big.x, big.y, pal.green, big.r);
       label(ctx, '悬浮颗粒', big.x, big.y - big.r - 8, pal.green, 'center', 13);
     }
     label(ctx, mode === 'brown' ? '大量分子撞击悬浮颗粒' : '分子做无规则运动', bx0, by1 + 20, pal.faint, 'left', 13);
@@ -207,6 +214,7 @@ export function create(st) {
     const vmean = Math.sqrt((8 * KB * T) / (Math.PI * MOL));
     const vrms = Math.sqrt((3 * KB * T) / MOL);
 
+    panels.chart();
     /* 右栏（布朗档）：悬浮颗粒的横、纵位移随时间的变化。
        速率分布那张图属于分子，颗粒的运动要看它在两个方向上怎样漂移，
        所以这一档不画分布，改画它的位移—时间曲线。 */
@@ -229,19 +237,22 @@ export function create(st) {
       poly(ctx, Pg.X, Pg.Y, cx1, pal.green, 2);
       poly(ctx, Pg.X, Pg.Y, cy1, pal.cyan, 2);
       if (big) {
-        spot(ctx, Pg.X(t), Pg.Y((big.x - xc) * UM), 4, pal.green, pal.bg2);
-        spot(ctx, Pg.X(t), Pg.Y((big.y - yc) * UM), 4, pal.cyan, pal.bg2);
+        probe(ctx, Pg.X(t), Pg.Y((big.x - xc) * UM), pal.green, 4);
+        probe(ctx, Pg.X(t), Pg.Y((big.y - yc) * UM), pal.cyan, 4);
       }
       // 纵轴名占着框内左上角，图例从它下面一行起
       label(ctx, '绿 横向 · 蓝 纵向', gp.x + 8, gp.y + 34, pal.mut, 'left', 13);
       label(ctx, '两条线都在零线附近来回，没有周期', gp.x + 8, gp.y + 54, pal.faint, 'left', 13);
 
+      panels.close();
       st.readout([
-        ['温度 T', fmt(T, 0) + ' K'],
-        ['分子平均速率', fmt(vmean, 0) + ' m/s'],
-        ['悬浮颗粒速率', fmt(Math.hypot(big.vx, big.vy) / VSCALE, 0) + ' m/s'],
-        ['颗粒位移 横向 / 纵向', fmt((big.x - xc) * UM, 1) + ' / ' + fmt((big.y - yc) * UM, 1) + ' μm'],
-        ['观测时间', fmt(t, 1) + ' s'],
+        ["时间", fmt(t, 1), "t", "s", "indigo"],
+        ["温度", fmt(T, 0), "T", "K", "indigo"],
+        ["分子平均速率", fmt(vmean, 0), "", "m/s", "orange"],
+        ["悬浮颗粒速率", fmt(Math.hypot(big.vx, big.vy) / VSCALE, 0), "", "m/s", "green"],
+        ["横向位移", fmt((big.x-xc)*UM,1), "x", "\\mu m", "green"],
+        ["纵向位移", fmt((big.y-yc)*UM,1), "y", "\\mu m", "purple"],
+        ["图像判读", "颗粒的运动受周围分子碰撞影响，位移随时间不规则变化。"],
       ]);
       return;
     }
@@ -257,13 +268,13 @@ export function create(st) {
     const fd = v => fdT(v, T);
     const fmax = fdT(Math.sqrt((2 * KB * 100) / MOL), 100) * 1.08;
     const g = { x: w * 0.57, y: h * 0.14, w: w * 0.39, h: h * 0.72 };
-    const P = panel(ctx, g, [0, vmax], [0, fmax], pal, { xlab: 'v / (m/s)', ylab: '占比' });
+    const P = panel(ctx, g, [0, vmax], [0, fmax], pal, { xlab: 'v / (m/s)', ylab: '概率密度' });
 
     // 直方图：把模拟出来的速率按 16 档统计
     const NB = 16;
     const cnt = new Array(NB).fill(0);
     for (const p of parts) {
-      const sp = Math.hypot(p.vx, p.vy) / VSCALE;
+      const sp = Math.hypot(p.vx, p.vy, p.vz) / VSCALE;
       const i = Math.floor((sp / vmax) * NB);
       if (i >= 0 && i < NB) cnt[i]++;
     }
@@ -297,11 +308,13 @@ export function create(st) {
     ctx.restore();
     label(ctx, 'v最概然', P.X(vp) + 6, P.Y(fd(vp)) - 6, pal.purple, 'left', 13);
 
+    panels.close();
     st.readout([
-      ['温度 T', fmt(T, 0) + ' K'],
-      ['最概然速率', fmt(vp, 0) + ' m/s'],
-      ['平均速率', fmt(vmean, 0) + ' m/s'],
-      ['方均根速率', fmt(vrms, 0) + ' m/s'],
+      ["温度", fmt(T, 0), "T", "K", "indigo"],
+      ["最概然速率", fmt(vp, 0), "", "m/s", "orange"],
+      ["平均速率", fmt(vmean, 0), "", "m/s", "green"],
+      ["方均根速率", fmt(vrms, 0), "", "m/s", "purple"],
+      ["图像判读", "温度升高时速率分布向高速方向展开。"],
     ]);
   }
 

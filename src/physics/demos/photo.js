@@ -1,10 +1,11 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 原1 光电效应。
    光子能量 E = hc/λ（以 eV 计，E = 1240/λ(nm)），电子吸收一个光子后克服逸出功 W
    逸出，最大初动能 Ek = E − W；外加反向电压到 U = −Uc 时电流归零，Uc 在数值上就等于 Ek。
    左栏是光电管里阴极发射、极板间被电场加减速的电子；右栏上图是光电流随电压的曲线，
    下图把光子能量拆成逸出功与最大初动能两段。 */
 import { label, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const HC = 1240;          // eV·nm
 const H_EV = 4.136e-15;   // eV·s
@@ -23,9 +24,11 @@ export function create(st) {
     hitCount = 0;
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .50, '光电管', '电流与光子能量');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const lam = clamp(fn(q.lam, 400), 200, 700);
@@ -51,7 +54,9 @@ export function create(st) {
         : Uc < 1e-6 ? 0
           : Math.max(0, 1 - Math.pow(Math.abs(U) / Uc, 1.5));
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ══ 左栏：光电管 ═════════════════════════════════════════ */
     const cy = h * 0.46;
@@ -89,7 +94,7 @@ export function create(st) {
       ctx.fill();
     }
     ctx.restore();
-    label(ctx, emit ? `λ = ${fmt(lam, 0)} nm` : '光子能量不足', w * 0.008, cy - h * 0.10 - 14, rayCol, 'left', 13);
+    label(ctx, emit ? `λ = ${fmt(lam, 0)} nm` : '光子能量不足', w * 0.025, cy - h * 0.10 - 14, rayCol, 'left', 13);
 
     // 阴极 K、阳极 A
     ctx.save();
@@ -188,8 +193,9 @@ export function create(st) {
     ctx.stroke();
     ctx.restore();
     label(ctx, 'A', w * 0.345, yWire + 4, pal.mut, 'center', 12);
-    label(ctx, `U = ${fmt(U, 2)} V`, (w * 0.245 + w * 0.275) / 2, yWire + 30, pal.mut, 'center', 13);
+    label(ctx, `U = ${fmt(U, 2)} V`, (w * 0.245 + w * 0.275) / 2, Math.min(h-10,yWire + 30), pal.mut, 'center', 13);
 
+    panels.chart();
     /* ══ 右上：光电流随电压 ════════════════════════════════════ */
     const rc1 = { x: w * 0.545, y: h * 0.09, w: w * 0.42, h: h * 0.36 };
     const xL = -Math.max(1.0, Uc * 1.35, Math.abs(U) * 1.05) - 0.25;
@@ -230,14 +236,14 @@ export function create(st) {
     ctx.lineTo(g1.X(xR), g1.Y(1));
     ctx.stroke();
     ctx.restore();
-    spot(ctx, g1.X(U), g1.Y(Irel), 4.6, pal.pink, pal.bg2);
+    probe(ctx, g1.X(U), g1.Y(Irel), pal.pink, 4.6);
     label(ctx, '光电流随电压的变化', rc1.x + 2, rc1.y - 12, pal.mut, 'left', 13);
 
     /* ══ 右下：光子能量的分配 ═════════════════════════════════ */
     const rc2 = { x: w * 0.545, y: h * 0.60, w: w * 0.42, h: h * 0.20 };
-    const Emax = Math.max(E * 1.12, 4);
+    const Emax = Math.max(E, W, 4) * 1.12;
     const bw = rc2.w, bh = 24, by = rc2.y + 22;
-    label(ctx, '光子的能量分配  E = W + E_k', rc2.x + 2, rc2.y - 2, pal.mut, 'left', 13);
+    label(ctx, emit ? '光子能量  E = W + Eₖ' : '光子能量与逸出功', rc2.x + 2, rc2.y - 2, pal.mut, 'left', 13);
     const wpx = (W / Emax) * bw;
     const epx = emit ? (Ek / Emax) * bw : 0;
     ctx.save();
@@ -254,26 +260,30 @@ export function create(st) {
     ctx.strokeRect(rc2.x + 0.5, by + 0.5, Math.min(wpx + epx, bw) - 1, bh - 1);
     ctx.restore();
     label(ctx, `W = ${fmt(W, 2)} eV`, rc2.x + Math.min(wpx, bw) / 2, by + bh / 2 + 4, pal.ink, 'center', 12);
-    if (epx > 52) {
+    if (epx > 85) {
       label(ctx, `E_k = ${fmt(Ek, 2)} eV`, rc2.x + Math.min(wpx, bw) + epx / 2, by + bh / 2 + 4, pal.ink, 'center', 12);
     }
     label(ctx, `光子 E = ${fmt(E, 2)} eV`, rc2.x, by + bh + 18, emit ? pal.mut : pal.pink, 'left', 13);
     if (!emit) {
-      label(ctx, '光子能量小于逸出功，无法逸出', rc2.x + epx + wpx + 8, by + bh / 2 + 4, pal.pink, 'left', 12);
+      const end = rc2.x + E / Emax * bw;
+      ctx.fillStyle = pal.pink;
+      ctx.fillRect(rc2.x, by + bh + 1, end - rc2.x, 3);
     }
 
+    panels.close();
     st.readout([
-      ['波长 λ', fmt(lam, 0) + ' nm'],
-      ['频率 ν', fmt(nu / 1e14, 2) + ' ×10¹⁴ Hz'],
-      ['光子能量 E = hν', fmt(E, 2) + ' eV'],
-      ['逸出功 W', fmt(W, 2) + ' eV'],
-      ['最大初动能 E_k', emit ? fmt(Ek, 2) + ' eV' : '— （不发生光电效应）'],
-      ['遏止电压 U_c', emit ? fmt(Uc, 2) + ' V' : '—'],
-      ['外加电压 U', fmt(U, 2) + ' V'],
-      ['光电流 I/I_s', fmt(Irel, 3)],
-      ['饱和电流 ∝ 光强', fmt(inten, 2) + ' 倍'],
-      ['截止频率 ν₀ = W/h', fmt(nu0 / 1e14, 2) + ' ×10¹⁴ Hz'],
-      ['截止波长 λ_c = hc/W', fmt(lamC, 0) + ' nm'],
+      ["波长", fmt(lam, 0), "\\lambda", "nm", "indigo"],
+      ["频率", fmt(nu / 1e14, 2), "\\nu", "10^{14}\\,Hz", "orange"],
+      ["光子能量", fmt(E, 2), "E", "eV", "green"],
+      ["逸出功", fmt(W, 2), "W", "eV", "purple"],
+      ["最大初动能", emit ? fmt(Ek,2) : '—', "E_k", "eV", "indigo"],
+      ["遏止电压", emit ? fmt(Uc, 2) : '—', "U_c", "V", "orange"],
+      ["外加电压", fmt(U, 2), "U", "V", "green"],
+      ["光电流", fmt(Irel, 3), "I/I_s", "", "purple"],
+      ["饱和电流 ∝ 光强", fmt(inten, 2), "", "", "indigo"],
+      ["截止频率", fmt(nu0 / 1e14, 2), "\\nu_0", "10^{14}\\,Hz", "orange"],
+      ["截止波长", fmt(lamC, 0), "\\lambda_c", "nm", "green"],
+      ["图像判读", emit ? '已达到逸出条件，反向电压会抑制光电流。' : '光子能量不足以使电子逸出。'],
     ]);
   }
 

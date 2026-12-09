@@ -13,7 +13,7 @@
     <h3 class="sec" id="h2-fold">周期折叠与三角波</h3>
     <p><Katex tex="\theta\in[-\tfrac\pi2,\ \tfrac\pi2]" /> 时 <Katex tex="\arcsin(\sin\theta)=\theta" /> 原样返回；出窗就得改判 —— 判读三步：<strong>① 找同高候选</strong>（水平线交点，板上逐个亮出）→ <strong>② 只认窗内那个</strong> → <strong>③ 写改判式</strong>（依据<RouterLink class="xref" to="/trig/i2">奇变偶不变</RouterLink>里的诱导公式）：</p>
     <p><Katex display tex="\arcsin\!\bigl(\sin\tfrac{2\pi}{3}\bigr)=\pi-\tfrac{2\pi}{3}=\tfrac{\pi}{3}" />（镜像）；<Katex display tex="\arcsin\!\bigl(\sin\tfrac{7\pi}{6}\bigr)=\pi-\tfrac{7\pi}{6}=-\tfrac{\pi}{6}" />（下半岸镜像）；<Katex display tex="\arcsin\!\bigl(\sin\tfrac{5\pi}{3}\bigr)=\tfrac{5\pi}{3}-2\pi=-\tfrac{\pi}{3}" />（整圈平移）</p>
-    <p>把每个 θ 都这样过一遍，得到<strong>折叠波</strong> <Katex tex="y=\arcsin(\sin x)" />：周期仍是 2π，但整条被压进 [−π/2, π/2] —— 正弦波折成三角波，<RouterLink class="xref" to="/trig/w1">正弦五点法：单位圆展开</RouterLink>的五点法在此变形成「折点法」，折点恰在正弦的峰谷 <Katex tex="\pi/2" /> 与 <Katex tex="3\pi/2" /> 上。同高改判用的恒等式 <Katex tex="\sin(\pi-\theta)=\sin\theta" />、<Katex tex="\sin(\theta-2\pi)=\sin\theta" /> 全是<RouterLink class="xref" to="/trig/i2">奇变偶不变</RouterLink>镜像五组的已有公式。</p>
+    <p>把每个 θ 都这样过一遍，得到<strong>折叠波</strong> <Katex tex="y=\arcsin(\sin x)" />：周期仍是 2π，但整条被压进 [−<Katex tex="\pi/2" />, <Katex tex="\pi/2" />] —— 正弦波折成三角波，<RouterLink class="xref" to="/trig/w1">正弦五点法：单位圆展开</RouterLink>的五点法在此变形成「折点法」，折点恰在正弦的峰谷 <Katex tex="\pi/2" /> 与 <Katex tex="3\pi/2" /> 上。同高改判用的恒等式 <Katex tex="\sin(\pi-\theta)=\sin\theta" />、<Katex tex="\sin(\theta-2\pi)=\sin\theta" /> 全是<RouterLink class="xref" to="/trig/i2">奇变偶不变</RouterLink>镜像五组的已有公式。</p>
 
     <h3 class="sec" id="h2-dual">对偶恒等式</h3>
     <p>arcsin 与 arccos 分同一个定义域 [-1,1]，主值窗拼起来恰是半圆 —— 两者的关系可以并成一行：</p>
@@ -24,7 +24,7 @@
     <p><Katex tex="x=0"/> 时 <Katex tex="1/x"/> 排除 —— 恒等式跟着排除；<Katex tex="x<0"/> 取 <Katex tex="-\pi/2"/> 是「落回主值窗」判定的：两角都是负锐角，和只能是负的。</p>
 
     <h3 class="sec" id="h2-use">应用：设角与方程求解</h3>
-    <p><strong>设角不设值</strong>：求 <Katex tex="\tan(\arcsin 0.6)" /> —— 设 <Katex tex="\alpha=\arcsin 0.6" />，则 <Katex tex="\sin\alpha=0.6" />、α∈(0, π/2)，直角三角形现读 <Katex tex="\cos\alpha=0.8" />，故 <Katex tex="\tan\alpha=\tfrac{0.6}{0.8}=0.75" />。复合求值一律设角解三角形，别试图「算出 arcsin 再查表」。</p>
+    <p><strong>设角不设值</strong>：求 <Katex tex="\tan(\arcsin 0.6)" /> —— 设 <Katex tex="\alpha=\arcsin 0.6" />，则 <Katex tex="\sin\alpha=0.6" />、α∈(0, <Katex tex="\pi/2" />)，直角三角形现读 <Katex tex="\cos\alpha=0.8" />，故 <Katex tex="\tan\alpha=\tfrac{0.6}{0.8}=0.75" />。复合求值一律设角解三角形，别试图「算出 arcsin 再查表」。</p>
     <p><strong>对偶式一行</strong>：<Katex tex="\arcsin(-\tfrac12)+\arccos(-\tfrac12)=\tfrac\pi2" /> —— 不必分别求值。<strong>解方程的出发点</strong>：<Katex tex="\sin x=\tfrac12" /> 的全部解是 <Katex tex="x=\arcsin\tfrac12+2k\pi" /> 或 <Katex tex="x=\pi-\arcsin\tfrac12+2k\pi" /> —— arcsin 只给「窗内特解」，一族解由镜像与整圈平移生成（本板的改判规则）。这套方法在<RouterLink class="xref" to="/trig/k1">已知值求角与三角方程</RouterLink>里正式使用。</p>
 
     <h3 class="sec" id="h2-pit">顺手等号与象限端点</h3>

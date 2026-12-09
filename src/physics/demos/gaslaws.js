@@ -1,10 +1,11 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 热2 气体实验定律：一只带活塞的气缸 + 右栏的图。
    三档各固定一个量——等温看 p–V 双曲线，等压看 V–T 过原点直线，等容看 p–T 过原点直线。
    演示按 1 mol 理想气体算，取 R = 0.0821 L·atm/(mol·K)：
    p 以 atm、V 以 L、T 以 K 计，于是任何状态下 pV/T 都等于同一个数 R，
    读数栏最后一行就是它——三个定律都是这一条式子在某种固定条件下的样子。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const RGAS = 0.0821;
 const NMOL = 1;
@@ -31,9 +32,11 @@ export function create(st) {
     t = 0;
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .43, '气缸与活塞', '气体状态曲线');
+    const { w, h } = panels;
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'isobar' ? 'isobar' : q.mode === 'isochor' ? 'isochor' : 'boyle';
@@ -66,7 +69,9 @@ export function create(st) {
       p = (NMOL * RGAS * T) / V;
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     // ── 左栏：气缸与活塞 ────────────────────────────────
     const L = w * 0.09;
@@ -156,6 +161,7 @@ export function create(st) {
     label(ctx, `V = ${fmt(V, 1)} L`, L, bot + 22, pal.ink, 'left', 15);
     label(ctx, `T = ${fmt(T, 0)} K`, Rt, bot + 22, pal.ink, 'right', 15);
 
+    panels.chart();
     // ── 右栏：随定律变化的图 ────────────────────────────
     const r = { x: w * 0.48, y: h * 0.16, w: w * 0.47, h: h * 0.66 };
     const cfg =
@@ -187,7 +193,7 @@ export function create(st) {
     const yv = mode === 'boyle' ? p : mode === 'isobar' ? V : p;
     poly(ctx, g.X, g.Y, [[xv, 0], [xv, yv]], pal.faint, 1.2, [4, 4]);
     poly(ctx, g.X, g.Y, [[0, yv], [xv, yv]], pal.faint, 1.2, [4, 4]);
-    spot(ctx, g.X(xv), g.Y(yv), 5, pal.orange, pal.bg2);
+    probe(ctx, g.X(xv), g.Y(yv), pal.orange, 5);
 
     label(
       ctx,
@@ -203,13 +209,15 @@ export function create(st) {
       15,
     );
 
+    panels.close();
     st.readout([
-      ['体积 V', fmt(V, 1) + ' L'],
-      ['压强 p', fmt(p, 2) + ' atm'],
-      ['温度 T', fmt(T, 0) + ' K'],
-      ['pV/T', fmt((p * V) / T, 4)],
+      ["体积", fmt(V, 1), "V", "L", "indigo"],
+      ["压强", fmt(p, 2), "p", "atm", "orange"],
+      ["温度", fmt(T, 0), "T", "K", "green"],
+      ["状态量之比", fmt((p * V) / T, 4), "pV/T", "\\tfrac{L\\,atm}{K}", "purple"],
+      ["图像判读", mode === 'boyle' ? '等温压缩时压强随体积减小而升高。' : mode === 'isobar' ? '等压时体积与热力学温度成正比。' : '等容时压强与热力学温度成正比。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

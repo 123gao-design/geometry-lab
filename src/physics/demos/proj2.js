@@ -1,13 +1,14 @@
 /* 演示：平抛运动。
    左边是抛出台和地面：小球以水平初速 v₀ 抛出，轨迹是一条抛物线，
-   轨迹上的小点是等时间间隔的位置——水平方向间隔相等、竖直方向越往下越密，
+   轨迹上的小点是等时间间隔的位置——水平方向间隔相等、竖直方向的点距逐渐增大，
    正好是「匀速 + 自由落体」两件事各管一边。
    小球身上画三根箭头：蓝的是水平分速度（长度始终不变），橙的是竖直分速度（由零开始变大），
    绿的是合速度，末端与轨迹相切。
    右边是 v-t 图：蓝线水平、橙线过原点且斜率等于 g、绿线是两者的合成。 */
 
+import { pairedPlots, observationPaper, distinctProbes, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const G = 9.8;
 const NSEG = 8;   // 轨迹上等时间间隔的段数
@@ -18,7 +19,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const v0 = clamp(num(p.v0, 8), 1, 20);
@@ -46,16 +47,17 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const { sceneW, sceneH, chart } = pairedPlots(ctx, w, h, pal, '平抛轨迹', '速度与时间');
 
-    const dual = w >= 620;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = sceneW;
     const sx0 = 24;
     const sx1 = sw - 8;
     const topY = 46;
-    const botY = h - 28;
+    const botY = sceneH - 43;
 
     /* ── 取景：横向按射程、纵向按抛出高度，两边等比 ── */
-    const boxW = Math.max(60, sx1 - sx0 - 26);
+    const boxW = Math.max(60, sx1 - sx0 - 48);
     const boxH = Math.max(50, botY - topY - 12);
     const pxM = Math.min(boxW / Math.max(X, 0.8), boxH / hh) * 0.95;
     const lx = sx0 + 14;
@@ -131,32 +133,25 @@ export function create(st) {
     const k0 = Math.min(7, 34 / Math.max(v0, 1));
     arrow(ctx, lx + 5, ly, lx + 5 + v0 * k0, ly, pal.blue, 1.8);
 
-    /* 小球与三根速度箭头：长度随余地收放，不出画框、不入地面 */
+    /* 小球与三根速度箭头：分量与合速度共用标尺，保留轨迹切向 */
     const bx = PX(x);
     const by = PY(hh - y);
-    const kv = Math.min(7, 46 / Math.max(v0, G * T, 1));
-    const axLen = Math.min(vx * kv, sx1 - bx - 8);
-    const ayLen = Math.min(vy * kv, Math.max(0, yG - by - 5));
-    if (axLen > 6) arrow(ctx, bx, by, bx + axLen, by, pal.blue, 2);
-    if (ayLen > 6) arrow(ctx, bx, by, bx, by + ayLen, pal.orange, 2);
+    const kv = 33 / Math.max(v0, G*T);
+    const axLen = vx * kv;
+    const ayLen = vy * kv;
+    if (axLen > 1) arrow(ctx, bx, by, bx + axLen, by, pal.blue, 2);
+    if (ayLen > 1) arrow(ctx, bx, by, bx, by + ayLen, pal.orange, 2);
     if (axLen > 6 || ayLen > 6) arrow(ctx, bx, by, bx + axLen, by + ayLen, pal.green, 2.2);
 
     if (axLen > 20) label(ctx, 'v水平', bx + axLen / 2, by - 12, pal.blue, 'center', 12);
     if (ayLen > 20) label(ctx, 'v竖直', bx - 8, by + ayLen / 2, pal.orange, 'right', 12);
 
-    ctx.save();
-    ctx.fillStyle = pal.orange;
-    ctx.beginPath();
-    ctx.arc(bx, by, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    probe(ctx, bx, by, pal.orange);
 
     /* ── 右：v-t 图 ── */
-    if (dual) {
-      const px0 = sw + 24;
-      const pw = Math.max(140, w - px0 - 20);
-      const r = { x: px0, y: 26, w: pw, h: Math.max(90, h - 26 - 48) };
-      const vTop = Math.max(v0, G * T, 1) * 1.16;
+    {
+      const r = chart;
+      const vTop = Math.hypot(v0, G*T) * 1.12;
       const g = panel(ctx, r, [0, T * 1.06], [0, vTop], pal, {
         xlab: 't / s',
         ylab: 'v / (m/s)',
@@ -184,9 +179,11 @@ export function create(st) {
         ctx.stroke();
         ctx.restore();
       }
-      spot(ctx, g.X(tc), g.Y(vx), 3.4, pal.blue, pal.bg2);
-      spot(ctx, g.X(tc), g.Y(vy), 3.4, pal.orange, pal.bg2);
-      spot(ctx, g.X(tc), g.Y(vv), 3.4, pal.green, pal.bg2);
+      distinctProbes(ctx, [
+        [g.X(tc), g.Y(vx), pal.blue],
+        [g.X(tc), g.Y(vy), pal.orange],
+        [g.X(tc), g.Y(vv), pal.green],
+      ]);
 
       label(ctx, 'v竖直', g.X(T * 0.34), g.Y(G * T * 0.34) + 14, pal.orange, 'center', 12);
       label(ctx, 'v水平', g.X(T * 0.5), g.Y(v0) - 12, pal.blue, 'center', 12);
@@ -195,13 +192,14 @@ export function create(st) {
     }
 
     st.readout([
-      ['时间 t', fmt(tc, 2) + ' s'],
-      ['水平位移 x', fmt(x, 2) + ' m'],
-      ['下落高度 y', fmt(y, 2) + ' m'],
-      ['水平速度 vx', fmt(vx, 2) + ' m/s'],
-      ['竖直速度 vy', fmt(vy, 2) + ' m/s'],
-      ['合速度 v', fmt(vv, 2) + ' m/s'],
-      ['速度偏角 tanθ', fmt(vy / vx, 2)],
+      ['时间', fmt(tc, 2), 't', 's', 'graphite'],
+      ['水平位移', fmt(x, 2), 'x', 'm', 'indigo'],
+      ['下落高度', fmt(y, 2), 'y', 'm', 'orange'],
+      ['水平分速', fmt(vx, 2), 'v_x', 'm/s', 'indigo'],
+      ['竖直分速', fmt(vy, 2), 'v_y', 'm/s', 'orange'],
+      ['合速率', fmt(vv, 2), 'v', 'm/s', 'green'],
+      ['速度偏角正切', fmt(vy/vx, 2), '\\tan\\alpha', '', 'green'],
+      ['图像判读', '取向下为正，竖直分速度随时间增大，水平分速度恒定。'],
     ]);
   }
 

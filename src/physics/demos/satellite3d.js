@@ -13,8 +13,8 @@
    正交投影下球体的轮廓恰是一个屏幕圆，所以地球直接画成半径 R·S 的圆盘，
    赤道单独按三维取样画椭圆。三维观感由 orbit.js 的正交投影给出。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 import { makeOrbit } from './orbit.js';
 
 const TAU = Math.PI * 2;
@@ -33,7 +33,7 @@ export function create(st) {
 
   const orb = makeOrbit({ yaw: -0.58, pitch: 0.36, ylim: 1.2, pmin: 0.1, pmax: 1.05 });
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -86,7 +86,9 @@ export function create(st) {
       return [OX + S * X, OY - S * U];
     };
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
+    sceneHeading(ctx,16,23,'卫星轨道面',st.pal.ink,st.pal.indigo);
 
     const O = P(0, 0, 0);
 
@@ -240,17 +242,18 @@ export function create(st) {
     arrow(ctx, sat[0], sat[1], vEnd[0], vEnd[1], pal.green, 2);
     label(ctx, 'v', vEnd[0] + 9, vEnd[1] - 5, pal.green, 'left', 13);
 
-    spot(ctx, sat[0], sat[1], clamp(S * 0.022, 4.5, 8), pal.orange, pal.ink);
+    probe(ctx, sat[0], sat[1], pal.orange, clamp(S * 0.022, 3, 6));
 
     st.readout([
-      ['轨道半径 r', fmt(rR, 2) + ' R'],
-      ['离地高度 h', fmt(((rR - 1) * RE) / 1000, 0) + ' km'],
-      ['线速度 v', fmt(v / 1000, 2) + ' km/s'],
-      ['周期 T', fmt(T / 3600, 2) + ' h'],
-      ['轨道倾角 i', fmt(inc / D2R, 0) + ' °'],
-      ['星下点纬度', fmt(-inc / D2R, 0) + ' ° ~ ' + fmt(inc / D2R, 0) + ' °'],
-      ['v²r / GM', fmt((v * v * rkm) / GM, 3)],
-      ['vT / 2πr', fmt((v * T) / (TAU * rkm), 3)],
+      ["轨道半径", fmt(rR, 2), "r", "R_\\oplus", "indigo"],
+      ["离地高度", fmt(((rR - 1) * RE) / 1000, 0), "h", "km", "orange"],
+      ["速率", fmt(v / 1000, 2), "v", "km/s", "green"],
+      ["周期", fmt(T / 3600, 2), "T", "h", "purple"],
+      ["倾角", fmt(inc / D2R, 0), "i", "°", "indigo"],
+      ["纬度范围", fmt(-inc/D2R,0) + '\\ldots ' + fmt(inc/D2R,0), "\\varphi", "°", "green"],
+      ["引力核验", fmt((v * v * rkm) / GM, 3), "v^2r/GM", "", "indigo"],
+      ["周长核验", fmt((v * T) / (TAU * rkm), 3), "vT/(2\\pi{r})", "", "orange"],
+      ["图像判读", "倾角决定纬度范围；同一半径的圆轨道有相同的速率和周期。"],
     ]);
   }
 

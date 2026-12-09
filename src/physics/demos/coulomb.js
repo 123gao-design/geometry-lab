@@ -1,11 +1,13 @@
+import { chargeGlyph, electricPalette } from './electric-display.js';
+import { observationPaper, stackedPanels, probe, strokePath, plotLegend } from './motion-display.js';
 /* 电1 电荷与库仑定律。
    两个点电荷并排摆在一条水平线上，同号相斥、异号相吸。
    滑块给的是释放时的间距 r₀：松手后两电荷沿连线受库仑力运动，同号相互远离、
-   异号相互靠近，距离一变，力与加速度跟着变，右栏橙点沿 F–r 曲线滑动。
+   异号相互靠近，距离一变，力与加速度跟着变，右栏青点沿 F–r 曲线滑动。
    演示里两个电荷各取 MASS = 20 kg，质量取得大，运动才放慢到看得清；加速度在力发散时截一截。
    单位：电荷取 μC、距离取 m，k 取 9×10⁹，读数栏的 F·r² 无论滑到哪都不变。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { niceStep, panel, poly } from './axes.js';
 
 const K = 9e9; // 静电力常量
 const QMIN = -5; // 电荷量范围（μC）
@@ -16,14 +18,6 @@ const MASS = 20; // 每个电荷的质量（kg）：取得大一些，运动放�
 const ACC_MAX = 6; // 单个电荷的加速度上限（m/s²），只在参数取到极端时起作用
 const HOLD = 0.9; // 到达边界后停顿再重放（s）
 
-/** 纵轴上限取 1 / 2 / 5 × 10ⁿ 里刚好盖住数据的那个 */
-function topOf(v) {
-  if (!(v > 0) || !Number.isFinite(v)) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  const m = v / p;
-  return p * (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10);
-}
-
 export function create(st) {
   let T = 0; // 释放后经过的时间
   let r = 0; // 当前间距
@@ -31,9 +25,11 @@ export function create(st) {
   let hold = 0; // 到边界后的停顿
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, 0.5, '点电荷的相互作用', '力与间距');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const q1 = clamp(fn(q.q1, 3), QMIN, QMAX);
@@ -90,122 +86,70 @@ export function create(st) {
     const rep = q1 * q2 > 0; // 同号相斥
     const moving = Math.abs(vr) > 0.004;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ── 左栏：两个点电荷与沿连线的力 ───────────────────── */
-    const cx = w * 0.25;
-    const cy = h * 0.45;
-    const R = Math.min(w * 0.035, h * 0.07);
-    const half = w * 0.045 + ((r - RMIN) / (RMAX - RMIN)) * w * 0.16;
-    const x1 = cx - half;
-    const x2 = cx + half;
-
-    // 两支力箭头：同号朝外、异号朝里，长度按力的大小取
-    if (F > 1e-9) {
-      const L = clamp(16 + 54 * Math.sqrt(F / 90), 16, 72);
-      const gap = Math.max(10, x2 - x1 - 2 * R);
-      if (rep) {
-        const Ll = Math.min(L, x1 - R - 8);
-        const Lr = Math.min(L, w * 0.52 - (x2 + R));
-        if (Ll > 6) arrow(ctx, x1 - R - 2, cy, x1 - R - 2 - Ll, cy, pal.purple, 2.6);
-        if (Lr > 6) arrow(ctx, x2 + R + 2, cy, x2 + R + 2 + Lr, cy, pal.purple, 2.6);
-        label(ctx, 'F', x1 - R - 12, cy - 16, pal.purple, 'right', 15);
-        label(ctx, 'F', x2 + R + 12, cy - 16, pal.purple, 'left', 15);
-      } else {
-        const La = Math.min(L, gap * 0.45);
-        arrow(ctx, x1 + R + 2, cy, x1 + R + 2 + La, cy, pal.purple, 2.6);
-        arrow(ctx, x2 - R - 2, cy, x2 - R - 2 - La, cy, pal.purple, 2.6);
-        label(ctx, 'F', (x1 + x2) / 2, cy - 16, pal.purple, 'center', 15);
+    const colors = electricPalette(pal);
+    const width = w/2, cx = width/2, cy = h*.48;
+    const half = (width/2-52)*r/RMAX;
+    const x1 = cx-half, x2 = cx+half;
+    const radius = Math.min(14,half*.77);
+    const fy = cy-31, vy = cy+26, rulerY = cy+55;
+    strokePath(ctx,[[21,cy],[width-21,cy]],pal.graphite,.8,[2,5]);
+    const forceLength = rep ? 32 : Math.min(32,half-2);
+    for (const [i,charge] of [q1,q2].entries()) {
+      const x = i ? x2 : x1, side = i ? 1 : -1;
+      const ink = charge > 0 ? colors.gold : charge < 0 ? colors.violet : pal.graphite;
+      chargeGlyph(ctx,x,cy,radius,charge,pal,colors);
+      // 名称向外错开，最小间距时两个电荷仍可分辨。
+      const labelX = clamp(x+side*30, 50, width-50);
+      label(ctx,(i ? 'q₂' : 'q₁')+' = '+fmt(charge,1)+' μC',labelX,fy-20,ink,'center',13);
+      if (F > 0) {
+        strokePath(ctx,[[x,cy-radius-2],[x,fy]],pal.graphite,.8,[2,3]);
+        arrow(ctx,x,fy,x+(rep ? side : -side)*forceLength,fy,colors.marker,2.2);
       }
-    }
-
-    // 速度箭头：绿，朝各自的运动方向，长度随速率变
-    if (moving) {
-      const Lv = clamp(Math.abs(vr) * 90, 8, 46);
-      const outward = vr > 0;
-      if (outward) {
-        arrow(ctx, x1 - R - 4, cy + 20, x1 - R - 4 - Lv, cy + 20, pal.green, 2.2);
-        arrow(ctx, x2 + R + 4, cy + 20, x2 + R + 4 + Lv, cy + 20, pal.green, 2.2);
-      } else {
-        arrow(ctx, x1 + R + 4, cy + 20, x1 + R + 4 + Lv, cy + 20, pal.green, 2.2);
-        arrow(ctx, x2 - R - 4, cy + 20, x2 - R - 4 - Lv, cy + 20, pal.green, 2.2);
+      if (moving) {
+        strokePath(ctx,[[x,cy+radius+2],[x,vy]],pal.graphite,.8,[2,3]);
+        const len = Math.min(33,Math.abs(vr)*80,vr<0 ? half-1 : Infinity);
+        arrow(ctx,x,vy,x+Math.sign(vr)*side*len,vy,pal.graphite,1.4);
       }
-      label(ctx, 'v', (x1 + x2) / 2, cy + 46, pal.green, 'center', 14);
+      strokePath(ctx,[[x,rulerY-4],[x,rulerY+4]],pal.graphite,1);
     }
+    strokePath(ctx,[[x1,rulerY],[x2,rulerY]],pal.graphite,.9);
+    label(ctx,'r = '+fmt(r*100,1)+' cm',cx,rulerY+15,pal.mut,'center',13);
+    plotLegend(ctx,0,width,h-19,[['受力方向',colors.marker],['速度',pal.graphite]],14);
 
-    // 两个电荷
-    const charge = (x, v) => {
-      ctx.beginPath();
-      ctx.arc(x, cy, R, 0, Math.PI * 2);
-      ctx.fillStyle = v >= 0 ? pal.orange : pal.blue;
-      ctx.globalAlpha = 0.85;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = v >= 0 ? pal.orange : pal.blue;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, cy, R, 0, Math.PI * 2);
-      ctx.stroke();
-      label(ctx, v >= 0 ? '+' : '−', x, cy, pal.ink, 'center', 24);
-      label(ctx, `${fmt(v, 1)} μC`, x, cy - R - 18, pal.ink, 'center', 15);
-    };
-    charge(x1, q1);
-    charge(x2, q2);
-
-    // 间距：从连线中点往两头各画一支箭头
-    const my = cy + R + 26;
-    arrow(ctx, (x1 + x2) / 2, my, x1 + R, my, pal.mut, 1.6);
-    arrow(ctx, (x1 + x2) / 2, my, x2 - R, my, pal.mut, 1.6);
-    label(ctx, `r = ${fmt(r * 100, 1)} cm`, (x1 + x2) / 2, my + 18, pal.mut, 'center', 14);
-
-    label(
-      ctx,
-      rep ? '同号相斥：力沿连线向外' : q1 * q2 === 0 ? '有一个电荷不带电，没有库仑力' : '异号相吸：力沿连线向内',
-      w * 0.05,
-      h * 0.14,
-      pal.mut,
-      'left',
-      14,
-    );
-    label(
-      ctx,
-      q1 * q2 === 0
-        ? '松手后两个电荷都不动'
-        : rep
-          ? '从静止释放：两电荷相互推开，越远力越小'
-          : '从静止释放：两电荷相互靠近，越近力越大',
-      w * 0.05,
-      h * 0.14 + 22,
-      pal.faint,
-      'left',
-      13,
-    );
-
-    /* ── 右栏：F 随 r 的平方反比曲线 ──────────────────── */
-    const rc = { x: w * 0.56, y: h * 0.16, w: w * 0.4, h: h * 0.64 };
-    const yTop = topOf(C / (RMIN * RMIN));
-    const g = panel(ctx, rc, [0, RMAX], [0, yTop], pal, { xlab: 'r/m', ylab: 'F/N', nx: 5, ny: 4 });
-
-    const pts = [];
-    const r0c = Math.max(RMIN, Math.sqrt(C / yTop));
-    for (let rr = r0c; rr <= RMAX + 1e-9; rr += 0.002) pts.push([rr, C / (rr * rr)]);
-    poly(ctx, g.X, g.Y, pts, pal.purple, 2.2);
-    if (F > 1e-9) spot(ctx, g.X(r), g.Y(F), 5, pal.orange, pal.bg2);
-    label(ctx, 'F = k|q₁q₂|/r²', rc.x + 8, rc.y + 15, pal.purple, 'left', 14);
-    label(ctx, '橙点随两电荷的实际间距滑动', rc.x + 8, rc.y + 36, pal.faint, 'left', 13);
-
+    panels.chart();
+    const rc = { x: width+35, y: 32, w: width-56, h: h-90 };
+    const peak = C / (RMIN * RMIN);
+    const step = niceStep(peak, 5);
+    const yTop = Math.max(step, Math.ceil(peak/step)*step);
+    const g = panel(ctx, rc, [0, RMAX], [0, yTop], pal, { xlab: 'r / m', ylab: 'F / N', nx: 5, ny: 4 });
+    const pts = Array.from({length:181},(_,i)=>{
+      const rr = RMIN+(RMAX-RMIN)*i/180;
+      return [rr,C/(rr*rr)];
+    });
+    poly(ctx,g.X,g.Y,pts,colors.gold,2);
+    const px = g.X(r), py = g.Y(F);
+    strokePath(ctx,[[g.X(0),py],[px,py],[px,g.Y(0)]],colors.marker,.95,[3,4]);
+    probe(ctx,px,py,colors.marker,3.7);
+    plotLegend(ctx,width,width,h-19,[['平方反比曲线',colors.gold],['当前读数',colors.marker]],14);
+    panels.close();
     st.readout([
-      ['电荷量 q₁', fmt(q1, 1) + ' μC'],
-      ['电荷量 q₂', fmt(q2, 1) + ' μC'],
-      ['当前间距 r', fmt(r * 100, 1) + ' cm'],
-      ['库仑力 F', fmt(F, 2) + ' N'],
+      ['电荷量 q₁', fmt(q1, 1), '', "\\mu C", q1 > 0 ? 'orange' : q1 < 0 ? 'purple' : 'graphite'],
+      ['电荷量 q₂', fmt(q2, 1), '', "\\mu C", q2 > 0 ? 'orange' : q2 < 0 ? 'purple' : 'graphite'],
+      ['当前间距 r', fmt(r * 100, 1), '', "cm", 'green'],
+      ['库仑力 F', fmt(F, 2), '', "N", 'cyan'],
       ['方向', q1 * q2 === 0 ? '无' : rep ? '同号相斥' : '异号相吸'],
-      ['间距变化率 v', fmt(vr, 2) + ' m/s'],
-      ['加速度 a = F/m', fmt(Math.min(ACC_MAX, F / MASS), 2) + ' m/s²'],
-      ['F·r²', fmt(F * r * r, 3) + ' N·m²'],
-      ['k', '9.0×10⁹ N·m²/C²'],
+      ['间距变化率 v', fmt(vr, 2), '', "m/s", 'indigo'],
+      ['加速度 a = F/m', fmt(Math.min(ACC_MAX, F / MASS), 2), '', "m/s^{2}", 'orange'],
+      ['F·r²', fmt(F * r * r, 3), '', "N\\,m^{2}", 'green'],
+      ['k', '9\\times10^9', '', 'N\\,m^2/C^2', 'graphite'],
+      ['图像判读', q1*q2 === 0 ? '有电荷为零，双方受力均为零。' : rep ? '两电荷相斥，间距增大时，力的大小减小。' : '两电荷相吸，间距减小时，力的大小增大。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset() { last = ''; } };
 }

@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Geometry Lab Song";
+  src: url("../../assets/fonts/Source_Han_Serif_SC_Light_Light.otf") format("opentype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
 :root{
   --bg:#0b0f17; --bg2:#0a0d14; --card:#111826; --line:#1f2a3a;
   --ink:#e8eef7; --mut:#93a1b5; --faint:color-mix(in srgb, var(--mut) 88%, var(--ink));
@@ -11,8 +19,8 @@
      刻意不引外链 Web 字体 —— 本站「整包自托管、断网可用」是卖点，外链一断网就掉回系统默认，
      反而多一次闪烁。西文优先交给系统 UI 字体，中文由各平台自带黑体接住，零加载、跨平台一致。 */
   --font-sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
-  --font-serif:Georgia,"Times New Roman","Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",serif;
-  --font-song:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","STSong",serif;
+  --font-song:"Geometry Lab Song","Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","STSong",serif;
+  --font-serif:Georgia,"Times New Roman",var(--font-song);
   --font-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Microsoft YaHei",monospace;
   /* 标题字体：默认保留衬线的书卷气。想全站换成黑体，只改这一行为 var(--font-sans) 即可。 */
   --font-head:var(--font-serif);
@@ -26,7 +34,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 /* h1/h2 保留衬线气质；.sub 这类 16px 说明文字改用黑体 ——
    Windows 上小字号中文宋体笔画发虚，是全站最影响可读性的一处。 */
 h1,h2{font-family:var(--font-head);font-weight:600;letter-spacing:.012em}
-main,nav .in{max-width:1720px;margin:0 auto;padding:0 20px}
+main,nav .in{max-width:1860px;margin:0 auto;padding:0 20px}
 /* 物理实验页的画板按 100vw 铺满：100vw 含纵向滚动条的宽度，右边会溢出十几像素，铺满期间先按住横向滚动 */
 body.plab-full{overflow-x:hidden;overflow-x:clip}
 /* 路由切换过渡：App.vue 在切路由时给 main 挂 .page-in 重放动画；具体放哪种由设置页的 data-anim 决定 */
@@ -693,8 +701,8 @@ footer{color:var(--faint);text-align:center;font-size:13px;padding:30px 0 50px}
 .foot-links a.router-link-active{color:var(--blue)}
 /* ============ 讲解页三栏：左模块大纲（子专题可折叠，章全列）/ 中正文 / 右本讲结构 ============ */
 /* 顶栏 46px + 一截呼吸就是正文顶边（原先要再让开左上角那枚 44px 圆钮，2026-11-17 起不用了） */
-.chap3{display:grid;grid-template-columns:280px minmax(0,1fr) 224px;gap:22px;align-items:start;margin-top:18px}
-.chap3.no-toc{grid-template-columns:280px minmax(0,1fr)}
+.chap3{display:grid;grid-template-columns:272px minmax(0,1fr) 216px;gap:22px;align-items:start;margin-top:18px}
+.chap3.no-toc{grid-template-columns:272px minmax(0,1fr)}
 .chapmain{min-width:0}
 .chapmain article{min-width:0}
 /* 左栏：栏头（模块名 + 折叠控制）与栏底翻章按钮固定，只有中间 .cn-body 滚动 */
@@ -746,20 +754,46 @@ html.light .chapnav{background:linear-gradient(180deg,color-mix(in srgb, var(--b
 .chapnav .cn-pg a:hover{color:var(--blue);border-color:var(--blue);background:rgba(92,173,255,.10)}
 html.light .cn-pg a{background:rgba(255,255,255,.5)}
 html.light .chapnav .cn-pg a:hover{background:color-mix(in srgb, var(--blue) 8%, transparent)}
-/* 栏内滑条：细圆角、平时近乎隐身，悬停时显形（只有 .cn-body / .toc 会滚） */
-.cn-body,.toc{scrollbar-width:thin;scrollbar-color:rgba(92,173,255,.22) transparent}
-.cn-body:hover,.toc:hover{scrollbar-color:rgba(92,173,255,.42) transparent}
-html.light .cn-body,html.light .toc{scrollbar-color:color-mix(in srgb, var(--blue) 22%, transparent) transparent}
-html.light .cn-body:hover,html.light .toc:hover{scrollbar-color:color-mix(in srgb, var(--blue) 42%, transparent) transparent}
-.cn-body::-webkit-scrollbar,.toc::-webkit-scrollbar{width:8px}
-.cn-body::-webkit-scrollbar-track,.toc::-webkit-scrollbar-track{background:transparent}
-.cn-body::-webkit-scrollbar-thumb,.toc::-webkit-scrollbar-thumb{
-  background:rgba(92,173,255,.22);border-radius:99px;border:2px solid transparent;background-clip:content-box}
-.cn-body:hover::-webkit-scrollbar-thumb,.toc:hover::-webkit-scrollbar-thumb{background:rgba(92,173,255,.45);background-clip:content-box}
-html.light .cn-body::-webkit-scrollbar-thumb,html.light .toc::-webkit-scrollbar-thumb{
-  background:color-mix(in srgb, var(--blue) 22%, transparent);background-clip:content-box}
-html.light .cn-body:hover::-webkit-scrollbar-thumb,html.light .toc:hover::-webkit-scrollbar-thumb{
-  background:color-mix(in srgb, var(--blue) 45%, transparent);background-clip:content-box}
+/* 顶栏目录抽屉、章节列表和本讲结构共用原生滚动条。 */
+.chapter-scroll {
+  --scroll-track: color-mix(in srgb, var(--blue) 8%, var(--card));
+  --scroll-thumb: color-mix(in srgb, var(--mut) 78%, var(--blue));
+  --scroll-tip: color-mix(in srgb, var(--blue) 42%, var(--scroll-thumb));
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+.chapter-scroll:is(:hover, :focus-within) {
+  --scroll-tip: var(--blue);
+  --scroll-thumb: color-mix(in srgb, var(--blue) 65%, var(--mut));
+}
+@supports selector(::-webkit-scrollbar) {
+  @media (forced-colors: none) {
+    /* 标准属性为 auto 时，Chromium 才会采用下面的圆角轨道和滑块。 */
+    .chapter-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+    .chapter-scroll::-webkit-scrollbar { width: 12px; height: 12px; }
+    .chapter-scroll::-webkit-scrollbar-track,
+    .chapter-scroll::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background-clip: padding-box;
+    }
+    .chapter-scroll::-webkit-scrollbar-track { background-color: var(--scroll-track); }
+    .chapter-scroll::-webkit-scrollbar-track:vertical { margin-block: 4px; }
+    .chapter-scroll::-webkit-scrollbar-thumb {
+      min-height: 32px;
+      background-image: linear-gradient(var(--scroll-tip), var(--scroll-thumb));
+    }
+    .chapter-scroll::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+    .chapter-scroll::-webkit-scrollbar-thumb:active {
+      border-width: 2px;
+      background: var(--blue) padding-box;
+    }
+    .chapter-scroll::-webkit-scrollbar-corner { background: transparent; }
+  }
+}
+@media (forced-colors: active) {
+  .chapter-scroll { scrollbar-color: auto; }
+}
 html.light .cn-g:hover{background:color-mix(in srgb, var(--blue) 7%, transparent)}
 html.light .chapnav .cn-list a:hover{background:color-mix(in srgb, var(--blue) 7%, transparent)}
 html.light .chapnav .cn-list a.on{background:color-mix(in srgb, var(--blue) 10%, transparent)}
@@ -781,7 +815,7 @@ html.light .chaptabs a.on{background:color-mix(in srgb, var(--blue) 11%, transpa
 /* 右栏：本讲结构 */
 .toc{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:auto;
   padding:14px 10px 16px;border:1px solid var(--line);border-radius:16px;
-  font-size:14.5px;line-height:1.6;scrollbar-width:thin;
+  font-size:14.5px;line-height:1.6;
   background:linear-gradient(180deg,rgba(92,173,255,.09),rgba(92,173,255,.015) 72%,transparent 100%)}
 html.light .toc{background:linear-gradient(180deg,color-mix(in srgb, var(--blue) 7%, transparent),color-mix(in srgb, var(--blue) 1%, transparent) 72%,transparent 100%)}
 .toc .toc-t{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13.5px;letter-spacing:1.6px;
@@ -799,7 +833,7 @@ html.light .toc a.on{background:color-mix(in srgb, var(--blue) 11%, transparent)
 [id]{scroll-margin-top:64px}
 /* 中等屏先收右栏 */
 @media (max-width:1340px){
-  .chap3,.chap3.no-toc{grid-template-columns:262px minmax(0,1fr);gap:20px}
+  .chap3,.chap3.no-toc{grid-template-columns:252px minmax(0,1fr);gap:20px}
   .toc{display:none}
 }
 @media (max-width:980px){

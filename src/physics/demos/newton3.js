@@ -4,8 +4,8 @@
    两个接触力等大反向、分别作用在两块上，所以不会抵消；
    A 的合力是 F − N，B 的合力是 N，两块加速度相同，都是 a = F /(m_A + m_B)。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 
 const XEND = 3.4;   // 两块走出这么远就重放
 
@@ -15,7 +15,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const F = clamp(Number(p.F) || 8, 2, 20);
     const mA = clamp(Number(p.mA) || 2, 0.5, 4);
@@ -39,16 +39,18 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    sceneHeading(ctx, 20, 24, '外推力与接触力', pal.ink, pal.indigo);
 
     const x = Math.min(0.5 * a * t * t, XEND);
 
     /* ── 上半：两个物块 ── */
     const gy = Math.min(h * 0.46, h - 150);
-    const x0 = 118;
+    const x0 = w < 400 ? 82 : 118;
     const x1 = w - 24;
     const wA = 40 + mA * 9;
     const wB = 40 + mB * 9;
-    const SX = u => x0 + (u / XEND) * Math.max(60, x1 - x0 - wA - wB - 26);
+    const SX = u => x0 + (u / XEND) * Math.max(0, x1 - x0 - wA - wB - 26);
     const ax = SX(x);              // A 的左边界
     const bx = ax + wA + 1;        // B 的左边界（两块贴住）
     const top = gy - 44;
@@ -74,7 +76,7 @@ export function create(st) {
     label(ctx, 'B', bx + wB / 2, top + 22, pal.bg2, 'center', 15);
 
     /* 推力 F：从左边顶在 A 上；箭头留够长度，量值写在箭头上方，整行落在 A 的左侧 */
-    const fLen = clamp(F * 5, 64, 96);
+    const fLen = Math.min(x0 - 16, clamp(F * 5, 52, 96));
     arrow(ctx, ax - 6 - fLen, top + 22, ax - 6, top + 22, pal.orange, 2.4);
     label(ctx, 'F = ' + fmt(F, 1) + ' N', ax - 10 - fLen, top + 4, pal.orange, 'left', 13);
 
@@ -103,7 +105,7 @@ export function create(st) {
       ctx.restore();
       label(ctx, b.title, b.x + 12, fy + 16, pal.mut, 'left', 12);
 
-      const cx = b.x + 44;
+      const cx = b.x + (b.w < 176 ? 26 : 44);
       const cy = fy + bh * 0.44;
       ctx.save();
       ctx.fillStyle = b.side === 'A' ? pal.blue : pal.orange;
@@ -120,11 +122,11 @@ export function create(st) {
       if (b.side === 'A') {
         if (tight) {
           arrow(ctx, ex, cy - 24, ex + F * sc, cy - 24, pal.orange, 2.2);
-          label(ctx, 'F = ' + fmt(F, 1) + ' N', ex + 2, cy - 38, pal.orange, 'left', 12);
+          label(ctx, '推力 F', ex + 2, cy - 38, pal.orange, 'left', 12);
           arrow(ctx, ex + N * sc, cy + 6, ex, cy + 6, pal.purple, 2.2);
-          label(ctx, 'B 对 A = ' + fmt(N, 1) + ' N', ex + 2, cy - 8, pal.purple, 'left', 12);
+          label(ctx, '接触力', ex + 2, cy - 8, pal.purple, 'left', 12);
           arrow(ctx, ex, cy + 36, ex + netA * sc, cy + 36, pal.green, 2.2);
-          label(ctx, '合力 = ' + fmt(netA, 1) + ' N', ex + 2, cy + 22, pal.green, 'left', 12);
+          label(ctx, '合力', ex + 2, cy + 22, pal.green, 'left', 12);
         } else {
           arrow(ctx, ex, cy - 14, ex + F * sc, cy - 14, pal.orange, 2.2);
           label(ctx, 'F = ' + fmt(F, 1) + ' N', ex + 4, cy - 30, pal.orange, 'left', 12);
@@ -137,9 +139,9 @@ export function create(st) {
       } else {
         if (tight) {
           arrow(ctx, ex, cy - 18, ex + N * sc, cy - 18, pal.pink, 2.2);
-          label(ctx, 'A 对 B = ' + fmt(N, 1) + ' N', ex + 2, cy - 32, pal.pink, 'left', 12);
+          label(ctx, '接触力', ex + 2, cy - 32, pal.pink, 'left', 12);
           arrow(ctx, ex, cy + 14, ex + N * sc, cy + 14, pal.green, 2.2);
-          label(ctx, '合力 = ' + fmt(N, 1) + ' N', ex + 2, cy, pal.green, 'left', 12);
+          label(ctx, '合力', ex + 2, cy, pal.green, 'left', 12);
         } else {
           arrow(ctx, ex, cy - 14, ex + N * sc, cy - 14, pal.pink, 2.2);
           label(ctx, 'A 对 B = ' + fmt(N, 1) + ' N', ex + 4, cy - 30, pal.pink, 'left', 12);
@@ -149,15 +151,16 @@ export function create(st) {
       }
     }
 
-    spot(ctx, ax + wA + 0.5, top + 22, 3, pal.card, pal.ink);
+    probe(ctx, ax + wA + 0.5, top + 22, pal.indigo, 3);
 
     st.readout([
-      ['加速度 a', fmt(a, 2) + ' m/s²'],
-      ['A 对 B 的力', fmt(N, 2) + ' N'],
-      ['B 对 A 的力', fmt(N, 2) + ' N'],
-      ['两力之差', fmt(N - N, 2) + ' N'],
-      ['推力 F', fmt(F, 1) + ' N'],
-      ['质量 mA + mB', fmt(mA + mB, 1) + ' kg'],
+      ['共同加速度', fmt(a, 2), 'a', 'm/s²', 'green'],
+      ['A 对 B 的力', fmt(N, 2), 'F_{AB}', 'N', 'orange'],
+      ['B 对 A 的力', fmt(-N, 2), 'F_{BA}', 'N', 'purple'],
+      ['内力之和', fmt(N+(-N), 2), 'F_{AB}+F_{BA}', 'N', 'graphite'],
+      ['外推力', fmt(F, 1), 'F', 'N', 'indigo'],
+      ['总质量', fmt(mA+mB, 1), 'm_A+m_B', 'kg', 'graphite'],
+      ['图像判读', '取向右为正，两接触力分别作用在不同的物块上。'],
     ]);
   }
 

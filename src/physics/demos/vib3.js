@@ -1,3 +1,4 @@
+import { observationPaper, probe } from './motion-display.js';
 /* 振3 阻尼振动与受迫振动。按 mode 分成四块单画面的板，各挂到用到它的那一节：
    damp  —— 阻尼振动：左端固定，物块从 0.5 m 放开，下方 x–t 曲线配橙色指数包络；
    kinds —— 三种阻尼：欠阻尼 / 临界阻尼 / 过阻尼三条解析曲线同图对照；
@@ -6,12 +7,12 @@
    模型 m x″ + b x′ + k(x − x_s) = 0，x_s = A cos(2π f t)，m 固定 1 kg。 */
 
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const TWIN = 8; // 阻尼档与受迫档的时间窗（秒）
 const X0 = 0.5; // 阻尼档的初始位移（m）
 const MASS = 1; // 物块质量固定 1 kg
-const YMAX = 7; // 共振曲线纵轴上限
+
 
 export function create(st) {
   let last = '';
@@ -111,7 +112,7 @@ export function create(st) {
     }
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -131,7 +132,6 @@ export function create(st) {
       const wv = 2 * Math.PI * f;
       return (om0 * om0) / Math.sqrt((om0 * om0 - wv * wv) ** 2 + (2 * beta * wv) ** 2);
     };
-    const Rpk = om0 / (2 * beta); // 峰高
     const TM = clamp(20 / om0, 1.6, 8); // 三种阻尼档的时间窗，随 k 缩放
     const TEND = mode === 'kinds' ? TM : TWIN;
 
@@ -191,7 +191,8 @@ export function create(st) {
       }
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
 
     if (mode === 'damp') {
       /* ── 阻尼振动：振子 + 指数包络 ── */
@@ -228,16 +229,17 @@ export function create(st) {
       const pts = [];
       for (const p of hist) pts.push([p[0], clamp(p[1], -0.6, 0.6)]);
       if (pts.length > 1) poly(ctx, P1.X, P1.Y, pts, pal.blue, 2.2);
-      spot(ctx, P1.X(t), P1.Y(clamp(x, -0.6, 0.6)), 4.5, pal.orange, pal.bg2);
+      probe(ctx, P1.X(t), P1.Y(clamp(x, -0.6, 0.6)), pal.orange, 4.5);
 
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['位移 x', fmt(x, 3) + ' m'],
-        ['速度 v', fmt(v, 2) + ' m/s'],
-        ['包络 A(t)', under ? fmt(envA(t), 3) + ' m' : '—（不往复）'],
-        ['阻尼比 ζ', fmt(beta / om0, 3)],
-        ['振动周期 T', under ? fmt((2 * Math.PI) / wd, 2) + ' s' : '—（不往复）'],
-        ['固有频率 f₀', fmt(f0, 3) + ' Hz'],
+        ["时间", fmt(t, 2), "t", "s", "indigo"],
+        ["位移", fmt(x, 3), "x", "m", "orange"],
+        ["速度", fmt(v, 2), "v", "m/s", "green"],
+        ["包络", under ? fmt(envA(t),3) : '—', "A(t)", "m", "purple"],
+        ["阻尼比", fmt(beta / om0, 3), "\\zeta", "", "indigo"],
+        ["振动周期", under ? fmt(2*Math.PI/wd,2) : '—', "T", "s", "orange"],
+        ["固有频率", fmt(f0, 3), "f_0", "Hz", "green"],
+        ["图像判读", "阻尼带走机械能；欠阻尼才会反复越过平衡位置。"],
       ]);
       return;
     }
@@ -285,7 +287,7 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
       for (const kk of kinds) {
-        spot(ctx, P.X(t), P.Y(clamp(sol(kk.key, kk.bb, t), -0.6, 0.6)), 4, kk.c, pal.bg2);
+        probe(ctx, P.X(t), P.Y(clamp(sol(kk.key, kk.bb, t), -0.6, 0.6)), kk.c, 4);
       }
 
       // 图例：右上角，曲线在那里早已贴近零
@@ -295,12 +297,13 @@ export function create(st) {
       });
 
       st.readout([
-        ['劲度系数 k', fmt(k, 0) + ' N/m'],
-        ['固有角频率 ω₀', fmt(om0, 2) + ' rad/s'],
-        ['临界阻尼 b_c', fmt(bc, 2) + ' N·s/m'],
-        ['欠阻尼 b', fmt(0.2 * bc, 2) + ' N·s/m'],
-        ['过阻尼 b', fmt(2.5 * bc, 2) + ' N·s/m'],
-        ['时间窗', fmt(TM, 2) + ' s'],
+        ["劲度系数", fmt(k, 0), "k", "N/m", "indigo"],
+        ["固有角频率", fmt(om0, 2), "\\omega_0", "rad/s", "orange"],
+        ["临界阻尼", fmt(bc, 2), "b_c", "N\\,s/m", "green"],
+        ["欠阻尼", fmt(0.2 * bc, 2), "b", "N\\,s/m", "purple"],
+        ["过阻尼", fmt(2.5 * bc, 2), "b", "N\\,s/m", "indigo"],
+        ["时间窗", fmt(TM, 2), "", "s", "orange"],
+        ["图像判读", "欠阻尼振子往复越过平衡位置，临界与过阻尼振子从同侧返回。"],
       ]);
       return;
     }
@@ -343,37 +346,31 @@ export function create(st) {
         if (p[0] >= t - TWIN) pts.push([p[0] - off, clamp(p[1] / Ad, -3, 3)]);
       }
       if (pts.length > 1) poly(ctx, P2.X, P2.Y, pts, pal.blue, 2.2);
-      spot(ctx, P2.X(t - off), P2.Y(clamp(x / Ad, -3, 3)), 4.5, pal.orange, pal.bg2);
+      probe(ctx, P2.X(t - off), P2.Y(clamp(x / Ad, -3, 3)), pal.orange, 4.5);
 
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['位移 x', fmt(x, 3) + ' m'],
-        ['驱动端 x_s', fmt(Ad * Math.cos(om * t), 3) + ' m'],
-        ['固有频率 f₀', fmt(f0, 3) + ' Hz'],
-        ['驱动力频率 f', fmt(fd, 2) + ' Hz'],
-        ['稳态 X / A', fmt(Rf, 2)],
+        ["时间", fmt(t, 2), "t", "s", "indigo"],
+        ["位移", fmt(x, 3), "x", "m", "orange"],
+        ["驱动端", fmt(Ad * Math.cos(om * t), 3), "x_s", "m", "green"],
+        ["固有频率", fmt(f0, 3), "f_0", "Hz", "purple"],
+        ["驱动力频率", fmt(fd, 2), "f", "Hz", "indigo"],
+        ["稳态", fmt(Rf, 2), "X", "", "orange"],
+        ["图像判读", "过渡过程衰减后，物块按驱动频率振动。"],
       ]);
       return;
     }
 
     /* ── 共振曲线 ── */
     const g3 = { x: w * 0.1, y: h * 0.12, w: w * 0.8, h: h * 0.76 };
-    const P3 = panel(ctx, g3, [0, 2.5], [0, YMAX], pal, { xlab: 'f / Hz', ylab: 'X / A' });
-
-    // 曲线（超过纵轴上限的那一段不取样，分两段画）
-    const runs = [];
-    let run = [];
-    for (let i = 0; i <= 260; i++) {
-      const f = (2.5 * i) / 260;
-      const val = R(f);
-      if (val <= YMAX - 0.02) run.push([f, val]);
-      else if (run.length) {
-        runs.push(run);
-        run = [];
-      }
-    }
-    if (run.length) runs.push(run);
-    for (const rr of runs) poly(ctx, P3.X, P3.Y, rr, pal.blue, 2.4);
+    const peakFrequency = Math.sqrt(Math.max(0,om0*om0-2*beta*beta))/(2*Math.PI);
+    const peakRatio = R(peakFrequency);
+    const ymax = Math.max(7,Math.ceil(peakRatio*1.12));
+    const P3 = panel(ctx, g3, [0, 2.5], [0, ymax], pal, { xlab: 'f / Hz', ylab: 'X / A' });
+    const curve = Array.from({length:261},(_,i) => {
+      const f = 2.5*i/260;
+      return [f,R(f)];
+    });
+    poly(ctx,P3.X,P3.Y,curve,pal.blue,2.4);
 
     // 固有频率一条绿虚线
     ctx.save();
@@ -382,19 +379,19 @@ export function create(st) {
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(P3.X(f0), P3.Y(0));
-    ctx.lineTo(P3.X(f0), P3.Y(YMAX));
+    ctx.lineTo(P3.X(f0), P3.Y(ymax));
     ctx.stroke();
     ctx.restore();
     label(ctx, 'f₀', P3.X(f0) + 7, P3.Y(0) - 9, pal.green, 'left', 13);
 
     // 峰顶
-    if (Rpk <= YMAX - 0.02) {
-      spot(ctx, P3.X(f0), P3.Y(Rpk), 4.5, pal.purple, pal.bg2);
-      label(ctx, '共振', P3.X(f0) + 9, P3.Y(Rpk) + 4, pal.purple, 'left', 13);
+    if (peakFrequency > 0) {
+      probe(ctx, P3.X(peakFrequency), P3.Y(peakRatio), pal.purple, 4.5);
+      label(ctx, '共振', P3.X(peakFrequency) + 9, P3.Y(peakRatio) + 4, pal.purple, 'left', 13);
     }
 
     // 当前驱动频率：竖虚线 + 到纵轴的淡虚线
-    const rc = Math.min(R(fd), YMAX - 0.02);
+    const rc = R(fd);
     ctx.save();
     ctx.setLineDash([3, 4]);
     ctx.strokeStyle = pal.blue;
@@ -410,17 +407,19 @@ export function create(st) {
     ctx.lineTo(P3.X(fd), P3.Y(rc));
     ctx.stroke();
     ctx.restore();
-    spot(ctx, P3.X(fd), P3.Y(rc), 5, pal.orange, pal.bg2);
+    probe(ctx, P3.X(fd), P3.Y(rc), pal.orange, 5);
 
     st.readout([
-      ['固有频率 f₀', fmt(f0, 3) + ' Hz'],
-      ['固有角频率 ω₀', fmt(om0, 2) + ' rad/s'],
-      ['驱动力频率 f', fmt(fd, 2) + ' Hz'],
-      ['阻尼比 ζ', fmt(beta / om0, 3)],
-      ['X / A', fmt(R(fd), 2)],
-      ['峰高 X / A', fmt(Rpk, 2)],
+      ["固有频率", fmt(f0, 3), "f_0", "Hz", "indigo"],
+      ["固有角频率", fmt(om0, 2), "\\omega_0", "rad/s", "orange"],
+      ["驱动力频率", fmt(fd, 2), "f", "Hz", "green"],
+      ["阻尼比", fmt(beta / om0, 3), "\\zeta", "", "purple"],
+      ["幅值比", fmt(R(fd), 2), "X/A", "", "indigo"],
+      ["最大幅值比", fmt(peakRatio,2), "X/A", "", "orange"],
+      ["共振峰频率", peakFrequency > 0 ? fmt(peakFrequency,3) : '—', "f_r", "Hz", "purple"],
+      ["图像判读", peakFrequency > 0 ? "绿色虚线标出固有频率，紫点位于位移共振峰。" : "此时幅值比随频率增加而下降，没有正频率的共振峰。"],
     ]);
   }
 
-  return { frame, reset: () => { t = 0; hold = 0; x = X0; v = 0; hist = []; } };
+  return { frame, reset: () => { last = ''; } };
 }

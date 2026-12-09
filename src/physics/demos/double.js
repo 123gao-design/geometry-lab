@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 光4 光的干涉。
    杨氏双缝：两缝间距 d、屏距 L，屏上离中心 y 处的光程差 Δr ≈ dy/L。
    Δr = kλ 处加强，Δr = (k+½)λ 处减弱，条纹间距 Δx = Lλ/d。
@@ -5,7 +6,7 @@
    两条缝各发出一圈圈同相波峰，两组圆弧在某些方向上「峰对峰」、在另一些方向上
    「峰对谷」；右栏是屏上的强度曲线与彩色条纹本身。 */
 import { label, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 /** 波长 → 画面上用的颜色（近似可见光谱） */
 function wlColor(wl) {
@@ -24,9 +25,11 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .50, '双缝光路', '光强与条纹');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const lamN = clamp(fn(q.lam, 550), 400, 700);       // nm
@@ -46,7 +49,9 @@ export function create(st) {
     const Iof = y => Math.cos((Math.PI * dd * y) / (Lm * lam)) ** 2;
     const [cr, cg, cb] = wlColor(lamN);                 // 这一束光的颜色，波前与条纹共用
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ── 左栏：双缝到屏的光路 ───────────────────── */
     const xb = w * 0.26;
@@ -140,11 +145,11 @@ export function create(st) {
     ctx.strokeStyle = pal.green;
     ctx.beginPath(); ctx.moveTo(S2[0], S2[1]); ctx.lineTo(P[0], P[1]); ctx.stroke();
     ctx.restore();
-    spot(ctx, S1[0], S1[1], 3.4, pal.blue, pal.bg2);
-    spot(ctx, S2[0], S2[1], 3.4, pal.green, pal.bg2);
+    probe(ctx, S1[0], S1[1], pal.blue, 3.4);
+    probe(ctx, S2[0], S2[1], pal.green, 3.4);
     label(ctx, 'S₁', S1[0] - 8, S1[1] - 8, pal.blue, 'right', 13);
     label(ctx, 'S₂', S2[0] - 8, S2[1] + 16, pal.green, 'right', 13);
-    spot(ctx, P[0], P[1], 4.6, pal.orange, pal.bg2);
+    probe(ctx, P[0], P[1], pal.orange, 4.6);
     label(ctx, 'P', P[0] + 8, P[1] - 8, pal.orange, 'left', 14);
 
     // 缝距与屏距的标注
@@ -159,6 +164,7 @@ export function create(st) {
     label(ctx, `d = ${fmt(dmm, 2)} mm`, xb - 32, cy, pal.mut, 'right', 12);
     label(ctx, `L = ${fmt(Lm, 2)} m`, (xb + xs) / 2, h * 0.90 + 16, pal.mut, 'center', 12);
 
+    panels.chart();
     /* ── 右栏：屏上的强度与条纹 ─────────────────── */
     const Ymax = Math.max(0.5, (dxm * 1000) * 3.2);       // mm
     const rc = { x: w * 0.545, y: h * 0.10, w: w * 0.42, h: h * 0.48 };
@@ -182,7 +188,7 @@ export function create(st) {
       ctx.lineTo(g.X(ymm), rc.y + rc.h);
       ctx.stroke();
       ctx.restore();
-      spot(ctx, g.X(ymm), g.Y(Iof(dy)), 4.2, pal.orange, pal.bg2);
+      probe(ctx, g.X(ymm), g.Y(Iof(dy)), pal.orange, 4.2);
     }
     label(ctx, '屏上光强分布', rc.x + 2, rc.y - 14, pal.mut, 'left', 13);
 
@@ -214,19 +220,20 @@ export function create(st) {
     /* ── 读数 ───────────────────────────────────── */
     const bright = Math.abs(ord - Math.round(ord)) < 0.05;
     const dark = Math.abs(Math.abs(ord - Math.round(ord)) - 0.5) < 0.05;
+    panels.close();
     st.readout([
-      ['波长 λ', fmt(lamN, 0) + ' nm'],
-      ['双缝间距 d', fmt(dmm, 2) + ' mm'],
-      ['屏距 L', fmt(Lm, 2) + ' m'],
-      ['条纹间距 Δx = Lλ/d', fmt(dxm * 1000, 3) + ' mm'],
-      ['观察点位置 y', fmt(ymm, 2) + ' mm'],
-      ['光程差 Δr = dy/L', fmt(dr * 1e9, 1) + ' nm'],
-      ['级次 Δr/λ', fmt(ord, 3)],
-      ['该处', bright ? '亮纹（Δr = kλ）' : dark ? '暗纹（Δr = (k+½)λ）' : '介于亮暗之间'],
-      ['第一级亮纹 sinθ = λ/d', fmt(lam / dd, 4)],
-      ['Δx·d/L（即 λ）', fmt((dxm * dd / Lm) * 1e9, 1) + ' nm'],
+      ["波长", fmt(lamN, 0), "\\lambda", "nm", "indigo"],
+      ["双缝间距", fmt(dmm, 2), "d", "mm", "orange"],
+      ["屏距", fmt(Lm, 2), "L", "m", "green"],
+      ["条纹间距", fmt(dxm * 1000, 3), "\\Delta x", "mm", "purple"],
+      ["观察点位置", fmt(ymm, 2), "y", "mm", "indigo"],
+      ["光程差", fmt(dr * 1e9, 1), "\\Delta r", "nm", "orange"],
+      ["级次", fmt(ord, 3), "\\Delta r/\\lambda", "", "green"],
+      ["一级方向", fmt(lam / dd, 4), "\\sin\\theta_1", "", "purple"],
+      ["波长核验", fmt((dxm * dd / Lm) * 1e9, 1), "\\Delta x\\,d/L", "nm", "indigo"],
+      ["图像判读", bright ? '亮纹（Δr = kλ）' : dark ? '暗纹（Δr = (k+½)λ）' : '介于亮暗之间'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

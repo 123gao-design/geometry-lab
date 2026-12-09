@@ -4,8 +4,9 @@
    右栏画周期随轨道半径的变化 T = 2π√(r³/GM)：绿色横线是同步卫星的 24 小时，
    它与曲线的交点落在 r ≈ 6.6 个地球半径处。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const TAU = Math.PI * 2;
 const V1 = 7.905;            // km/s，r = R 时的圆轨道速度，即第一宇宙速度
@@ -18,7 +19,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const rr = clamp(nn(p.r, 2), 1.05, 8);
@@ -30,17 +31,19 @@ export function create(st) {
     const th = t * TAU;
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '地球与圆轨道', pal.ink, pal.indigo);
     const cx = sw * 0.5;
     const cy = h * 0.5;
-    const U = Math.min((sw * 0.42) / 8, (h * 0.40) / 8);   // 每个地球半径的像素
+    const U = Math.min(sw*.40, h*.35) / Math.max(3.1, rr);   // 每个地球半径的像素
     const R = rr * U;
 
     /* 轨道 */
@@ -100,13 +103,15 @@ export function create(st) {
     ctx.restore();
 
     /* ── 右：周期随轨道半径 —— 右 */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '周期与轨道半径', pal.ink, pal.green);
       const pw = w - px0 - 20;
       const ph = Math.min(300, Math.max(120, h - 150));
       const rect = {
         x: px0 + 26,
-        y: Math.max(46, (h - ph) / 2),
+        y: top + Math.max(46, (h - ph) / 2),
         w: Math.max(120, pw - 40),
         h: ph,
       };
@@ -134,7 +139,7 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
       label(ctx, '同步轨道 24 小时', rect.x + 10, y24 - 10, pal.green, 'left', 13);
-      spot(ctx, g.X(6.6), y24, 4, pal.green, pal.bg2);
+      probe(ctx, g.X(6.6), y24, pal.green, 4);
 
       /* 当前轨道 */
       const Tn = (T1 * Math.pow(rr, 1.5)) / 60;
@@ -148,16 +153,17 @@ export function create(st) {
       ctx.lineTo(g.ax, g.Y(Tn));
       ctx.stroke();
       ctx.restore();
-      spot(ctx, g.X(rr), g.Y(Tn), 4.6, pal.orange, pal.bg2);
+      probe(ctx, g.X(rr), g.Y(Tn), pal.orange, 4.6);
     }
 
     const Tm = T1 * Math.pow(rr, 1.5);
     st.readout([
-      ['轨道半径 r', fmt(rr, 2) + ' R'],
-      ['离地高度 h', fmt((rr - 1) * RE, 0) + ' km'],
-      ['线速度 v', fmt(vk, 2) + ' km/s'],
-      ['周期 T', Tm < 120 ? fmt(Tm, 1) + ' 分钟' : fmt(Tm / 60, 2) + ' 小时'],
-      ['向心加速度 a', fmt(9.8 / (rr * rr), 2) + ' m/s²'],
+      ["轨道半径", fmt(rr, 2), "r", "R_\\oplus", "indigo"],
+      ["离地高度", fmt((rr - 1) * RE, 0), "h", "km", "orange"],
+      ["速率", fmt(vk, 2), "v", "km/s", "green"],
+      ["周期", fmt(Tm, 1), "T", "min", "purple"],
+      ["向心加速度", fmt(9.8 / (rr * rr), 2), "a", "m/s²", "indigo"],
+      ["图像判读", "圆轨道越高，运行速率越小，绕行周期越长。"],
     ]);
   }
 

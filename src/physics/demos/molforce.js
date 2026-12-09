@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 图 热1b：分子间的作用力与分子势能。
    左栏两只分子按 r = RC + A·sin(2πT/9) 的节律一近一远地振动：r < r₀ 时斥力占优
    （橙箭头向外），r > r₀ 时引力占优（蓝箭头向内），r = r₀ 时两力相抵、合力为零。
@@ -6,7 +7,7 @@
    模型取 F = (r₀/r)^13 − (r₀/r)^7、Ep = (r₀/r)^12/12 − (r₀/r)^6/6，显示时分别乘 5 与 10，
    于是读数落成 10⁻¹² N 与 10⁻²¹ J 的量级。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const RC = 1.3;          // 振动的中心间距（r₀ 单位）
 const PERIOD = 9;        // 一个来回的时长，秒
@@ -21,9 +22,11 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .42, '分子对', '力与势能');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const amp = clamp(fn(q.amp, 0.35), 0.05, 0.45);
@@ -35,11 +38,13 @@ export function create(st) {
     const fv = 5 * Fof(r);      // 显示单位：10⁻¹² N
     const ev = 10 * Eof(r);     // 显示单位：10⁻²¹ J
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ── 左栏：两只分子 ───────────────────── */
     const cx = w * 0.235;
-    const y0 = h * 0.30;
+    const y0 = h * 0.36;
     const Rm = Math.min(w * 0.030, h * 0.062);
     const S = w * 0.135;                       // 每 r₀ 折合的像素长
     const sep = r * S;
@@ -47,8 +52,8 @@ export function create(st) {
     const xb = cx + sep / 2;
     const gap = sep - 2 * Rm;
 
-    spot(ctx, xa, y0, Rm, pal.purple, pal.bg2);
-    spot(ctx, xb, y0, Rm, pal.purple, pal.bg2);
+    probe(ctx, xa, y0, pal.purple, Rm);
+    probe(ctx, xb, y0, pal.purple, Rm);
     label(ctx, 'A', xa, y0, pal.bg2, 'center', 15);
     label(ctx, 'B', xb, y0, pal.bg2, 'center', 15);
 
@@ -86,20 +91,10 @@ export function create(st) {
 
     // 此刻的关系：斥力、引力还是相抵
     const near = Math.abs(fv) < 0.06;
-    const stat = near
-      ? 'r ≈ r₀：引力与斥力相抵，合力为零'
-      : fv > 0
-        ? 'r < r₀：斥力大于引力，分子相互推开'
-        : 'r > r₀：引力大于斥力，分子相互拉近';
-    label(ctx, stat, cx, h * 0.50, near ? pal.green : pal.ink, 'center', 14);
+    const stat = near ? '平衡附近' : fv > 0 ? '斥力占优' : '引力占优';
+    label(ctx, stat, cx, Math.max(yd+42,h*.76), near ? pal.green : pal.ink, 'center', 14);
 
-    const notes = [
-      '① r = r₀ 处合力为零，分子势能落到最低；',
-      '② 势能零点约定取在 r → ∞ 处；',
-      '③ r₀ 约 3.8 × 10⁻¹⁰ m，只有分子直径的量级。',
-    ];
-    notes.forEach((s, i) => label(ctx, s, w * 0.05, h * 0.60 + i * 23, pal.mut, 'left', 13));
-
+    panels.chart();
     /* ── 右栏：F–r 与 Ep–r ───────────────── */
     const rc1 = { x: w * 0.46, y: h * 0.10, w: w * 0.50, h: h * 0.36 };
     const rc2 = { x: w * 0.46, y: h * 0.60, w: w * 0.50, h: h * 0.32 };
@@ -176,7 +171,7 @@ export function create(st) {
     };
     ring(g1, rc1, rmin, 5 * Fof(rmin), pal.blue);
     ring(g2, rc2, 1, 10 * Eof(1), pal.purple);
-    label(ctx, '势能最低', g2.X(1) - 10, g2.Y(-0.95), pal.purple, 'right', 13);
+    label(ctx, '势能最低', g2.X(1) + 8, g2.Y(-1.09), pal.purple, 'left', 13);
 
     // 当前间距：绿色竖虚线 + 两枚跟着走的点
     const live = (g, rc, val, yr, color) => {
@@ -195,23 +190,23 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
       if (val > yr[1] || val < yr[0]) return;
-      spot(ctx, g.X(r), g.Y(val), 4.6, color, pal.bg2);
+      probe(ctx, g.X(r), g.Y(val), color, 4.6);
     };
     live(g1, rc1, fv, YR1, pal.orange);
     live(g2, rc2, ev, YR2, pal.purple);
 
     /* ── 读数 ───────────────────────────────── */
+    panels.close();
     st.readout([
-      ['分子间距 r', fmt(r, 2) + ' r₀'],
-      ['平衡距离 r₀', '≈ 3.8 × 10⁻¹⁰ m'],
-      ['此刻分子力', near ? 'r ≈ r₀，为零' : fv > 0 ? '斥力（r < r₀）' : '引力（r > r₀）'],
-      ['分子力 F', fmt(fv, 2) + ' × 10⁻¹² N'],
-      ['最大引力', '≈ 1.12 × 10⁻¹² N（r ≈ 1.09 r₀）'],
-      ['分子势能 Ep', fmt(ev, 2) + ' × 10⁻²¹ J'],
-      ['Ep 最低点', '−0.83 × 10⁻²¹ J（r = r₀）'],
-      ['势能零点', '取在 r → ∞ 处'],
+      ["分子间距", fmt(r, 2), "r", "r_0", "indigo"],
+      ["平衡距离", '0.38', "r_0", "nm", "orange"],
+      ["分子力", fmt(fv, 2), "F", "pN", "green"],
+      ["最大引力", '1.12', "|F|", "pN", "purple"],
+      ["分子势能", fmt(ev, 2), "E_p", "zJ", "indigo"],
+      ["最低势能", '-0.83', "E_{p,\\min}", "zJ", "orange"],
+      ["图像判读", near ? 'r ≈ r₀，为零' : fv > 0 ? '斥力（r < r₀）' : '引力（r > r₀）'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

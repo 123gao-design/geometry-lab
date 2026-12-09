@@ -1,3 +1,4 @@
+import { experimentPanels, experimentPlot, experimentLegend } from './experiment-display.js';
 /* 实12 误差与有效数字：
    左栏一把最小分度为 1 mm 的刻度尺，铅笔的左右两端各有一个读数，
    读数要估读到分度值的下一位（0.1 mm），末位因此是估出来的。
@@ -13,14 +14,14 @@ export function create(st) {
   let t = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const len = clamp(fn(q.len, 2.55), 1.5, 3);
     const n = clamp(Math.round(fn(q.n, 20)), 5, 40);
-    const pos = clamp(fn(q.pos, 0.87), 0.15, 3.9 - len);
+    const pos = clamp(fn(q.pos, 0.87), 0.4, 1.4);
 
     const key = [len, pos, n].join(',');
     if (key !== last) { last = key; t = 0; }
@@ -30,14 +31,15 @@ export function create(st) {
     }
     const shown = clamp(Math.floor(t / STEP) + 1, 1, n);
 
-    ctx.clearRect(0, 0, w, h);
+    const panels = experimentPanels(st, skyTime, 0.62, '铅笔与毫米尺', '重复测量的分布');
+    const { w, h } = panels;
 
     // ———— 左栏：刻度尺读数 ————
     const rx0 = w * 0.06;
     const rx1 = w * 0.60;
-    const span = 4;                     // 尺面展示 0–4 cm
+    const span = Math.max(4, Math.ceil(pos+len));                     // 尺面展示 0–4 cm
     const pxCm = (rx1 - rx0) / span;
-    const ry = h * 0.56;
+    const ry = h * 0.47;
     const a = pos, b = pos + len;
 
     ctx.save();
@@ -67,8 +69,6 @@ export function create(st) {
       label(ctx, String(k), rx0 + k * pxCm, ry + 28, pal.mut, 'center', 12);
     }
 
-    label(ctx, '刻度尺读数：末位是估读出来的', rx0, h * 0.20, pal.mut, 'left', 13);
-    label(ctx, '最小分度 1 mm，读数估读到 0.1 mm，所以读到小数点后两位（单位 cm）', rx0, h * 0.20 + 22, pal.faint, 'left', 12);
 
     // 铅笔
     const aPx = rx0 + a * pxCm;
@@ -77,7 +77,9 @@ export function create(st) {
     ctx.fillStyle = pal.blue;
     ctx.globalAlpha = 0.85;
     ctx.beginPath();
-    ctx.roundRect(aPx, ry - 36, bPx - aPx, 20, 4);
+    ctx.moveTo(aPx,ry-34); ctx.lineTo(bPx-12,ry-34);
+    ctx.lineTo(bPx,ry-25); ctx.lineTo(bPx-12,ry-17);
+    ctx.lineTo(aPx,ry-17); ctx.closePath();
     ctx.fill();
     ctx.restore();
     label(ctx, '铅笔', (aPx + bPx) / 2, ry - 26, pal.bg2, 'center', 12);
@@ -95,10 +97,11 @@ export function create(st) {
       ctx.restore();
     }
 
-    label(ctx, `a = ${fmt(a, 2)} cm`, aPx, ry + 62, pal.purple, 'center', 13);
-    label(ctx, `b = ${fmt(b, 2)} cm`, bPx, ry + 62, pal.purple, 'center', 13);
-    label(ctx, `L = b − a = ${fmt(len, 2)} cm`, (rx0 + rx1) / 2, ry + 88, pal.cyan, 'center', 14);
+    label(ctx, `a = ${fmt(a, 2)} cm`, aPx, ry + 49, pal.purple, 'center', 13);
+    label(ctx, `b = ${fmt(b, 2)} cm`, bPx, ry + 49, pal.purple, 'center', 13);
+    label(ctx, `L = b − a = ${fmt(len, 2)} cm`, (rx0 + rx1) / 2, ry + 73, pal.cyan, 'center', 14);
 
+    panels.chart();
     // ———— 右栏：反复测量的散布 ————
     const readOf = i => {
       const r = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
@@ -114,9 +117,9 @@ export function create(st) {
     const sd = shown > 1 ? Math.sqrt(ss / (shown - 1)) : 0;
     const uu = sd / Math.sqrt(Math.max(1, shown));
 
-    const rect = { x: w * 0.64, y: h * 0.14, w: w * 0.32, h: h * 0.68 };
+    const rect = experimentPlot(ctx, h);
     const g = panel(ctx, rect, [0.5, n + 0.5], [len - 0.15, len + 0.15], pal, {
-      xlab: '第几次', ylab: 'L / cm', nx: 4, ny: 6,
+      outsideLabels: true, xlab: '第几次', ylab: 'L / cm', nx: 4, ny: 6,
     });
 
     // 平均值的标准不确定度带
@@ -158,7 +161,6 @@ export function create(st) {
       ctx.fill();
     }
     ctx.restore();
-    label(ctx, '绿 真值 · 蓝 平均 · 橙带 ±u', rect.x + 10, rect.y + 42, pal.mut, 'left', 12);
 
     // 结果按不确定度定位数：u 取一位有效数字，平均值与它末位对齐
     const sigRound = (v, k) => {
@@ -175,19 +177,21 @@ export function create(st) {
     };
     const res = uR > 0 ? `(${fix(mean, dp)} ± ${fix(uR, dp)}) cm` : '—';
 
+    experimentLegend(ctx,h,[['真值',pal.green,true],['平均值',pal.blue],['误差带',pal.orange]]);
+    panels.close();
     st.readout([
-      ['左端读数 a', fmt(a, 2) + ' cm'],
-      ['右端读数 b', fmt(b, 2) + ' cm'],
-      ['长度 L = b − a', fmt(len, 2) + ' cm'],
-      ['已测次数', shown + ' / ' + n],
-      ['平均值', fix(mean, 3) + ' cm'],
-      ['标准差 σ', fmt(sd, 3) + ' cm'],
-      ['平均值的标准不确定度 σ/√n', uR > 0 ? fix(uR, dp) + ' cm' : '—'],
-      ['相对不确定度', mean > 0 && uR > 0 ? fmt((uR / mean) * 100, 2) + ' %' : '—'],
-      ['结果（按不确定度定位数）', res],
+      ["左端读数", fmt(a, 2), "a", "cm", "orange"],
+      ["右端读数", fmt(b, 2), "b", "cm", "orange"],
+      ["长度", fmt(len, 2), "L", "cm", "indigo"],
+      ["已测次数", shown + " / " + n, "", "", "indigo"],
+      ["平均值", fix(mean, 3), "\\bar x", "cm", "indigo"],
+      ["样本标准差", fmt(sd, 3), "s", "cm", "indigo"],
+      ["标准不确定度", uR > 0 ? fix(uR, dp) : '—', "u", "cm", "indigo"],
+      ["相对不确定度", mean > 0 && uR > 0 ? fmt((uR / mean)*100, 2) : '—', "u_r", "\\%", "indigo"],
+      ["测量结果", res],
       ['判读', '读数末位是估读位，多测几次末位还能再细一位'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset() { t = 0; } };
 }

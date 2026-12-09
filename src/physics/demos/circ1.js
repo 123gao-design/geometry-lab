@@ -5,6 +5,7 @@
    右栏把两个时刻的速度箭头平移到同一起点，绿色弦就是速度增量 Δv：
    它沿半径指向圆心，大小约等于 vΔθ，除以 Δt 即得 a = v²/r = ω²r。 */
 
+import { sceneHeading, observationPaper } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 
 const TAU = Math.PI * 2;
@@ -15,7 +16,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const r = clamp(num(p.r, 1.2), 0.4, 2.2);
@@ -35,14 +36,16 @@ export function create(st) {
     const Ff = mm * ac;                // 向心力
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '匀速圆周运动', pal.ink, pal.indigo);
     const cx = sw / 2;
     const cy = h / 2 + 6;
     const R = Math.min(sw * 0.30, h * 0.33);
@@ -127,12 +130,14 @@ export function create(st) {
     ctx.restore();
 
     /* ── 右：两个时刻的速度与它们的差 ── */
-    if (dual) {
-      const px0 = sw + 22;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 22;
+      sceneHeading(ctx, px0, top + 23, '两时刻的速度差', pal.ink, pal.green);
       const pw = Math.max(150, w - px0 - 16);
       const ox = px0 + pw * 0.46;
-      const oy = h * 0.55;
-      const Lv = Math.min(pw * 0.30, (h - 160) * 0.30, 92);
+      const oy = top + h * 0.47;
+      const Lv = Math.min(pw * 0.30, (h - 74) * 0.39, 92);
       const dTh = 0.44;
       const a1 = th;
       const a2 = th + dTh;
@@ -141,7 +146,7 @@ export function create(st) {
       const p1 = [ox + t1[0] * Lv, oy + t1[1] * Lv];
       const p2 = [ox + t2[0] * Lv, oy + t2[1] * Lv];
 
-      label(ctx, '两个时刻的速度', px0 + 4, 24, pal.mut, 'left', 13);
+
 
       /* 指向圆心的虚线：Δv 与它平行。只画到弦以里，把弦外那圈让给标签 */
       const am = th + dTh / 2;
@@ -186,17 +191,18 @@ export function create(st) {
       const my = (p1[1] + p2[1]) / 2 + um[1] * 24;
       label(ctx, 'Δv', mx, my, pal.purple, 'center', 13);
 
-      label(ctx, 'Δv 指向圆心', ox - Lv * 0.55, h - 58, pal.mut, 'left', 13);
-      label(ctx, 'Δv ≈ v·Δθ', ox - Lv * 0.55, h - 34, pal.mut, 'left', 13);
+      label(ctx, 'Δv 沿中间位置的半径向内', px0 + pw/2, top + h - 44, pal.mut, 'center', 13);
+      label(ctx, 'Δv ≈ v·Δθ', px0+pw/2, top + h - 23, pal.mut, 'center', 13);
     }
 
     st.readout([
-      ['周期 T', fmt(T, 2) + ' s'],
-      ['频率 f', fmt(1 / T, 2) + ' Hz'],
-      ['线速度 v = ωr', fmt(vv, 2) + ' m/s'],
-      ['向心加速度 a = ω²r', fmt(ac, 2) + ' m/s²'],
-      ['向心力 F = mω²r', fmt(Ff, 2) + ' N'],
-      ['转过角度 θ', fmt((th * 180) / Math.PI, 0) + '°'],
+      ["周期", fmt(T, 2), "T", "s", "indigo"],
+      ["频率", fmt(1 / T, 2), "f", "Hz", "orange"],
+      ["线速度", fmt(vv, 2), "v", "m/s", "green"],
+      ["向心加速度", fmt(ac, 2), "a", "m/s²", "purple"],
+      ["向心力", fmt(Ff, 2), "F", "N", "indigo"],
+      ["转角", fmt((th * 180) / Math.PI, 0), "\\theta", "°", "green"],
+      ["图像判读", "两根速度矢量等长，速度差沿两时刻之间的径向向内。"],
     ]);
   }
 

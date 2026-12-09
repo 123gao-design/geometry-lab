@@ -1,7 +1,7 @@
 <template>
   <ChPage :cur="4" no="D4" base="/conics/def" :chapters="DEF_CHAPTERS"
     title="统一定义：离心率决定曲线类型" sub="|PF| / d(P, l) = e —— 一个比值 e，区分全部三种曲线。"
-    :toc="[{ id: 'd4-def', t: '第二定义（统一定义）' }, { id: 'd4-board', t: 'e 的连续变形（图 D4）' }, { id: 'd4-board2', t: '三曲线同屏对比（图 D4b）' }, { id: 'd4-board3', t: 'e 如何塑形（图 D4c）' }, { id: 'd4-deriv1', t: '推导一 · 从第一定义长出第二定义' }, { id: 'd4-deriv2', t: '推导二 · 极坐标下的统一方程' }]">
+    :toc="[{ id: 'd4-def', t: '第二定义（统一定义）' }, { id: 'd4-board', t: 'e 的连续变形（图 D4）' }, { id: 'd4-cartesian', t: '以焦点为原点的统一方程' }, { id: 'd4-board2', t: '三曲线同屏对比（图 D4b）' }, { id: 'd4-board3', t: 'e 如何塑形（图 D4c）' }, { id: 'd4-deriv1', t: '推导一 · 从第一定义长出第二定义' }, { id: 'd4-deriv2', t: '推导二 · 极坐标下的统一方程' }]">
     <p>到现在为止三种曲线各有各的定义：椭圆管和、双曲线管差、抛物线管等距。能否用<strong>同一个定义</strong>统一全部三种？可以 —— 把抛物线的定义松开一格："距离相等"改成"距离成定比"，三种曲线立刻统一进同一个定义。</p>
     <div class="note good" id="d4-def"><strong>圆锥曲线的统一定义（第二定义）</strong>：平面内到定点 F 与定直线 l（F 不在 l 上）的距离之比为正常数 e 的点的轨迹，称为圆锥曲线。<strong>0 &lt; e &lt; 1 为椭圆，e = 1 为抛物线，e &gt; 1 为双曲线</strong>。e 即离心率，l 即准线。</div>
 
@@ -11,6 +11,17 @@
       拖动曲线上的 P，比较橙色实线 PF 和蓝色虚线 PQ。两段线的长度随 P 改变，比值始终等于当前离心率 e。
     </ConicFigure>
     <p>固定焦点和准线，令 e 从 1 的两侧趋近于 1。在固定的有限视窗中，可见曲线趋近抛物线。椭圆的远端顶点向左移出视窗，双曲线远支的顶点在 e 刚超过 1 时位于右侧视窗之外。</p>
+
+    <h3 class="sec" id="d4-cartesian">以焦点为原点的统一方程</h3>
+    <p>看图 D4 中的两段距离。把焦点 <Katex tex="F=(0,0)"/> 取作原点，正横轴从焦点垂直指向准线。设焦点到准线的距离为 <Katex tex="d>0"/>，准线的方程就是 <Katex tex="x=d"/>。曲线上一点 <Katex tex="P=(x,y)"/> 水平投影到准线上，垂足是图中的 <Katex tex="Q=(d,y)"/>。</p>
+    <Katex display tex="|PF|=\sqrt{x^2+y^2}"/>
+    <Katex display tex="|PQ|=|x-d|"/>
+    <p>离心率 <Katex tex="e"/> 规定了这两段距离的比。把 <Katex tex="|PF|=e|PQ|"/> 写成坐标，再将非负的两边平方：</p>
+    <Katex display tex="\sqrt{x^2+y^2}=e|x-d|"/>
+    <Katex display tex="\boxed{x^2+y^2=e^2(x-d)^2}"/>
+    <p>两边取非负平方根就能回到距离等式，所以准线两侧的点都已正确计入。将平方项按次数整理，得到</p>
+    <Katex display tex="(1-e^2)x^2+y^2+2e^2dx-e^2d^2=0."/>
+    <p>当 <Katex tex="0&lt;e&lt;1"/> 时，两项平方的系数同号，对应椭圆。当 <Katex tex="e=1"/> 时，横坐标的平方项消去，得 <Katex tex="y^2=-2d(x-d/2)"/>，抛物线向左开口。当 <Katex tex="e>1"/> 时，两个平方项异号，对应双曲线。保留含 <Katex tex="(x-d)^2"/> 的形式，还可以直接读出<router-link to="/conics/ch4#c4-polar-equation">焦点与准线的配极关系</router-link>。</p>
 
     <h3 class="sec" id="d4-board2">三种曲线同屏对比</h3>
     <p>如果只盯着默认画面，统一定义容易给人留下"椭圆专场"的印象。把三个 e 值并排摆开，用<strong>同一条极坐标法则、同一条扫描线</strong>同时作画，就能比较曲线闭合、伸向无穷和分成两支的区别。</p>

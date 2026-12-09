@@ -27,8 +27,8 @@
     <table>
       <tbody>
         <tr><th>特例</th><th>渐近线夹角 ψ</th><th>离心率 e</th><th>身份</th></tr>
-        <tr><td><Katex tex="a=0" />（y=b/x）</td><td>90°</td><td><Katex tex="\sqrt2" /></td><td>A4 母本回归（等轴）</td></tr>
-        <tr><td><Katex tex="a=1" />（y=x+1/x）</td><td>45°</td><td><Katex tex="\sqrt{4-2\sqrt2}\approx1.082" /></td><td>最经典的对勾</td></tr>
+        <tr><td><Katex tex="a=0" />（y=<Katex tex="b/x" />）</td><td>90°</td><td><Katex tex="\sqrt2" /></td><td>A4 母本回归（等轴）</td></tr>
+        <tr><td><Katex tex="a=1" />（y=x+<Katex tex="1/x" />）</td><td>45°</td><td><Katex tex="\sqrt{4-2\sqrt2}\approx1.082" /></td><td>最经典的对勾</td></tr>
         <tr><td><Katex tex="a\to\infty" /></td><td>→0°</td><td>→1</td><td>渐近线几乎平行：抛物线极限（D4 谱系末端）</td></tr>
       </tbody>
     </table>

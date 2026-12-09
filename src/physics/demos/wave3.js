@@ -3,8 +3,9 @@
    的加强线，竖直绿线是零级。衍射：左侧平面波穿过一条缝，缝后是
    从缝发出的圆波，缝越窄张角越大。多普勒：声源边发声边向右移动，
    前方的波面被压密、后方的被拉疏。 */
+import { electricPalette } from './electric-display.js';
+import { observationPaper, probe, strokePath } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 
 const D2R = Math.PI / 180;
 const V = 1; // 干涉与衍射档的波速（m/s）
@@ -22,7 +23,7 @@ export function create(st) {
     crests = [];
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -39,7 +40,8 @@ export function create(st) {
       reset();
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     /* ── 干涉 ─────────────────────────────── */
     if (mode === 'interf') {
@@ -102,6 +104,14 @@ export function create(st) {
         }
         if (top) label(ctx, 'n=' + n, top.x + 6, top.y, pal.green, 'left', 13);
       }
+      if (Math.abs(d / lam - Math.round(d / lam)) < 1e-8) {
+        ctx.beginPath();
+        for (const side of [-1, 1]) {
+          ctx.moveTo(P(side * d / 2, 0).x, cy);
+          ctx.lineTo(P(side * 2.7, 0).x, cy);
+        }
+        ctx.stroke();
+      }
       ctx.restore();
 
       // 两个波源
@@ -109,17 +119,18 @@ export function create(st) {
         [-d / 2, 'S₁', pal.blue],
         [d / 2, 'S₂', pal.orange],
       ]) {
-        spot(ctx, cx + sx * s, cy, 6, col, pal.ink);
+        probe(ctx, cx + sx * s, cy, col, 6);
         label(ctx, name, cx + sx * s, cy + 22, col, 'center', 14);
       }
       label(ctx, 'n=0', cx + 6, cy - 1.55 * s, pal.green, 'left', 13);
 
-      const ang = lam < d ? Math.asin(lam / d) / D2R : NaN;
+      const ang = lam <= d ? Math.asin(lam / d) / D2R : NaN;
       st.readout([
-        ['波长 λ', fmt(lam, 2) + ' m'],
-        ['波源间距 d', fmt(d, 2) + ' m'],
-        ['λ / d', fmt(lam / d, 2)],
-        ['第一级加强线偏角', Number.isFinite(ang) ? fmt(ang, 1) + ' °' : '无'],
+        ["波长", fmt(lam, 2), "\\lambda", "m", "indigo"],
+        ["源间距", fmt(d, 2), "d", "m", "orange"],
+        ["波长间距比", fmt(lam / d, 2), "\\lambda/d", "", "green"],
+        ["一级远场偏角", Number.isFinite(ang) ? fmt(ang,1) : '—', "\\theta_1", Number.isFinite(ang) ? "°" : "", "purple"],
+        ["图像判读", "同相波源在路程差为整波长的位置产生相长干涉。"],
       ]);
       return;
     }
@@ -129,73 +140,50 @@ export function create(st) {
       if (dt > 0) t += dt;
       const T = lam / V;
       const ph = (t / T) % 1;
-      const s = Math.min((w * 0.5) / 3.0, (h * 0.84) / 3.4);
-      const bxp = w * 0.4;
-      const cy = h * 0.5;
-      const yTop = h * 0.07;
-      const yBot = h * 0.93;
-      const half = (aw / 2) * s;
-
-      // 入射平面波（竖线）
+      const colors=electricPalette(pal);
+      const bxp=w*.31, cy=h*.32, top=27, bottom=h*.58;
+      const scale=Math.min((w-bxp-18)/2.6,(bottom-top)/2.35);
+      const half=aw*scale/2;
+      const th1=lam/aw, angle=Math.asin(Math.min(1,th1));
       ctx.save();
-      ctx.strokeStyle = pal.blue;
-      ctx.lineWidth = 1.2;
-      ctx.globalAlpha = 0.5;
-      for (let n = 0; n < 30; n++) {
-        const xx = bxp - (n + 1 - ph) * lam * s;
-        if (xx < w * 0.03) break;
-        ctx.beginPath();
-        ctx.moveTo(xx, yTop);
-        ctx.lineTo(xx, yBot);
-        ctx.stroke();
+      ctx.beginPath();ctx.rect(14,top,w-28,bottom-top);ctx.clip();
+      for(let x=bxp-(1-ph)*lam*scale;x>10;x-=lam*scale)
+        strokePath(ctx,[[x,top],[x,bottom]],colors.marker,1.1);
+      ctx.strokeStyle=colors.gold;ctx.lineWidth=1.4;
+      for(let r=ph*lam*scale;r<Math.hypot(w-bxp,bottom);r+=lam*scale) {
+        if(r<2) continue;
+        ctx.beginPath();ctx.arc(bxp,cy,r,-angle,angle);ctx.stroke();
+      }
+      if(th1<=1) for(const sign of [-1,1]) {
+        const len=w+h;
+        strokePath(ctx,[[bxp,cy],[bxp+len*Math.cos(angle),cy+sign*len*Math.sin(angle)]],colors.violet,1.3,[4,4]);
       }
       ctx.restore();
-
-      // 缝后的圆波：张角由缝宽决定
-      const th = Math.asin(clamp(lam / aw, 0, 1));
-      ctx.save();
-      ctx.strokeStyle = pal.orange;
-      ctx.lineWidth = 1.3;
-      ctx.globalAlpha = 0.6;
-      for (let n = 0; n * lam < 3.4; n++) {
-        const r = (n + ph) * lam * s;
-        if (r < 6) continue;
-        ctx.beginPath();
-        ctx.arc(bxp, cy, r, -th, th);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // 挡板
-      ctx.strokeStyle = pal.ink;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(bxp, yTop);
-      ctx.lineTo(bxp, cy - half);
-      ctx.moveTo(bxp, cy + half);
-      ctx.lineTo(bxp, yBot);
-      ctx.stroke();
-
-      // 缝宽标注
-      const ax = bxp - 16;
-      ctx.strokeStyle = pal.ink;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(ax, cy - half);
-      ctx.lineTo(ax, cy + half);
-      ctx.stroke();
-      label(ctx, 'a', ax - 6, cy + 5, pal.ink, 'right', 14);
-
-      arrow(ctx, w * 0.08, h * 0.14, w * 0.2, h * 0.14, pal.blue, 1.8);
-      label(ctx, '入射波', w * 0.205, h * 0.145, pal.blue, 'left', 13);
-      label(ctx, '衍射波', bxp + 26, cy - 1.1 * s, pal.orange, 'left', 13);
-
-      const th1 = lam / aw;
+      for(const [a,b] of [[top,cy-half],[cy+half,bottom]])
+        strokePath(ctx,[[bxp,a],[bxp,b]],pal.graphite,4);
+      label(ctx,'入射波',16,14,colors.marker,'left',14);
+      label(ctx,'中央波束示意',w-16,14,colors.gold,'right',14);
+      label(ctx,'a',bxp-7,cy,pal.ink,'right',14);
+      // 单缝均匀照明的远场强度，横坐标为观察方向。
+      const left=28,right=w-28,base=h-24,peak=h*.69;
+      const X=deg=>left+(right-left)*(deg+90)/180;
+      const points=Array.from({length:241},(_,i)=>{
+        const theta=-90+.75*i;
+        const beta=Math.PI*aw/lam*Math.sin(theta*D2R);
+        const intensity=beta===0?1:(Math.sin(beta)/beta)**2;
+        return [X(theta),base-(base-peak)*intensity];
+      });
+      strokePath(ctx,[[left,base],[right,base]],pal.graphite,.9);
+      strokePath(ctx,points,colors.marker,1.9);
+      label(ctx,'远场相对强度  I/I₀',left,h*.64,pal.ink,'left',13);
+      for(const deg of [-90,0,90]) label(ctx,deg+'°',X(deg),base+12,pal.mut,'center',12);
+      if(th1<=1) for(const sign of [-1,1]) probe(ctx,X(sign*angle/D2R),base,colors.violet,2.8);
       st.readout([
-        ['波长 λ', fmt(lam, 2) + ' m'],
-        ['缝宽 a', fmt(aw, 2) + ' m'],
-        ['λ / a', fmt(th1, 2)],
-        ['第一极小角', th1 >= 1 ? '不存在' : fmt(Math.asin(th1) / D2R, 1) + ' °'],
+        ["波长", fmt(lam, 2), "\\lambda", "m", "indigo"],
+        ["缝宽", fmt(aw, 2), "a", "m", "orange"],
+        ["波长缝宽比", fmt(th1, 2), "\\lambda/a", "", "green"],
+        ["首个极小角", th1 > 1 ? '—' : fmt(Math.asin(th1)/D2R,1), "\\theta_1", th1 > 1 ? "" : "°", "purple"],
+        ["图像判读", th1>1?"前向半空间内没有强度零点，中央波束展开到两侧。":"紫色点是两侧的第一极小；两点之间的角宽就是中央主瓣宽度。"],
       ]);
       return;
     }
@@ -250,7 +238,7 @@ export function create(st) {
 
     // 波源
     const sx = w * 0.03 + xs * s;
-    spot(ctx, sx, cy, 7, pal.orange, pal.ink);
+    probe(ctx, sx, cy, pal.orange, 7);
     label(ctx, '波源', sx, cy - 16, pal.orange, 'center', 13);
     if (vs > 0.02) arrow(ctx, sx + 10, cy + 16, sx + 10 + vs * 34, cy + 16, pal.orange, 2);
     else label(ctx, 'v = 0', sx + 12, cy + 22, pal.orange, 'left', 13);
@@ -273,12 +261,13 @@ export function create(st) {
     const fF = f * VW / Math.max(VW - vs, 0.2);
     const fB = f * VW / (VW + vs);
     st.readout([
-      ['波长 λ', fmt(lam, 2) + ' m'],
-      ['波速 v', fmt(VW, 1) + ' m/s'],
-      ['声源速度', fmt(vs, 1) + ' m/s'],
-      ['前方频率', fmt(fF, 2) + ' Hz'],
-      ['后方频率', fmt(fB, 2) + ' Hz'],
-      ['前方波长', fmt((VW - vs) / f, 2) + ' m'],
+      ["静止源波长", fmt(lam, 2), "\\lambda", "m", "indigo"],
+      ["波速", fmt(VW, 1), "v", "m/s", "orange"],
+      ["源速", fmt(vs, 1), "u", "m/s", "green"],
+      ["前方频率", fmt(fF, 2), "f_+", "Hz", "purple"],
+      ["后方频率", fmt(fB, 2), "f_-", "Hz", "indigo"],
+      ["前方波长", fmt((VW - vs) / f, 2), "\\lambda_+", "m", "green"],
+      ["图像判读", "声源前方的波峰更密，后方更疏；静止时两边频率相等。"],
     ]);
   }
 

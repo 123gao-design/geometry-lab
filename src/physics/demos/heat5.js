@@ -1,24 +1,16 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 热5 热力学第二定律与能量守恒。
    两档：① 热机——高温热源 T₁ 供热 Q₁，热机对外做功 W，余下的 Q₂ 排向低温热源 T₂；
         实际热机的效率只有卡诺效率 1 − T₂/T₁ 的八五折，η 永远越不过这条上限。
         ② 扩散——抽走隔板后分子自发铺满两半，读数给「全部回到左半」的概率 2^-N。
    热量取 J，Q₁ 固定 400 J，读数栏可以逐项相减核对。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const Q1 = 400; // 每循环从高温热源吸的热（J）
 const NET = 0.85; // 实际效率与卡诺效率之比
 const OPEN = 1.2; // 抽走隔板的时刻（s）
 const WIN = 25; // 右栏的时间窗口（s）
-
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const sup = n => String(n).split('').map(d => SUP[+d]).join('');
-
-/** 概率写成 6.0×10⁻⁸ 的形状（读数栏用） */
-function probTxt(p) {
-  const [mb, ex] = p.toExponential(1).split('e');
-  return mb + '×10⁻' + sup(Math.abs(Number(ex)));
-}
 
 export function create(st) {
   let last = '';
@@ -85,9 +77,11 @@ export function create(st) {
     return nl;
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .50, st.params.mode === 'mix' ? '扩散容器' : '热机', st.params.mode === 'mix' ? '左半空间的分子数' : '效率与冷源温度');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'mix' ? 'mix' : 'eng';
@@ -102,7 +96,9 @@ export function create(st) {
     }
 
     if (dt > 0) t += dt;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     if (mode === 'eng') {
       wheel += dt * 2.4;
@@ -184,6 +180,7 @@ export function create(st) {
       }
       ctx.restore();
 
+      panels.chart();
       /* ── 右栏：效率随低温热源温度的变化 ───────────────── */
       const r = { x: w * 0.57, y: h * 0.16, w: w * 0.39, h: h * 0.62 };
       const g = panel(ctx, r, [250, 420], [0, 1], pal, { xlab: 'T₂/K', nx: 4, ny: 5 });
@@ -192,20 +189,22 @@ export function create(st) {
       for (let x = 250; x <= 420.001; x += 2) carnot.push([x, 1 - x / T1]);
       poly(ctx, g.X, g.Y, carnot, pal.orange, 2.2);
       poly(ctx, g.X, g.Y, [[250, eta], [420, eta]], pal.green, 1.6, [5, 4]);
-      spot(ctx, g.X(T2), g.Y(etaC), 5, pal.orange, pal.bg2);
-      spot(ctx, g.X(T2), g.Y(eta), 5, pal.green, pal.bg2);
+      probe(ctx, g.X(T2), g.Y(etaC), pal.orange, 5);
+      probe(ctx, g.X(T2), g.Y(eta), pal.green, 5);
       label(ctx, '卡诺上限 η = 1 − T₂/T₁', r.x + 10, r.y + 15, pal.orange, 'left', 14);
       label(ctx, '实际效率 η', r.x + 10, r.y + 36, pal.green, 'left', 14);
 
+      panels.close();
       st.readout([
-        ['高温热源 T₁', fmt(T1, 0) + ' K'],
-        ['低温热源 T₂', fmt(T2, 0) + ' K'],
-        ['吸热 Q₁', fmt(Q1, 0) + ' J'],
-        ['对外做功 W', fmt(W, 0) + ' J'],
-        ['放热 Q₂', fmt(Q2, 0) + ' J'],
-        ['实际效率 η', fmt(eta, 3)],
-        ['卡诺上限 η_c', fmt(etaC, 3)],
-        ['η_c − η', fmt(etaC - eta, 3)],
+        ["高温热源", fmt(T1, 0), "T_1", "K", "indigo"],
+        ["低温热源", fmt(T2, 0), "T_2", "K", "orange"],
+        ["吸热", fmt(Q1, 0), "Q_1", "J", "green"],
+        ["对外做功", fmt(W, 0), "W", "J", "purple"],
+        ["放热", fmt(Q2, 0), "Q_2", "J", "indigo"],
+        ["实际效率", fmt(eta, 3), "\\eta", "", "orange"],
+        ["卡诺上限", fmt(etaC, 3), "\\eta_c", "", "green"],
+        ["效率差", fmt(etaC - eta, 3), "\\eta_c-\\eta", "", "purple"],
+        ["图像判读", "热机吸收的热量分为对外做功与排向冷源的热量。"],
       ]);
       return;
     }
@@ -244,6 +243,7 @@ export function create(st) {
       }
     }
 
+    panels.chart();
     const r = { x: w * 0.56, y: h * 0.16, w: w * 0.4, h: h * 0.6 };
     const g = panel(ctx, r, [0, WIN], [0, nN], pal, { xlab: 't/s', ylab: 'n左', nx: 5, ny: 4 });
     const off = Math.max(0, t - WIN);
@@ -251,16 +251,18 @@ export function create(st) {
     poly(ctx, g.X, g.Y, pts, pal.blue, 2);
     poly(ctx, g.X, g.Y, [[0, nN / 2], [WIN, nN / 2]], pal.faint, 1.4, [5, 4]);
     label(ctx, '平衡：两半各占一半', r.x + r.w - 8, r.y + 15, pal.faint, 'right', 13);
-    if (pts.length) spot(ctx, g.X(pts[pts.length - 1][0]), g.Y(nl), 5, pal.blue, pal.bg2);
+    if (pts.length) probe(ctx, g.X(pts[pts.length - 1][0]), g.Y(nl), pal.blue, 5);
 
+    panels.close();
     st.readout([
-      ['左半分子数', String(nl)],
-      ['右半分子数', String(mols.length - nl)],
-      ['分子总数 N', String(mols.length)],
-      ['全部回到左半的概率', '2⁻' + sup(mols.length) + ' ≈ ' + probTxt(Math.pow(2, -mols.length))],
-      ['观测时间 t', fmt(t, 1) + ' s'],
+      ["时间", fmt(t, 1), "t", "s", "indigo"],
+      ["左半分子数", String(nl), "", "", "indigo"],
+      ["右半分子数", String(mols.length - nl), "", "", "orange"],
+      ["分子总数", String(mols.length), "N", "", "green"],
+      ["全在左半概率", '2^{-' + mols.length + '}', "P", "", "purple"],
+      ["图像判读", "平衡后两半的计数仍有涨落。"],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

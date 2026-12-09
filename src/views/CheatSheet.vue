@@ -2,13 +2,13 @@
   <div>
     <div class="chapter-head">
       <h1>定理速查总览</h1>
-      <p class="sub">把二十三个模块 380 条的核心结论收进一张总表：每张卡片一条定理/判据 + 一句话用法，点进去看完整推导、易错点与实验台 —— 考前最后一遍复习用 Ctrl+P 打印（公式保留、控件不印）。</p>
-      <div class="readall">二十三个模块 · 106 小节 · 380 条（集合与常用逻辑 12 + 函数与微积分初步 35 + 不等式 15 + 三角与三角形 23 + 向量与复数 17 + 数列 20 + 直线与圆 13 + 极坐标与参数方程 10 + 圆锥曲线 34 + 立体几何 10 + 组合与二项式 9 + 概率与统计 19 + 数值计算 10 + 线性代数初步 14 + 一元函数微积分 33 + 空间解析几何 12 + 多元函数微积分 18 + 复变函数 12 + 初等数论 13 + 拓扑学基础 12 + 分形几何 11 + 高等几何（射影几何） 11 + 抽象代数 17）</div>
+      <p class="sub">把二十三个模块 390 条的核心结论收进一张总表：每张卡片一条定理/判据 + 一句话用法，点进去看完整推导、易错点与实验台 —— 考前最后一遍复习用 Ctrl+P 打印（公式保留、控件不印）。</p>
+      <div class="readall">二十三个模块 · 108 小节 · 390 条（集合与常用逻辑 12 + 函数与微积分初步 39 + 不等式 15 + 三角与三角形 23 + 向量与复数 17 + 数列 20 + 直线与圆 13 + 极坐标与参数方程 10 + 圆锥曲线 40 + 立体几何 10 + 组合与二项式 9 + 概率与统计 19 + 数值计算 10 + 线性代数初步 14 + 一元函数微积分 33 + 空间解析几何 12 + 多元函数微积分 18 + 复变函数 12 + 初等数论 13 + 拓扑学基础 12 + 分形几何 11 + 高等几何（射影几何） 11 + 抽象代数 17）</div>
     </div>
 
     <h3 class="sec">集合与常用逻辑 · 一 集合的语言</h3>
     <div class="topic-grid">
-      <router-link class="topic-card" to="/sets/j1"><span class="tag">J1</span><h3>元素与集合</h3><p class="fx"><Katex tex="\mathbb{N}\subset\mathbb{Z}\subset\mathbb{Q}\subset\mathbb{R}" /></p><p>三性立规矩（确定、互异、无序）；0∈ℕ，22/7 只是 π 的近似。</p></router-link>
+      <router-link class="topic-card" to="/sets/j1"><span class="tag">J1</span><h3>元素与集合</h3><p class="fx"><Katex tex="\mathbb{N}\subset\mathbb{Z}\subset\mathbb{Q}\subset\mathbb{R}" /></p><p>三性立规矩（确定、互异、无序）；0∈ℕ，<Katex tex="22/7" /> 只是 π 的近似。</p></router-link>
       <router-link class="topic-card" to="/sets/j2"><span class="tag">J2</span><h3>描述法三部件</h3><p class="fx"><Katex tex="A=\{x\in U\mid P(x)\}" /></p><p>代表元 + 前置集合 + 条件；三种代表元 {x|…}、{y|…}、{(x,y)|…} 别认错。</p></router-link>
     </div>
 
@@ -55,7 +55,7 @@
     <h3 class="sec">三角函数与三角形 · 四 图象与性质</h3>
     <div class="topic-grid">
       <router-link class="topic-card" to="/trig/w1"><span class="tag">W1</span><h3>正弦五点法</h3><p class="fx"><Katex tex="(0,0),\Bigl(\tfrac{\pi}{2},1\Bigr),(\pi,0),\Bigl(\tfrac{3\pi}{2},-1\Bigr),(2\pi,0)" /></p><p>单位圆滚动展开、纵坐标摊平成波；五点定一档「升峰降谷升」，<Katex tex="T=2\pi"/>。</p></router-link>
-      <router-link class="topic-card" to="/trig/w2"><span class="tag">W2</span><h3>余弦平移等价</h3><p class="fx"><Katex tex="\cos x=\sin\Bigl(x+\tfrac{\pi}{2}\Bigr)" /></p><p>sin 左移 π/2 得 cos；五点错位半周期、偶函数关于 y 轴对称。</p></router-link>
+      <router-link class="topic-card" to="/trig/w2"><span class="tag">W2</span><h3>余弦平移等价</h3><p class="fx"><Katex tex="\cos x=\sin\Bigl(x+\tfrac{\pi}{2}\Bigr)" /></p><p>sin 左移 <Katex tex="\pi/2" /> 得 cos；五点错位半周期、偶函数关于 y 轴对称。</p></router-link>
       <router-link class="topic-card" to="/trig/w3"><span class="tag">W3</span><h3>正切断口</h3><p class="fx"><Katex tex="\tan(\pi+\alpha)=\tan\alpha,\quad x\neq\tfrac{\pi}{2}+k\pi" /></p><p>断口=竖直渐近线、断笔成支；每支 <Katex tex="-\infty\to+\infty"/> 单调升，周期 <Katex tex="\pi"/> 不是 <Katex tex="2\pi"/>。</p></router-link>
     </div>
 
@@ -67,7 +67,7 @@
 
     <h3 class="sec">三角函数与三角形 · 六 和差公式</h3>
     <div class="topic-grid">
-      <router-link class="topic-card" to="/trig/m1"><span class="tag">M1</span><h3>和差公式全体</h3><p class="fx"><Katex tex="\cos(\alpha-\beta)=\cos\alpha\cos\beta+\sin\alpha\sin\beta" /></p><p>弦长两种表达式（坐标距离 vs 余弦定理）推出；sin 靠 π/2 互配换名派生、tan 相除而来 —— 分母 1−tanαtanβ=0 时排除。</p></router-link>
+      <router-link class="topic-card" to="/trig/m1"><span class="tag">M1</span><h3>和差公式全体</h3><p class="fx"><Katex tex="\cos(\alpha-\beta)=\cos\alpha\cos\beta+\sin\alpha\sin\beta" /></p><p>弦长两种表达式（坐标距离 vs 余弦定理）推出；sin 靠 <Katex tex="\pi/2" /> 互配换名派生、tan 相除而来 —— 分母 1−tanαtanβ=0 时排除。</p></router-link>
     </div>
 
     <h3 class="sec">三角函数与三角形 · 七 倍角与升降幂</h3>
@@ -155,8 +155,18 @@
       <router-link class="topic-card" to="/conics/ch4"><span class="tag">六4</span><h3>极点与极线</h3><p class="fx"><Katex tex="\overrightarrow{OP}\cdot\overrightarrow{OQ}=R^2" /></p><p>圆的情形：Q 沿 P 的极线 —— 极线⊥OP，距离倒数记录。</p></router-link>
       <router-link class="topic-card" to="/conics/ch5"><span class="tag">六5</span><h3>配极原则与齐次坐标</h3><p class="fx"><Katex tex="\ell=AP,\quad P=A^{-1}\ell" /></p><p>矩阵对称性给出 La Hire 互易，共线点的极线共点。</p></router-link>
       <router-link class="topic-card" to="/conics/ch6"><span class="tag">六6</span><h3>Pascal 与 Brianchon</h3><p class="fx"><Katex tex="\text{六点对边交点共线}" /></p><p>Pascal 线的极点就是 Brianchon 点。相邻点可取切线极限，平行对边交于无穷远。</p></router-link>
-      <router-link class="topic-card" to="/conics/ch7"><span class="tag">六7</span><h3>Pascal 与 Brianchon 的自对偶推广</h3><p class="fx"><Katex tex="\text{内接}\iff\text{共线}\iff\text{共点}\iff\text{外切}" /></p><p>配极互换六边形的内接与外切。两条圆锥曲线关于同一基准曲线互为共轭。</p></router-link>
+      <router-link class="topic-card" to="/conics/ch7"><span class="tag">六7</span><h3>Pascal 与 Brianchon 的自对偶</h3><p class="fx"><Katex tex="\text{内接}\iff\text{共线}\iff\text{共点}\iff\text{外切}" /></p><p>配极互换六边形的内接与外切。两条圆锥曲线关于同一基准曲线互为共轭。</p></router-link>
       <router-link class="topic-card" to="/conics/ch8"><span class="tag">六8</span><h3>用配极解定点与轨迹题</h3><p>动点沿定直线运动，切点弦经过这条直线的极点。反求交点轨迹还要检验实切线的存在条件。</p></router-link>
+    </div>
+
+    <h3 class="sec">圆锥曲线 · 七 二级结论与综合构图</h3>
+    <div class="topic-grid">
+      <router-link class="topic-card" to="/conics/syn1"><span class="tag">综1</span><h3>从等距构造到焦点反射</h3><p>折叠定圆构造曲线，用反射证明垂足、内心和两焦点到切线的距离关系。</p></router-link>
+      <router-link class="topic-card" to="/conics/syn2"><span class="tag">综2</span><h3>焦点弦的倒数和与中点定点</h3><p>从带符号的焦半径推导弦长，并判断换一个内点后哪些定值依然成立。</p></router-link>
+      <router-link class="topic-card" to="/conics/syn3"><span class="tag">综3</span><h3>从焦点到一般极点</h3><p>移动两弦的公共点，从共线、垂直到角平分逐层检查焦点条件。</p></router-link>
+      <router-link class="topic-card" to="/conics/syn4"><span class="tag">综4</span><h3>调和关系中的平分与平行</h3><p>用同一个换端点对合解释中点、平行线和斜率等差，并把角平分推广到轴外。</p></router-link>
+      <router-link class="topic-card" to="/conics/syn5"><span class="tag">综5</span><h3>弦的方向与中点轨迹</h3><p>区分固定方向与固定过点，从点差方程反作实弦，确定轨迹的可达范围。</p></router-link>
+      <router-link class="topic-card" to="/conics/syn6"><span class="tag">综6</span><h3>直角、点积与斜边定点</h3><p>从韦达定理求点积的定值，再用一对正交方向寻找斜边的公共点。</p></router-link>
     </div>
 
     <h3 class="sec">函数与微积分初步 · 一 从映射到函数</h3>
@@ -216,6 +226,14 @@
       <router-link class="topic-card" to="/functions/v6"><span class="tag">V6</span><h3>泰勒（麦克劳林）展开</h3><p class="fx"><Katex tex="P_n(x)=\sum_{k=0}^{n}\dfrac{f^{(k)}(0)}{k!}\,x^k" /></p><p>多项式逐阶匹配导数：<Katex tex="e^x=\sum x^k/k!"/>，<Katex tex="e=\sum 1/k!\approx 2.71828"/>；<Katex tex="\ln(1+x)"/> 半径 1。</p></router-link>
       <router-link class="topic-card" to="/functions/v7"><span class="tag">V7</span><h3>求和公式与定积分</h3><p class="fx"><Katex tex="\sum k^2=\dfrac{n(n+1)(2n+1)}{6}" /></p><p>÷<Katex tex="n^3"/> 铺回 [0,1]：<Katex tex="R_n=1/3+1/(2n)+1/(6n^2)\to 1/3"/> —— 积分是求和的极限。</p></router-link>
       <router-link class="topic-card" to="/functions/v8"><span class="tag">V8</span><h3>牛顿–莱布尼茨公式</h3><p class="fx"><Katex tex="\int_a^b f=F(b)-F(a)" /></p><p><Katex tex="F'=f"/> 让面积变求导逆题；原函数带 <Katex tex="\pm C"/>，差值自消。</p></router-link>
+    </div>
+
+    <h3 class="sec">函数与微积分初步 · 七 导数及其应用</h3>
+    <div class="topic-grid">
+      <router-link class="topic-card" to="/functions/d1"><span class="tag">D1</span><h3>极值点偏移与水平弦</h3><p class="fx"><Katex tex="m-c=(R-L)/2"/></p><p>比较两根到极值点的距离，确定弦中点的位置。</p></router-link>
+      <router-link class="topic-card" to="/functions/d2"><span class="tag">D2</span><h3>对称差与镜像根</h3><p class="fx"><Katex tex="D(t)=f(c+t)-f(c-t)"/></p><p>在谷底两侧比较等距点，再用单调性判断哪一侧的等高根更远。</p></router-link>
+      <router-link class="topic-card" to="/functions/d3"><span class="tag">D3</span><h3>等高消参与均值不等式</h3><p class="fx"><Katex tex="\sqrt{ab}<1<(a+b)/2"/></p><p>对数模型的两根满足对数差等于根差，可用比值换元或中点配对估计根的位置。</p></router-link>
+      <router-link class="topic-card" to="/functions/d4"><span class="tag">D4</span><h3>参数偏移与根和、根积</h3><p class="fx"><Katex tex="S-2=\lambda h,\quad P-1=(\lambda-1)h"/></p><p>有理函数模型中，根和、根积与倒数和有各自的分界参数。改变对数平方模型的尺度，还能翻转根和与根积的大小关系。</p></router-link>
     </div>
 
     <h3 class="sec">不等式 · 一 性质与比较</h3>
@@ -514,7 +532,7 @@
     <div class="topic-grid">
       <router-link class="topic-card" to="/numeric/a1"><span class="tag">逼1</span><h3>泰勒多项式与余项界</h3><p class="fx"><Katex tex="P_n=\sum_{k=0}^{n}\frac{f^{(k)}(x_0)}{k!}(x-x_0)^k,\qquad |R_n|\le\frac{M}{(n+1)!}|x-x_0|^{n+1}" /></p><p>逐阶对齐导数就得到泰勒多项式；余项界随阶数迅速变小，但只在展开点附近可靠，向外按幂次放大。</p></router-link>
       <router-link class="topic-card" to="/numeric/a2"><span class="tag">逼2</span><h3>插值多项式与龙格现象</h3><p class="fx"><Katex tex="P_n(x)=\sum_i y_i\prod_{j\ne i}\frac{x-x_j}{x_i-x_j}" /></p><p>插值多项式穿过全部节点且唯一；等距节点加密时两端振荡发散（龙格现象），改取端点较密的切比雪夫节点即可压住。</p></router-link>
-      <router-link class="topic-card" to="/numeric/a3"><span class="tag">逼3</span><h3>数值积分：梯形与辛普森</h3><p class="fx"><Katex tex="T_n\sim h^2,\qquad S_n\sim h^4" /></p><p>梯形把每段换成直线，误差与 <Katex tex="f''"/> 成正比；辛普森每两段配一条抛物线，低于三次的多项式精确成立。段数翻倍，误差分别降到 1/4 与 1/16。</p></router-link>
+      <router-link class="topic-card" to="/numeric/a3"><span class="tag">逼3</span><h3>数值积分：梯形与辛普森</h3><p class="fx"><Katex tex="T_n\sim h^2,\qquad S_n\sim h^4" /></p><p>梯形把每段换成直线，误差与 <Katex tex="f''"/> 成正比；辛普森每两段配一条抛物线，低于三次的多项式精确成立。段数翻倍，误差分别降到 <Katex tex="1/4" /> 与 <Katex tex="1/16" />。</p></router-link>
     </div>
 
     <h3 class="sec">线性代数初步 · 一 行列式</h3>

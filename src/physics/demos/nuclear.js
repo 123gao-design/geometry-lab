@@ -1,3 +1,4 @@
+import { observationPaper } from './motion-display.js';
 /* 原5 核反应与核能。
    两档：比结合能档按半经验公式铺出 E/A 随质量数 A 的曲线，拖 A 读这一种核的比结合能、
    总结合能与质量亏损，裂变与聚变都朝铁峰爬升；链式反应档按增殖系数 k 画出逐代增殖的中子树，
@@ -46,7 +47,7 @@ function big(v) {
 export function create(st) {
   let T = 0, last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -60,7 +61,8 @@ export function create(st) {
     if (key !== last) { last = key; T = 0; }
     if (dt > 0) T += dt;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
 
     /* ══ 比结合能曲线 ═════════════════════════════════ */
     if (!chain) {
@@ -115,14 +117,14 @@ export function create(st) {
       const zone = A < 30 ? '轻核区' : A < 100 ? '中等核（靠近铁峰）' : '重核区';
 
       st.readout([
-        ['质量数 A', String(A)],
-        ['核电荷数 Z（稳定核近似）', fmt(zOf(A), 1)],
-        ['比结合能 E/A', fmt(bx, 2) + ' MeV'],
-        ['总结合能 E', fmt(bt, 1) + ' MeV'],
-        ['对应质量亏损 Δm = E/c²', fmt(bt / U_EV, 3) + ' u'],
-        ['铁峰比结合能', fmt(PEAK.B, 2) + ' MeV（A≈' + PEAK.A + '）'],
-        ['离铁峰还差', fmt(PEAK.B - bx, 2) + ' MeV / 每核子'],
-        ['所在区块', zone],
+        ["质量数", String(A), "A", "", "indigo"],
+        ["核电荷数 Z", fmt(zOf(A), 1), "", "", "orange"],
+        ["比结合能", fmt(bx, 2), "E/A", "MeV", "green"],
+        ["总结合能", fmt(bt, 1), "E", "MeV", "purple"],
+        ["对应质量亏损", fmt(bt / U_EV, 3), "\\Delta m", "u", "indigo"],
+        ["铁峰比结合能", fmt(PEAK.B,2), "", "MeV", "orange"],
+        ["离铁峰还差", fmt(PEAK.B-bx,2), "", "MeV", "green"],
+        ["图像判读", zone],
       ]);
       return;
     }
@@ -185,12 +187,12 @@ export function create(st) {
       }
       // 行标
       const tag = m > d ? `第 ${g} 代 · ${big(m)} 个${d < m ? '（只画前 ' + d + '）' : ''}` : `第 ${g} 代 · ${big(m)} 个`;
-      label(ctx, tag, x0 - 10, y + 4, g === cur ? pal.orange : pal.mut, 'right', 12);
+      label(ctx, w < 540 ? ('第 '+g+' 代 · '+big(m)) : tag, x0 - 10, y + 4, g === cur ? pal.orange : pal.mut, 'right', 14);
     }
 
     // 首行标注中子源
     label(ctx, '中子', cx, y0 - 14, pal.orange, 'center', 12);
-    label(ctx, '每一次裂变放出若干个中子，中子又去引发下一次裂变', w * 0.5, h * 0.94, pal.mut, 'center', 12);
+    label(ctx, '中子引发下一代裂变', w * 0.5, h * 0.94, pal.mut, 'center', 12);
 
     let cum = 0;
     for (let g = 0; g < cur; g++) cum += gens[g];
@@ -198,15 +200,15 @@ export function create(st) {
     const judge = k > 1.001 ? 'k > 1，链式反应持续' : k > 0.999 ? 'k = 1，恰好临界' : 'k < 1，反应逐渐熄灭';
 
     st.readout([
-      ['增殖系数 k', fmt(k, 1)],
-      ['已到第几代', String(cur)],
-      ['这一代中子数', big(gens[cur])],
-      ['累计裂变次数', big(cum)],
-      ['累计放出能量', big(cum * E_PER) + ' MeV'],
-      ['折合焦耳', cum > 0 ? big(cum * E_PER * 1.602e-13) + ' J' : '—'],
-      ['判读', judge],
+      ["增殖系数", fmt(k, 1), "k", "", "indigo"],
+      ["已到第几代", String(cur), "", "", "orange"],
+      ["这一代中子数", big(gens[cur]), "", "", "green"],
+      ["累计裂变次数", big(cum), "", "", "purple"],
+      ["累计放出能量", big(cum * E_PER), "", "MeV", "indigo"],
+      ["折合焦耳", cum > 0 ? big(cum * E_PER * 1.602e-13) : '—', "", "J", "orange"],
+      ["图像判读", judge],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

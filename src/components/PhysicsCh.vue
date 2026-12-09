@@ -9,7 +9,7 @@
           <button class="cn-tb" :class="{ on: allShut }" @click="setAll(false)">合并全部</button>
         </div>
       </div>
-      <div ref="listEl" class="cn-body" @scroll.passive="saveScroll">
+      <div ref="listEl" class="cn-body chapter-scroll" @scroll.passive="saveScroll">
         <div v-for="(g, gi) in NAV" :key="g.t" class="cn-grp">
           <button class="cn-g" :class="{ on: gi === curGroup }" @click="toggleGroup(gi)">
             <span class="cn-arw" :class="{ open: open[gi] }">▸</span>
@@ -55,7 +55,7 @@
         <p v-if="sub" class="sub">{{ sub }}</p>
       </div>
 
-      <article>
+      <article class="physics-prose">
         <slot />
         <div class="read-row">
           <button class="readmark" :class="{ on: read, 'just-done': justDone }" @click="toggle">
@@ -67,7 +67,7 @@
       </article>
     </div>
 
-    <aside v-if="toc.length" class="toc">
+    <aside v-if="toc.length" class="toc chapter-scroll">
       <div class="toc-t">本讲结构</div>
       <a v-for="(t, i) in toc" :key="t.id" :class="{ on: active === t.id }" @click="go(t.id)">
         <span class="toc-n">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -233,6 +233,34 @@ onUnmounted(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <style scoped>
+/* Lecture text, including experiment chapters. Board displays own their typography. */
+.physics-prose { --law-edge: color-mix(in srgb, var(--blue) 64%, var(--line)); }
+.physics-prose :deep(p), .physics-prose :deep(li) { font-family: var(--font-song); }
+.physics-prose :deep(.physics-law) {
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--blue) 18%, var(--line));
+  border-inline-start: 3px solid var(--law-edge);
+  border-radius: 7px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--blue) 8%, var(--card)), var(--card) 85%);
+  margin-block: .8em;
+  padding: .65em 1em; font-family: var(--font-song); line-height: 1.85;
+}
+.physics-prose :deep(.note.good:first-child) {
+  margin: .6em 0 1em; padding: 0; border: 0; border-radius: 0; background: none;
+  font: inherit; font-family: var(--font-song); line-height: 1.85;
+}
+.physics-prose :deep(.physics-law > p) { margin-block: .35em; }
+.physics-prose :deep(.physics-law > :first-child) { margin-top: 0; }
+.physics-prose :deep(.physics-law > :last-child) { margin-bottom: 0; }
+.physics-prose :deep(.ktx:has(> .katex-display):not(.pd-wrap *)) {
+  display: block; max-width: 100%; margin-block: .55em;
+}
+.physics-prose :deep(.ktx:not(.pd-wrap *) > .katex-display) { margin: 0; }
+.physics-prose :deep(.ktx:has(.mrel):not(:has(.katex-display), .pd-wrap *)) {
+  color: color-mix(in srgb, var(--blue) 30%, var(--ink));
+}
+.chapmain :deep(.pd-instrument + p.cap) { margin-block: 3px 12px; line-height: 1.55; }
+
 .cn-off {
   display: flex;
   gap: 8px;

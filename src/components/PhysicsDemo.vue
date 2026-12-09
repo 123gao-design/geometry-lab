@@ -1,8 +1,8 @@
 <template>
   <div
     class="pd-wrap"
-    :class="{ 'pd-half': floatMode === 'half', 'pd-full': floatMode === 'full', 'bar-out': !barIn }"
-    :style="[paperStyle, gridStyle]"
+    :class="{ 'pd-observation': def.observation, 'pd-instrument': instrumentPanel, 'pd-half': floatMode === 'half', 'pd-full': floatMode === 'full', 'bar-out': !barIn }"
+    :style="[paperStyle, gridStyle, instrumentPanel && { '--font-kai': KAI_FONT }]"
   >
     <figure class="pdemo">
       <!-- 操作条：设置页「操作条位置」选左 / 右时排在演示框上方，不压图形；选板内或浮层时收回板内。
@@ -26,15 +26,18 @@
         <button type="button" class="dl png" title="导出 PNG" @click="exportPNG">⤓ PNG</button>
       </div>
 
-      <div class="pd-bar">
+      <div class="pd-bar" :class="{ 'has-intro': def.intro }">
         <span class="pd-title">{{ def.title }}</span>
         <em v-if="view.z !== 1" class="pd-z">{{ view.z.toFixed(2) }}×</em>
+        <p v-if="def.intro" class="pd-intro">{{ def.intro }}</p>
       </div>
 
+      <AccelParameters v-if="instrumentPanel" :params="shownParams" :values="pv" :views="def.views" :cameras="def.cameras" :view-label="def.viewLabel" :presets="def.modes?.length > 1 ? def.modes : def.presets"
+        :selected="def.modes?.length > 1 ? def.modes.find(m => m.k === pv[modeKey])?.label : activePreset" :ready="ready" @adjust="(key,value) => pv[key] = value" @preset="item => item.k ? pickMode(item.k) : pickPreset(item)" />
       <div
         ref="host"
         class="pd-stage"
-        :class="{ 'ink-on': inkOn, panning, rot: canRot, rotating, 'over-lbl': overLbl, 'drag-lbl': !!lblDrag, 'pd-tall': !!def.tall, 'grid-off': gridHidden }"
+        :class="{ 'ink-on': inkOn, panning, rot: canRot, rotating, 'over-lbl': overLbl, 'drag-lbl': !!lblDrag, 'pd-tall': !!def.tall, 'pd-paired': !!def.paired, 'pd-compact': !!def.compact, 'grid-off': gridHidden }"
         @pointerdown="onDown"
         @pointermove="onMove"
         @pointerup="onUp"
@@ -89,7 +92,8 @@
       </div>
 
       <!-- 读数条：贴着画面下沿，一条横线隔开；时间、位移、速度这些量随时对得上图里的那一帧 -->
-      <div class="pd-read">
+      <MotionReadings v-if="def.observation" :class="{ 'lab-readings': def.observation.responsiveRows }" :rows="rows" :row-sizes="readingRows" :heading="def.observation.heading" :formula="def.observation.modeFormula?.[pv[modeKey]] ?? def.observation.formula" :instrument="instrumentPanel" :inline="inlineReadings" />
+      <div v-else class="pd-read">
         <span v-for="r in rows" :key="r[0]" class="pd-r">
           <em>{{ r[0] }}</em><i>{{ r[1] }}</i>
         </span>
@@ -100,22 +104,32 @@
 
     <!-- 播放与参数单独一块，放在演示框外面：框里只留画面 -->
     <div class="pd-panel">
-      <div class="pd-play">
-        <button type="button" @click="paused = !paused">{{ paused ? '继续' : '暂停' }}</button>
+      <div class="pd-play" role="group" aria-label="播放控制">
+        <span v-if="instrumentPanel" class="play-heading">播放控制</span>
+        <button type="button" @click="togglePlayback">{{ paused ? '继续' : '暂停' }}</button>
         <button type="button" @click="restart">重置</button>
-        <button v-for="preset in def.presets" :key="preset.label" type="button" :disabled="!ready" @click="pickPreset(preset)">
+        <button v-if="instrumentPanel" type="button" aria-label="运动数据左右排列" :aria-pressed="inlineReadings"
+          :title="inlineReadings ? '切换为上下排列' : '切换为左右排列'"
+          @click="setPref('physReadingLayout', inlineReadings ? 'stacked' : 'inline')">
+          {{ inlineReadings ? '数据左右排' : '数据上下排' }}
+        </button>
+        <button v-for="preset in (instrumentPanel ? [] : def.presets)" :key="preset.label" type="button" :disabled="!ready" :class="{ selected: def.observation && activePreset === preset.label }"
+          :aria-pressed="def.observation ? activePreset === preset.label : undefined" @click="pickPreset(preset)">
           {{ preset.label }}
         </button>
-        <label class="pd-spd" title="播放速度倍数（0.1× 到 3×，双击回 1×）" @dblclick="speed = 1">
-          <span>速度</span>
-          <input v-model.number="speed" type="range" min="0.1" max="3" step="0.05" />
-          <b>{{ spdTxt }}</b>
-        </label>
+        <component :is="instrumentPanel ? 'div' : 'label'" class="pd-spd" title="播放速度倍数（0.1× 到 3×，双击回 1×）" @dblclick="speed = 1">
+          <span>{{ instrumentPanel ? '播放倍率' : '速度' }}</span>
+          <input v-model.number="speed" aria-label="播放倍率" type="range" min="0.1" max="3" step="0.05" />
+          <template v-if="instrumentPanel">
+            <PhysicsNumberInput v-model="speed" label="播放倍率" :min=".1" :max="3" :step=".05" /><span>×</span>
+          </template>
+          <b v-else>{{ spdTxt }}</b>
+        </component>
       </div>
 
       <!-- 模式：一台演示讲几种情形时点着切换（自由落体 / 竖直上抛 / 一起看），
            参数滑块可以声明只管哪几档，切过去就把没用的那几根收起来 -->
-      <div v-if="(def.modes || []).length" class="pd-modes" role="group" :aria-label="def.title">
+      <div v-if="!instrumentPanel && def.modes?.length" class="pd-modes" role="group" :aria-label="def.title">
         <button
           v-for="m in def.modes"
           :key="m.k"
@@ -125,7 +139,7 @@
         >{{ m.label }}</button>
       </div>
 
-      <div v-if="shownParams.length" class="pd-sliders">
+      <div v-if="!instrumentPanel && shownParams.length" class="pd-sliders">
         <label v-for="q in shownParams" :key="q.k">
           <span class="pd-lab">{{ q.label }}</span>
           <input type="range" :min="q.min" :max="q.max" :step="q.step" v-model.number="pv[q.k]" />
@@ -174,15 +188,21 @@
 
 <script setup>
 import { computed, reactive, ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
-import { readPal, LBL, lblBegin, lblAt, inkCtx, setInkStyle, gridBegin, gridUsed } from '../physics/gfx.js';
+import { KAI_FONT, readPal, LBL, lblBegin, lblAt, inkCtx, setInkStyle, gridBegin, gridUsed } from '../physics/gfx.js';
 import { paperVars } from '../lib/papers.js';
 import { PREFS, setPref } from '../lib/settings.js';
+import PhysicsNumberInput from './PhysicsNumberInput.vue';
+import { animEnabled } from '../lib/theme.js';
+import AccelParameters from './AccelParameters.vue';
+import MotionReadings from './MotionReadings.vue';
 import PhysicsPaperPicker from './PhysicsPaperPicker.vue';
 
 const props = defineProps({
   def: { type: Object, required: true },
 });
 
+const instrumentPanel = computed(() => props.def.observation?.instrument === true);
+const inlineReadings = computed(() => PREFS.physReadingLayout === 'inline');
 const host = ref(null);
 const cv = ref(null);
 const inkCv = ref(null);
@@ -203,10 +223,11 @@ const paperStyle = computed(() => paperVars(PREFS.physPaper));
 /* 换纸面不重建演示：等内联变量落进 DOM，再把 host 上的那套令牌重新读进 pal。
    演示模块都拿着 st.pal 的引用逐帧取值，原地刷一遍颜色就跟着换。
    （三维演示的材质是建实例时定的色，换纸面后不跟着变，属已知边界） */
-watch(() => PREFS.physPaper, async () => {
-  await nextTick();
+function refreshPalette() {
   if (stRef && host.value) Object.assign(stRef.pal, readPal(host.value));
-});
+}
+watch(() => PREFS.physPaper, refreshPalette, { flush: 'post' });
+let themeObserver;
 
 /* 字号与线条粗细：三个倍率灌进 gfx.js 的 INK，下一帧画出来就是新的，
    不用重搭演示（各演示每帧才去读字号、每处 lineWidth 都过包装过的 ctx） */
@@ -231,16 +252,24 @@ const speed = ref(Number(PREFS.physSpeed) || 1);
 const spdTxt = computed(() => (Math.round(speed.value * 100) / 100) + '×');
 watch(speed, v => setPref('physSpeed', Math.min(3, Math.max(0.1, Number(v) || 1))));
 
-const pv = reactive({});
+const pv = reactive(props.def.views?.length ? {view:props.def.views[0].k} : {});
+if (props.def.cameras?.length) pv.camera = props.def.cameras[0].k;
 for (const q of props.def.params || []) pv[q.k] = q.value;
 
 /* 模式（可选）：def.modes = [{ k, label }, …]，值落在 pv[def.modeKey || 'mode'] 上。
    演示模块自己拿这个值分支，参数快照里也带上它，切档就从头重放。
    参数项可写 q.modes: ['up', 'both'] 声明只管哪几档，不在档内的滑块先收起来。 */
 const modeKey = computed(() => props.def.modeKey || 'mode');
+const readingRows = computed(() => props.def.observation?.modeRows?.[pv[modeKey.value]] ?? props.def.observation?.rowSizes);
 if ((props.def.modes || []).length) pv[modeKey.value] = props.def.modes[0].k;
+// 能级跃迁等实验的上能级必须高于下能级。滑轨、数字输入与画板共用边界。
+const boundedParams = computed(() => (props.def.params || []).map(q => q.above
+  ? { ...q, min: Math.max(q.min, pv[q.above] + q.step) } : q));
+watch(boundedParams, list => {
+  for (const q of list) if (q.above && pv[q.k] < q.min) pv[q.k] = q.min;
+}, { flush: 'sync' });
 const shownParams = computed(() => {
-  const list = props.def.params || [];
+  const list = boundedParams.value;
   if (!(props.def.modes || []).length) return list;
   const cur = pv[modeKey.value];
   return list.filter(q => !q.modes || q.modes.includes(cur));
@@ -250,13 +279,20 @@ function pickMode(k) {
   pv[modeKey.value] = k;
   restart();
 }
+const activePreset = ref('');
+function togglePlayback() {
+  activePreset.value = '';
+  paused.value = !paused.value;
+}
+watch(pv, () => { activePreset.value = ''; }, { flush: 'sync' });
 function pickPreset(preset) {
   Object.assign(pv, preset.params);
   restart();
   if (preset.time !== undefined && api?.seek) {
-    api.seek(preset.time);
+    api.seek(typeof preset.time === 'function' ? preset.time(pv) : preset.time);
     paused.value = true;
   }
+  if (props.def.observation) activePreset.value = preset.label;
 }
 
 /* 板内标签可拖动（与数学画板同一条习惯）：标注重叠时按住挪开，双击复原。
@@ -264,6 +300,7 @@ function pickPreset(preset) {
 const demoKey = computed(() => props.def.id || props.def.title || 'demo');
 const overLbl = ref(false);
 const lblDrag = ref(null);
+const labelBoxes = [];
 const LBL_STORE = 'gl-plbl';
 
 function lblPage() {
@@ -276,7 +313,7 @@ function lblRead() {
 
 function lblLoad() {
   const mine = (lblRead()[lblPage()] || {})[demoKey.value] || {};
-  for (const k of Object.keys(LBL.off)) delete LBL.off[k];
+  for (const k of Object.keys(LBL.off)) if (k.startsWith(demoKey.value + '#')) delete LBL.off[k];
   for (const k of Object.keys(mine)) LBL.off[demoKey.value + '#' + k] = mine[k];
 }
 
@@ -455,6 +492,7 @@ const panning = ref(false);
 const canRot = ref(false);
 const rotating = ref(false);
 let orbDrag = null;
+let plotDrag = null;
 let pan = null;
 let drawing = null;
 let erasing = false;
@@ -586,6 +624,15 @@ function onDown(e) {
     drawInk();
     return;
   }
+  if (e.isPrimary !== false && api?.beginDrag) {
+    const move = api.beginDrag(local(e));
+    if (move) {
+      plotDrag = { pointerId: e.pointerId, move };
+      e.preventDefault();
+      return;
+    }
+  }
+  if (plotDrag) return;
   if (grabLabel(e)) {
     e.preventDefault();
     return;
@@ -603,7 +650,7 @@ function onDown(e) {
 /* 按在标签上先判标签：命中了就拖它，没命中才是拖画面 */
 function grabLabel(e) {
   const p = local(e);
-  const hit = lblAt(p.x, p.y);
+  const hit = lblAt(p.x, p.y, labelBoxes);
   if (!hit) return false;
   const o = LBL.off[hit.key] || [0, 0];
   lblDrag.value = { key: hit.key, x: p.x, y: p.y, o0: [o[0], o[1]] };
@@ -611,6 +658,10 @@ function grabLabel(e) {
 }
 
 function onMove(e) {
+  if (plotDrag) {
+    if (plotDrag.pointerId === e.pointerId) plotDrag.move(local(e));
+    return;
+  }
   if (lblDrag.value) {
     const p = local(e);
     const d = lblDrag.value;
@@ -639,7 +690,7 @@ function onMove(e) {
   if (!drawing) {
     // 停在标签上换成移动光标，提示这一处可以按着挪
     const p = local(e);
-    overLbl.value = !!lblAt(p.x, p.y);
+    overLbl.value = !!lblAt(p.x, p.y, labelBoxes);
     return;
   }
   const p = local(e);
@@ -661,7 +712,9 @@ function onMove(e) {
   g.stroke();
 }
 
-function onUp() {
+function onUp(e) {
+  if (plotDrag && plotDrag.pointerId !== e.pointerId) return;
+  plotDrag = null;
   if (lblDrag.value) {
     lblDrag.value = null;
     lblSave();
@@ -678,7 +731,7 @@ function onUp() {
 function onDbl(e) {
   if (inkOn.value || !host.value) return;
   const p = local(e);
-  const hit = lblAt(p.x, p.y);
+  const hit = lblAt(p.x, p.y, labelBoxes);
   if (hit && LBL.off[hit.key]) {
     delete LBL.off[hit.key];
     lblSave();
@@ -699,7 +752,16 @@ function compose() {
   const S = 2;
   const out = document.createElement('canvas');
   out.width = Math.round(w * S);
-  out.height = Math.round(hh * S);
+  const snapshot = props.def.observation ? (pending || rows.value) : [];
+  const columns = w < 460 ? 2 : 3;
+  const time = instrumentPanel.value && snapshot[0]?.[0] === '时间' ? snapshot[0] : null;
+  const measurements = snapshot.slice(time ? 1 : 0, -1);
+  const count = measurements.length;
+  const timeHeight = time ? 24 : 0;
+  const specifiedRows = readingRows.value;
+  const numRows = specifiedRows?.length || Math.ceil(count/columns);
+  const footer = count ? 82 + timeHeight + numRows*25 : 0;
+  out.height = Math.round((hh+footer) * S);
   const g = out.getContext('2d');
   g.fillStyle = bgCol();
   g.fillRect(0, 0, out.width, out.height);
@@ -707,8 +769,35 @@ function compose() {
     g.fillStyle = tint.value;
     g.fillRect(0, 0, out.width, out.height);
   }
-  g.drawImage(c, 0, 0, out.width, out.height);
-  if (inkCv.value) g.drawImage(inkCv.value, 0, 0, out.width, out.height);
+  g.drawImage(c, 0, 0, out.width, hh*S);
+  if (inkCv.value) g.drawImage(inkCv.value, 0, 0, out.width, hh*S);
+  if (count) {
+    const pal = stRef.pal;
+    g.scale(S,S);
+    g.translate(0,hh);
+    g.fillStyle = pal.paper;
+    g.fillRect(0,0,w,footer);
+    const bodyFont = getComputedStyle(h).getPropertyValue('--font-song');
+    g.font = (instrumentPanel.value ? '16px' : '14px') + ' "KaTeX_Main", ' + bodyFont;
+    let start = 0, line = 0;
+    if (time) {
+      g.fillStyle = pal.ink;
+      g.fillText('时刻 ' + time[1] + ' s', 12, 20);
+      g.translate(0, timeHeight);
+    }
+    measurements.forEach(([name,value,,unit,tone],i)=>{
+      const cells = specifiedRows?.[line] || columns;
+      g.fillStyle = pal[tone] || pal.graphite;
+      const suffix = value !== '—' && unit ? ' ' + unit : '';
+      g.fillText(name+'  '+value+suffix, 12+(i-start)*(w-24)/cells, 22+line*25,(w-24)/cells-5);
+      if (i+1-start === cells) { start = i+1; line++; }
+    });
+    const y = numRows*25 + 20;
+    g.fillStyle = pal.ink;
+    g.fillText(snapshot.at(-1)[1],12,y,w-24);
+    g.fillStyle = pal.indigo;
+    g.fillText(props.def.observation.plain || props.def.observation.heading,12,y+24,w-24);
+  }
   return out;
 }
 
@@ -747,6 +836,7 @@ function fit() {
   c.width = Math.round(w * d);
   c.height = Math.round(hh * d);
   ctx = inkCtx(c.getContext('2d'));
+  ctx.chineseFont = instrumentPanel.value ? KAI_FONT : undefined;
   const k = inkCv.value;
   if (k) {
     k.width = c.width;
@@ -757,6 +847,7 @@ function fit() {
 
 function stage() {
   return {
+    instrument: instrumentPanel.value,
     canvas: cv.value,
     ctx,
     host: host.value,
@@ -769,6 +860,7 @@ function stage() {
   };
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function tick(now) {
   raf = requestAnimationFrame(tick);
   if (!api || !ctx || !cv.value) return;
@@ -781,10 +873,12 @@ function tick(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.value.width, cv.value.height);
   ctx.setTransform(d * view.z, 0, 0, d * view.z, d * view.x, d * view.y);
-  lblBegin(demoKey.value);
+  ctx.keepLabelsInside = view.z === 1 && !view.x && !view.y;
+  lblBegin(demoKey.value, labelBoxes);
   gridBegin(); // 这一帧画了坐标网格没有：画完 syncGrid() 据此收放纸面方格
   canRot.value = orbitOn(); // 分档的演示（如安培力的三维视角）在这里换光标
-  api.frame(paused.value ? 0 : dt * speed.value);
+  const breathe = instrumentPanel.value && PREFS.bgMotionOn === 'on' && !reducedMotion.matches && animEnabled();
+  api.frame(paused.value ? 0 : dt * speed.value, breathe ? t : null);
   syncGrid();
   if (pending && now - lastFlush > 110) {
     rows.value = pending;
@@ -805,9 +899,11 @@ function stop() {
     api = null;
   }
   stRef = null;
+  plotDrag = null;
 }
 
 function restart() {
+  activePreset.value = '';
   if (api && api.reset) api.reset();
   paused.value = false;
   last = 0;
@@ -849,6 +945,10 @@ function onKey(e) {
 }
 
 onMounted(() => {
+  if (props.def.observation) {
+    themeObserver = new MutationObserver(refreshPalette);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
   boot();
   ro = new ResizeObserver(() => {
     fit();
@@ -862,6 +962,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  themeObserver?.disconnect();
   seq += 1;
   stop();
   if (ro) ro.disconnect();
@@ -975,6 +1076,8 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--pb-rule);
   background: transparent;
 }
+.pd-bar.has-intro { flex-wrap: wrap; row-gap: 3px; }
+.pd-bar .pd-intro { flex-basis: 100%; margin: 0; color: var(--pb-graphite); font: 13px/1.55 var(--font-song); }
 /* 标题走衬线：纸面上的一行小标题，跟正文的无衬线拉开一档 */
 .pd-title {
   font-family: var(--font-sans);
@@ -1157,7 +1260,7 @@ onBeforeUnmount(() => {
   display: inline-flex; align-items: center; gap: 7px;
   font-size: 12.4px; color: var(--mut); cursor: ew-resize;
 }
-.pd-spd input[type='range'] { width: 96px; height: 16px; margin: 0; accent-color: var(--blue); }
+.pd-spd input[type="range"][type='range'] { width: 96px; height: 16px; margin: 0; accent-color: var(--blue); }
 .pd-spd b {
   font-size: 12.2px; font-weight: 600; color: var(--ink);
   font-variant-numeric: tabular-nums; min-width: 38px;
@@ -1230,7 +1333,84 @@ onBeforeUnmount(() => {
   .pd-panel { gap: 9px 14px; }
 }
 
+.pd-wrap.pd-observation {
+  container: phys-ob / inline-size;
+  display: flex; flex-direction: column;
+  --pb-paper: var(--bg2); --pb-ink: var(--ink); --pb-indigo: var(--blue);
+  --pb-graphite: var(--mut); --pb-sienna: var(--orange); --pb-green: var(--green);
+  --pb-orange: var(--orange); --pb-purple: var(--purple);
+}
+.pd-observation .pd-stage { --pb-skin: none; }
+.pd-observation .pd-panel { order: -1; margin: 3px 0; align-items: center; gap: 8px 16px; }
+.pd-observation .pdemo {
+  margin: 4px 0;
+  background: radial-gradient(ellipse at 32% 42%,color-mix(in srgb,var(--pb-indigo) 7%,var(--pb-paper)),var(--pb-paper) 78%);
+}
+.pd-observation .pd-play button[aria-pressed] { position: relative; padding-inline: 16px 10px; }
+.pd-observation .pd-play button.selected { color: var(--green); border-color: currentColor; }
+.pd-observation .pd-play button.selected::before {
+  content: ''; position: absolute; left: 6px; top: calc(50% - 2px);
+  width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 0 0 4px currentColor;
+}
+.pd-observation .pd-title { font-family: var(--font-song); }
+.pd-observation .pd-bar { border-bottom: 0; }
+.pd-observation + :deep(.cap) { margin-top: 3px; }
+.pd-wrap.pd-observation:is(.pd-half,.pd-full) { overflow-y: auto; }
+.pd-observation:is(.pd-half,.pd-full) .pdemo { overflow: visible; min-height: min-content; }
+.pd-observation:is(.pd-half,.pd-full) .pd-stage { min-height: 290px; }
+@container phys-ob (max-width: 594px) {
+  .pd-observation .pd-stage, .pd-observation:is(.pd-half,.pd-full) .pd-stage { height: 382px; min-height: 382px; }
+}
+/* 仪表式画板的主图始终占满一行。参数自然折行，同帧数据接在主图下方。 */
+.pd-wrap.pd-instrument .pd-panel { padding: 6px 10px; border-color: var(--pb-rule); background: var(--pb-paper); color: var(--pb-ink); }
+.pd-instrument .pd-play { width: 100%; gap: 6px; color: var(--pb-graphite); }
+.pd-instrument .pd-play button { color: var(--pb-ink); border-color: var(--pb-rule); }
+.pd-instrument .play-heading { margin-right: 4px; font: 13px var(--font-song); }
+.pd-instrument .pd-spd { margin-left: auto; gap: 5px; color: var(--pb-graphite); }
+.pd-instrument .pd-spd b { color: var(--pb-ink); min-width: 31px; }
+.pd-wrap.pd-instrument .pdemo {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 9px;
+  grid-template-areas: 'title' 'params' 'plot' 'readings';
+  padding: 10px; align-content: start;
+}
+.pd-instrument .pd-bar { grid-area: title; padding: 1px 3px; }
+.pd-instrument .experiment { grid-area: params; }
+.pd-instrument .pd-stage { grid-area: plot; align-self: stretch; border-radius: 9px; }
+.pd-instrument .ob-readings { grid-area: readings; }
+.pd-instrument .pd-play, .pd-instrument .pd-play button { font-family: var(--font-song); }
+.pd-instrument .pd-title { font-family: var(--font-kai); }
+.pd-instrument .pd-bar {
+  padding: 5px 10px; border-radius: 5px;
+  background: linear-gradient(90deg,color-mix(in srgb,var(--pb-indigo) 21%,transparent),transparent 85%);
+}
+.pd-wrap.pd-instrument .pd-stage { height: clamp(375px,53cqi,570px); aspect-ratio: auto; max-height: none; }
+.pd-wrap.pd-instrument:is(.pd-half,.pd-full) .pdemo { grid-template-rows: auto auto minmax(330px,1fr) auto; }
+.pd-wrap.pd-instrument:is(.pd-half,.pd-full) .pd-stage { height: auto; min-height: 330px; }
+@container phys-ob (max-width: 460px) {
+  .pd-wrap.pd-instrument .pd-stage { min-height: 395px; }
+}
+.pd-wrap.pd-instrument .pd-stage.pd-tall { height: clamp(465px,68cqi,680px); min-height: 465px; }
+.pd-wrap.pd-instrument:is(.pd-half,.pd-full) .pd-stage.pd-tall { height: auto; }
+.pd-instrument .pd-spd input[type="range"] {
+  appearance: none; background: transparent; height: 20px; width: clamp(90px,18cqi,145px);
+  --speed-rail: linear-gradient(90deg,var(--pb-indigo),var(--pb-green));
+}
+.pd-instrument .pd-spd input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: var(--speed-rail); }
+.pd-instrument .pd-spd input[type="range"]::-moz-range-track { height: 3px; border-radius: 3px; background: var(--speed-rail); }
+.pd-instrument .pd-spd input[type="range"]::-webkit-slider-thumb { appearance: none; box-sizing: border-box; margin-top: -3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--pb-indigo); background: var(--pb-paper); }
+.pd-instrument .pd-spd input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--pb-indigo); background: var(--pb-paper); }
 @media print {
   .dlbar, .tint-pop, .inkbar { display: none; }
+}
+@container phys-ob (max-width: 620px) {
+  .pd-wrap.pd-instrument .pd-stage.pd-paired { min-height: 515px; }
+}
+.pd-wrap.pd-instrument:not(.pd-full,.pd-half) .pd-stage.pd-compact {
+  height: clamp(300px, 39cqi, 400px); min-height: 300px;
+}
+@container phys-ob (max-width: 620px) {
+  .pd-wrap.pd-instrument:not(.pd-full,.pd-half) .pd-stage.pd-compact.pd-paired {
+    height: 560px;
+  }
 }
 </style>

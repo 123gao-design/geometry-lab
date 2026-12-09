@@ -22,7 +22,7 @@
         <li><strong>提示三：把运算律当分配律。</strong><Katex tex="\log_a(M+N)\ne\log_a M+\log_a N" /> —— 对数管乘除不管加减；<Katex tex="\log_a x^2" /> 是 <Katex tex="2\log_a|x|" />（真数展开要带绝对值），写成 <Katex tex="2\log_a x" /> 会凭空丢掉 <Katex tex="x&lt;0" /> 的解。</li>
       </ul>
     </div>
-    <p>回收与预告：E4 的五条性质与本章逐项互换 —— E6 的反演镜会揭示这不是巧合而是「定义域值域对调」的必然；C3 定义域限制、S2 的导数判据（f′ 递减却恒正，增速递减）继续适用。V 系列里 ln 将成为变化率的通用语言（f′=ln a·a^x 的 ln a、对数导数公式 1/x 都在那时出现）。</p>
+    <p>回收与预告：E4 的五条性质与本章逐项互换 —— E6 的反演镜会揭示这不是巧合而是「定义域值域对调」的必然；C3 定义域限制、S2 的导数判据（f′ 递减却恒正，增速递减）继续适用。V 系列里 ln 将成为变化率的通用语言（f′=ln a·a^x 的 ln a、对数导数公式 <Katex tex="1/x" /> 都在那时出现）。</p>
   </ChPage>
 </template>
 <script setup>

@@ -1,36 +1,30 @@
+import { instrumentPalette, chargeGlyph, scientificTex } from './electric-display.js';
+import { observationPaper, stackedPanels, probe, strokePath } from './motion-display.js';
 /* 电10 洛伦兹力与带电粒子的圆周运动。
    匀强磁场垂直纸面向里，质子以速度 v 垂直射入，洛伦兹力始终指向圆心，
-   所以轨迹是一个圆。半径 r = mv/(qB)、周期 T = 2πm/(qB)、频率 f = 1/T。
+   所以轨迹是一个圆。半径 r = mv/(qB)、周期 T = 2πm/(|q|B)、频率 f = 1/T。
    正电荷档逆着看、负电荷档反过来：电荷变号，受力与转向都反过来，半径与周期不变。
    右栏画 r 随 B 的双曲线，读数栏的 r·B 拖 B 时不变（它等于 mv/q）。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly, niceStep } from './axes.js';
 
 const QE = 1.6e-19;
 const MP = 1.67e-27;
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const sup = n => String(n).split('').map(c => (c === '-' ? '⁻' : SUP[+c])).join('');
 
-function sci(v, dig = 2) {
-  if (!Number.isFinite(v) || v === 0) return '0';
-  const [mb, ex] = v.toExponential(dig - 1).split('e');
-  return mb + '×10' + sup(Number(ex));
-}
 
-function topOf(v) {
-  if (!(v > 0) || !Number.isFinite(v)) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  const m = v / p;
-  return p * (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10);
-}
+// v 用 m/s，B 用 T，返回以 m 计的几何半径。正、负档仅翻转电荷符号。
+export const orbitRadius=(speed,field)=>MP*speed/(QE*field);
 
 export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx } = st;
+    const pal=instrumentPalette(st.pal);
+    const panels = stackedPanels(st, 0.55, '粒子的圆轨道', '半径与磁感应强度');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'neg' ? 'neg' : 'pos';
@@ -46,16 +40,18 @@ export function create(st) {
     }
     if (dt > 0) T += dt;
 
-    const r = (MP * v) / (QE * B);
+    const r = orbitRadius(v,B);
     const TT = (2 * Math.PI * MP) / (QE * B);
     const f = 1 / TT;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     const x0 = w * 0.07;
     const x1 = w * 0.55;
     const y0 = h * 0.16;
-    const y1 = h * 0.86;
+    const y1 = h * 0.79;
 
     // 匀强磁场：垂直纸面向里
     ctx.save();
@@ -75,11 +71,14 @@ export function create(st) {
     ctx.restore();
     label(ctx, `B = ${fmt(B, 2)} T（垂直纸面向里）`, x0, y0 - 6, pal.mut, 'left', 14);
 
-    // 圆轨道：以 v = 3、B = 0.5 时的半径画作 60 px 为基准按 r 线性映射，过大或过小时夹住
-    // （旧系数 1.2e3 在默认档只给出 7.5 px，被压在下限上，拖 v 几乎看不到变化）
-    const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2;
-    const R = clamp(r * 9.6e3, 18, Math.min((x1 - x0) * 0.42, (y1 - y0) * 0.42));
+    const cx=(x0+x1)/2, cy=(y0+y1)/2;
+    // 保持毫米刻度；仅在轨道超出视野或小到难辨时成倍缩放，同时更新比例尺。
+    const maxR=Math.min((x1-x0)*.37,(y1-y0)*.40);
+    const baseRadius=9.6*r*1000;
+    let zoom=1;
+    while(baseRadius*zoom>maxR) zoom/=2;
+    while(baseRadius*zoom<Math.min(16,maxR/3)) zoom*=2;
+    const pxPerMm=9.6*zoom, R=r*1000*pxPerMm;
     ctx.save();
     ctx.strokeStyle = pal.faint;
     ctx.lineWidth = 1.3;
@@ -91,10 +90,17 @@ export function create(st) {
 
     // 粒子在轨道上匀速转：正电荷按 ω < 0 走，负电荷反向
     // （画布 y 朝下，极角递增在屏幕上是顺时针；磁场向里时正电荷应当逆时针，所以取负号）
-    const om = -1.6 * sgn;
+    const om = -3.2 * B * sgn;
     const ph = om * T;
+    ctx.save();
+    ctx.strokeStyle=pal.cyan;ctx.lineWidth=2;ctx.globalAlpha=.82;
+    ctx.beginPath();ctx.arc(cx,cy,R,ph-Math.sign(om)*.85,ph,om<0);ctx.stroke();
+    ctx.restore();
     const px = cx + Math.cos(ph) * R;
     const py = cy + Math.sin(ph) * R;
+    ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle=pal.purple;ctx.globalAlpha=.64;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(cx,cy);ctx.stroke();ctx.restore();
+    probe(ctx,cx,cy,pal.purple,2.3);
     const tx = -Math.sin(ph) * Math.sign(om);
     const ty = Math.cos(ph) * Math.sign(om);
 
@@ -106,46 +112,41 @@ export function create(st) {
     arrow(ctx, px, py, px - Math.cos(ph) * aF, py - Math.sin(ph) * aF, pal.purple, 2.4);
     label(ctx, 'F', px - Math.cos(ph) * (aF + 8), py - Math.sin(ph) * (aF + 8), pal.purple, 'center', 15);
 
-    // 粒子
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(px, py, 7, 0, Math.PI * 2);
-    ctx.fillStyle = sgn > 0 ? pal.orange : pal.blue;
-    ctx.fill();
-    ctx.strokeStyle = pal.card;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.restore();
-    label(ctx, sgn > 0 ? '+' : '−', px, py, '#fff', 'center', 12);
+    chargeGlyph(ctx, px, py, 8, sgn, pal);
 
-    label(ctx, sgn > 0 ? '正电荷：沿逆时针方向转' : '负电荷：转向相反', x0, y1 + 14, pal.ink, 'left', 14);
-    label(ctx, '洛伦兹力始终指向圆心，只改变速度方向、不做功', x0, y1 + 34, pal.faint, 'left', 13);
+    const bar=niceStep(48/pxPerMm,1)/2, barEnd=x0+bar*pxPerMm, barY=h*.87;
+    strokePath(ctx,[[x0,barY-3],[x0,barY],[barEnd,barY],[barEnd,barY-3]],pal.graphite,1.2);
+    label(ctx,fmt(bar,bar<1?2:1)+' mm',barEnd+6,barY,pal.mut,'left',12);
+    label(ctx,sgn>0?'正电荷 · 逆时针':'负电荷 · 顺时针',x0,h*.95,pal.ink,'left',13);
 
-    /* 右栏：r 随 B 的双曲线（纵轴单位取 mm，上限按当前 v 现算——r 在 B = 0.1 T 处最大） */
-    const rc = { x: w * 0.62, y: h * 0.18, w: w * 0.33, h: h * 0.56 };
-    const rMax = ((MP * v) / (QE * 0.1)) * 1000; // mm
-    // 留足余量：曲线左端（B = 0.1）别贴着上框，否则看着像出了坐标轴
-    const hi = topOf(rMax * 1.35);
-    const g = panel(ctx, rc, [0.1, 2], [0, hi], pal, { xlab: 'B/T', ylab: 'r/mm', nx: 5, ny: 4 });
-    const pts = [];
-    const bStart = Math.max(0.1, (MP * v * 1000) / (QE * hi));
-    for (let bb = bStart; bb <= 2.0001; bb += 0.01) pts.push([bb, ((MP * v) / (QE * bb)) * 1000]);
-    poly(ctx, g.X, g.Y, pts, pal.cyan, 2.2);
-    spot(ctx, g.X(B), g.Y(r * 1000), 5, pal.orange, pal.bg2);
-    // 纵轴名 'r/mm' 占着框内左上角，图例从它下面一行起
-    label(ctx, 'r = mv/(qB)', rc.x + 8, rc.y + 34, pal.cyan, 'left', 14);
-    label(ctx, 'B 越大，轨道越紧', rc.x + 8, rc.y + 54, pal.faint, 'left', 13);
-
+    panels.chart();
+    const rc={x:w*.62,y:h*.16,w:w*.33,h:h*.56};
+    const maxMm=orbitRadius(v,.1)*1000;
+    const tick=niceStep(maxMm,4);
+    const hi=tick*Math.ceil(maxMm*1.04/tick);
+    const g=panel(ctx,rc,[0,2.12],[0,hi],pal,{xlab:'B / T',ylab:'r / mm',sx:.5,sy:tick});
+    const points=Array.from({length:191},(_,i)=>{
+      const field=(10+i)/100;
+      return [field,orbitRadius(v,field)*1000];
+    });
+    poly(ctx,g.X,g.Y,points,pal.cyan,2);
+    const rMm=1000*r;
+    strokePath(ctx,[[g.X(0),g.Y(rMm)],[g.X(B),g.Y(rMm)],[g.X(B),g.Y(0)]],pal.orange,1,[3,4]);
+    probe(ctx,g.X(B),g.Y(rMm),pal.orange,4);
+    label(ctx,'B = '+fmt(B,2)+' T    r = '+fmt(rMm,2)+' mm',rc.x+rc.w/2,h*.85,pal.orange,'center',14);
+    label(ctx,'固定速率，rB 为常量',rc.x+rc.w/2,h*.94,pal.mut,'center',13);
+    panels.close();
     st.readout([
-      ['速度 v', fmt(v5, 1) + '×10⁵ m/s'],
-      ['磁感应强度 B', fmt(B, 2) + ' T'],
-      ['轨道半径 r = mv/(qB)', fmt(r * 1000, 2) + ' mm'],
-      ['周期 T = 2πm/(qB)', sci(TT * 1e9) + ' ns'],
-      ['频率 f = 1/T', sci(f / 1e6) + ' MHz'],
-      ['r·B', sci(r * B) + ' T·m'],
-      ['mv/q（与 B 无关）', sci((MP * v) / QE) + ' T·m'],
+      ['速度 v', fmt(v5, 1), '', "\\times 10^{5} m/s", 'indigo'],
+      ['磁感应强度 B', fmt(B, 2), '', "T", 'orange'],
+      ['轨道半径 r = mv/(|q|B)', fmt(r * 1000, 2), '', "mm", 'green'],
+      ['周期 T = 2πm/(|q|B)', scientificTex(TT * 1e9), '', "ns", 'purple'],
+      ['频率 f = 1/T', scientificTex(f / 1e6), '', "MHz", 'indigo'],
+      ['r·B', scientificTex(r * B), '', "T\\,m", 'orange'],
+      ['mv/|q|（与 B 无关）', scientificTex((MP * v) / QE), '', "T\\,m", 'green'],
+      ['图像判读', '变更电荷符号会改变转向，轨道半径由电荷量的绝对值决定。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset() { last = ''; } };
 }

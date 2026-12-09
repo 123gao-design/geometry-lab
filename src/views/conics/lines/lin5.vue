@@ -11,7 +11,7 @@
     </ConicFigure>
 
     <h3 class="sec" id="l5-fix">定点：完整解法</h3>
-    <p><strong>设线</strong>：把弦写成 <Katex tex="x=my+t" />（过点 <Katex tex="(t,\ 0)" />；m=1/k，竖直线由 m=0 自动覆盖 —— L2 的免退化技巧）。代入 <Katex tex="\tfrac{x^2}{a^2}+\tfrac{y^2}{b^2}=1" />：</p>
+    <p><strong>设线</strong>：把弦写成 <Katex tex="x=my+t" />（过点 <Katex tex="(t,\ 0)" />；m=<Katex tex="1/k" />，竖直线由 m=0 自动覆盖 —— L2 的免退化技巧）。代入 <Katex tex="\tfrac{x^2}{a^2}+\tfrac{y^2}{b^2}=1" />：</p>
     <Katex tex="(b^2m^2+a^2)\,y^2+2b^2mt\,y+b^2(t^2-a^2)=0" display />
     <p><strong>韦达</strong>（记 <Katex tex="D_0=b^2m^2+a^2" />）：</p>
     <Katex tex="y_1+y_2=-\frac{2b^2mt}{D_0},\qquad y_1y_2=\frac{b^2(t^2-a^2)}{D_0}" display />

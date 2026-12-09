@@ -1,3 +1,4 @@
+import { experimentPanels, experimentPlot, experimentLegend } from './experiment-display.js';
 /* 实8 测电源电动势与内阻：改变外电阻取若干组路端电压与电流，
    图线 U = ε − Ir 是一条直线——纵截距给电动势，斜率给内阻的负值。
    左栏画电路（电压表跨在电源两端，读的就是路端电压），右栏画 U–I 图。 */
@@ -5,16 +6,17 @@ import { label, arrow, clamp, fmt } from '../gfx.js';
 import { panel, poly } from './axes.js';
 
 export function create(st) {
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const emf = clamp(fn(q.emf, 3), 1.5, 12);
     const r = clamp(fn(q.r, 1.5), 0.5, 5);
     const R = clamp(fn(q.R, 4), 1, 20);
 
-    ctx.clearRect(0, 0, w, h);
+    const panels = experimentPanels(st, skyTime, 0.55, '电源与负载', '路端电压与电流');
+    const { w, h } = panels;
 
     const I = emf / (R + r);
     const U = emf - I * r;
@@ -30,12 +32,12 @@ export function create(st) {
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(xL, yBat - 22);
+    ctx.moveTo(xL, yBat - 6);
     ctx.lineTo(xL, yT);
     ctx.lineTo(xR, yT);
     ctx.lineTo(xR, yB);
     ctx.lineTo(xL, yB);
-    ctx.lineTo(xL, yBat + 22);
+    ctx.lineTo(xL, yBat + 6);
     ctx.stroke();
     ctx.restore();
 
@@ -60,8 +62,6 @@ export function create(st) {
     ctx.stroke();
     ctx.restore();
     label(ctx, '＋', xL + 19, yBat - 6, pal.mut, 'left', 11);
-    label(ctx, `ε = ${fmt(emf, 2)} V`, xL, yBat + 40, pal.ink, 'center', 12);
-    label(ctx, `r = ${fmt(r, 2)} Ω`, xL - 30, yBat + 40, pal.purple, 'right', 12);
 
     // 电流表（顶导线）
     const xA = xL + 0.45 * (xR - xL);
@@ -74,7 +74,7 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'A', xA, yT + 5, pal.ink, 'center', 13);
+    label(ctx, 'A', xA, yT, pal.ink, 'center', 13);
 
     // 滑动变阻器（右竖线上）
     const yRh = (yT + yB) / 2;
@@ -88,7 +88,6 @@ export function create(st) {
     ctx.stroke();
     ctx.restore();
     arrow(ctx, xR - 24, yRh + 30, xR + 24, yRh - 30, pal.mut, 1.8);
-    label(ctx, `R = ${fmt(R, 1)} Ω`, xR + 18, yRh + 4, pal.mut, 'left', 12);
 
     // 电压表跨在电源两端（画在回路外侧）
     const xVm = w * 0.09;
@@ -121,17 +120,19 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'V', xVm, yBat + 5, pal.cyan, 'center', 13);
-    label(ctx, '路端电压 U', xVm, yBat + 44, pal.cyan, 'center', 12);
+    label(ctx, 'V', xVm, yBat, pal.cyan, 'center', 13);
 
     // 电流方向
-    arrow(ctx, xL + 34, yB, xL + 76, yB, pal.orange, 2);
+    arrow(ctx, xL + 76, yB, xL + 34, yB, pal.orange, 2);
     label(ctx, `I = ${fmt(I, 2)} A`, xL + 55, yB + 22, pal.orange, 'center', 12);
 
+    label(ctx,'电源',xL+29,yBat,pal.ink,'left',14);
+    label(ctx,'R',xR+15,yRh+18,pal.mut,'left',14);
+    panels.chart();
     // ———— 右栏：U–I 图 ————
-    const rect = { x: w * 0.60, y: h * 0.18, w: w * 0.36, h: h * 0.62 };
+    const rect = experimentPlot(ctx, h);
     const iMax = (emf / r) * 1.12;
-    const g = panel(ctx, rect, [0, iMax], [0, emf * 1.12], pal, { xlab: 'I / A', ylab: 'U / V', nx: 4, ny: 4 });
+    const g = panel(ctx, rect, [0, iMax], [0, emf * 1.12], pal, { outsideLabels: true, xlab: 'I / A', ylab: 'U / V', nx: 4, ny: 4 });
 
     poly(ctx, g.X, g.Y, [[0, emf], [emf / r, 0]], pal.green, 1.8, [6, 4]);
 
@@ -172,18 +173,17 @@ export function create(st) {
     ctx.arc(g.X(emf / r), g.Y(0), 3.6, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
-    label(ctx, `纵截距 = ε = ${fmt(emf, 2)} V`, g.X(0) + 10, g.Y(emf) + 20, pal.green, 'left', 12);
-    label(ctx, `斜率 = −r = −${fmt(r, 2)} Ω`, rect.x + 8, rect.y + rect.h - 16, pal.purple, 'left', 12);
-    label(ctx, 'ε/r', g.X(emf / r) - 7, g.Y(0) - 9, pal.green, 'right', 12);
 
+    experimentLegend(ctx,h,[['理论 U–I',pal.green,true],['工作点',pal.orange]]);
+    panels.close();
     st.readout([
-      ['电动势 ε', fmt(emf, 2) + ' V'],
-      ['内阻 r', fmt(r, 2) + ' Ω'],
-      ['外电阻 R', fmt(R, 1) + ' Ω'],
-      ['电流 I = ε/(R+r)', fmt(I, 3) + ' A'],
-      ['路端电压 U = ε − Ir', fmt(U, 2) + ' V'],
-      ['U/I', fmt(U / I, 2) + ' Ω'],
-      ['(ε−U)/I', fmt((emf - U) / I, 2) + ' Ω'],
+      ["电动势", fmt(emf, 2), "\\varepsilon", "V", "indigo"],
+      ["内阻", fmt(r, 2), "r", "\\Omega", "indigo"],
+      ["外电阻", fmt(R, 1), "R", "\\Omega", "indigo"],
+      ["电流", fmt(I, 3), "I", "A", "indigo"],
+      ["路端电压", fmt(U, 2), "U", "V", "indigo"],
+      ["外阻测量值", fmt(U / I, 2), "U/I", "\\Omega", "orange"],
+      ["内阻测量值", fmt((emf - U) / I, 2), "(\\varepsilon-U)/I", "\\Omega", "orange"],
       ['判读', '图线过 (0, ε)，斜率给 −r'],
     ]);
   }

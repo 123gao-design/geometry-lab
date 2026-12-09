@@ -1,9 +1,10 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 原2 德布罗意波。
    电子经电压 U 加速，动能为 eU，动量 p = √(2meU)，德布罗意波长 λ = h/p。
    以伏特计、以纳米计，λ ≈ 1.226/√U nm。左栏把电子画成沿轨迹波动的一列物质波，
    波长按真实比例放大到屏幕上；右栏是 λ 随加速电压变化的曲线。 */
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const H = 6.626e-34;      // J·s
 const ME = 9.11e-31;      // kg
@@ -13,9 +14,11 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .55, '电子加速与物质波', '波长与电压');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const U = clamp(fn(q.U, 1000), 50, 5000);
@@ -30,7 +33,9 @@ export function create(st) {
     const lamNm = lamM * 1e9;
     const lamPm = lamM * 1e12;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ══ 左栏：加速管与电子的物质波 ═══════════════════════════ */
     const cy = h * 0.42;
@@ -118,6 +123,7 @@ export function create(st) {
     }
     label(ctx, '电子的物质波', xa, cy + amp + 26, pal.green, 'left', 13);
 
+    panels.chart();
     /* ══ 右栏：波长随加速电压 ═════════════════════════════════ */
     const rc = { x: w * 0.60, y: h * 0.14, w: w * 0.36, h: h * 0.66 };
     const g = panel(ctx, rc, [0, 5000], [0, 145], pal, { xlab: 'U/V', ylab: 'λ/pm', nx: 5, ny: 4 });
@@ -128,22 +134,24 @@ export function create(st) {
       pts.push([u, 1226 / Math.sqrt(u)]);
     }
     poly(ctx, g.X, g.Y, pts, pal.orange, 2);
-    spot(ctx, g.X(U), g.Y(lamPm), 4.8, pal.orange, pal.bg2);
+    probe(ctx, g.X(U), g.Y(lamPm), pal.orange, 4.8);
     label(ctx, `λ = ${fmt(lamPm, 1)} pm`, g.X(U) + 8, g.Y(lamPm) - 12, pal.mut, 'left', 12);
     label(ctx, '加速电压越高，波长越短', rc.x + 2, rc.y - 14, pal.mut, 'left', 13);
 
+    panels.close();
     st.readout([
-      ['加速电压 U', fmt(U, 0) + ' V'],
-      ['电子动能 eU', fmt(U, 0) + ' eV'],
-      ['电子速度 v', fmt(v / 1e7, 2) + ' ×10⁷ m/s'],
-      ['动量 p', fmt(p / 1e-24, 2) + ' ×10⁻²⁴ kg·m/s'],
-      ['德布罗意波长 λ = h/p', fmt(lamPm, 1) + ' pm = ' + fmt(lamNm, 4) + ' nm'],
-      ['λ = 1.226/√U（nm）', fmt(1.226 / Math.sqrt(U), 4) + ' nm'],
-      ['与绿光 550 nm 之比', '1 : ' + fmt(550 / lamNm, 0)],
-      ['与原子直径 0.1 nm 之比', fmt(lamNm / 0.1, 2)],
-      ['v/c', fmt(v / 2.998e8, 3)],
+      ["加速电压", fmt(U, 0), "U", "V", "indigo"],
+      ["电子动能", fmt(U, 0), "eU", "eV", "orange"],
+      ["电子速度", fmt(v / 1e7, 2), "v", "10^7\\,m/s", "green"],
+      ["动量", fmt(p / 1e-24, 1), "p", "10^{-24}\\,kg\\,m/s", "purple"],
+      ["物质波波长", fmt(lamPm,1), "\\lambda", "pm", "indigo"],
+      ["波长核验", fmt(1.226 / Math.sqrt(U), 4), "\\lambda", "nm", "orange"],
+      ["与绿光 550 nm 之比", fmt(lamNm/550,6), "", "", "green"],
+      ["与原子直径 0.1 nm 之比", fmt(lamNm / 0.1, 2), "", "", "purple"],
+      ["速率比", fmt(v / 2.998e8, 3), "v/c", "", "indigo"],
+      ["图像判读", "在非相对论近似下，加速电压增大四倍，电子波长减半。"],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

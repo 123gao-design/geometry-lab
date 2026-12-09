@@ -3,8 +3,9 @@
    引力是作用力与反作用力。右栏画引力随距离的曲线 F = Gm₁m₂/r²：
    距离翻一倍，纵坐标落到四分之一，图上直接标出这一点。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const TAU = Math.PI * 2;
 const G = 6.674e-11;         // N·m²/kg²
@@ -13,7 +14,7 @@ export function create(st) {
   let last = '';
   const reset = () => {};
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const m1 = clamp(nn(p.m1, 60), 10, 100);
@@ -23,17 +24,19 @@ export function create(st) {
     if (key !== last) { last = key; reset(); }
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     const Fn = ((G * m1 * m2) / (r * r)) * 1e9;   // 牛顿换成纳牛
 
     /* ── 左：两球与一对引力 ── */
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '两球的相互作用', pal.ink, pal.indigo);
     const cx = sw * 0.5;
     const cy = h * 0.5;
 
@@ -110,13 +113,15 @@ export function create(st) {
     ctx.restore();
 
     /* ── 右：F 随 r 的曲线 ── */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '引力与球心距', pal.ink, pal.green);
       const pw = w - px0 - 20;
       const ph = Math.min(300, Math.max(120, h - 150));
       const rect = {
         x: px0 + 26,
-        y: Math.max(46, (h - ph) / 2),
+        y: top + Math.max(46, (h - ph) / 2),
         w: Math.max(120, pw - 40),
         h: ph,
       };
@@ -143,7 +148,7 @@ export function create(st) {
       ctx.lineTo(g.ax, g.Y(Fn));
       ctx.stroke();
       ctx.restore();
-      spot(ctx, g.X(r), g.Y(Fn), 4.6, pal.orange, pal.bg2);
+      probe(ctx, g.X(r), g.Y(Fn), pal.orange, 4.6);
 
       /* 距离翻倍，引力只剩四分之一 */
       if (2 * r <= 4.1) {
@@ -158,7 +163,7 @@ export function create(st) {
         ctx.lineTo(X2, Y2);
         ctx.stroke();
         ctx.restore();
-        spot(ctx, X2, Y2, 4, pal.green, pal.bg2);
+        probe(ctx, X2, Y2, pal.green, 4);
         const rightSide = X2 < rect.x + rect.w * 0.55;
         label(ctx, '2r：F/4', X2 + (rightSide ? 9 : -9), Y2 - 10,
           pal.green, rightSide ? 'left' : 'right', 13);
@@ -166,11 +171,12 @@ export function create(st) {
     }
 
     st.readout([
-      ['m₁', fmt(m1, 0) + ' kg'],
-      ['m₂', fmt(m2, 0) + ' kg'],
-      ['球心距 r', fmt(r, 2) + ' m'],
-      ['引力 F', fmt(Fn, 1) + ' nN'],
-      ['F·r²', fmt(Fn * r * r, 0) + ' nN·m²'],
+      ["第一球质量", fmt(m1, 0), "m_1", "kg", "indigo"],
+      ["第二球质量", fmt(m2, 0), "m_2", "kg", "orange"],
+      ["球心距", fmt(r, 2), "r", "m", "green"],
+      ["引力", fmt(Fn, 1), "F", "nN", "purple"],
+      ["乘积", fmt(Fn * r * r, 0), "Fr^2", "nN·m²", "indigo"],
+      ["图像判读", "球心距加倍，引力降为原来的四分之一。"],
     ]);
   }
 

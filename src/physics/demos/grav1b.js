@@ -10,6 +10,7 @@
    长轴沿 x 轴；轨道平面上 u = a(cos E − e)、v = b sin E，世界点 (u, v sin i, v cos i)，
    b = a√(1−e²)。平近点角 M 随时间匀速（等时间＝等面积），由 E − e sin E = M 解 E。 */
 
+import { sceneHeading, observationPaper } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 import { shade, tint, capsule, ring, dot } from './lathe3d.js';
 import { makeOrbit } from './orbit.js';
@@ -19,7 +20,7 @@ const D2R = Math.PI / 180;
 
 /* 浅色多色调：盘面走冷白→浅蓝灰，环取青，扇形交替桃 / 薄荷 / 淡紫，太阳暖黄、行星蓝、
    速率绿、倾角弧赭。全部是浅到中浅的色，压在浅色盘上看得清，又不会太深。 */
-const C = {
+const finish = {
   plate0: '#f6f9fe',
   plate1: '#e2eaf6',
   plate2: '#c8d5e8',
@@ -62,9 +63,12 @@ export function create(st) {
   /* 略带俯角看：盘面与倾斜的轨道平面都能读出来 */
   const orb = makeOrbit({ yaw: -0.6, pitch: 0.6, ylim: 1.25, pmin: 0.16, pmax: 1.22 });
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h } = st;
+    const { ctx, w, h, pal } = st;
+    const C = { ...finish, plate0: tint(pal.paper,.16), plate1: pal.paper, plate2: pal.card,
+      rim: pal.graphite, decal: pal.faint, ring: pal.cyan, ringBack: pal.indigo,
+      ink: pal.mut, inkStrong: pal.ink, faint: pal.faint, vel: pal.green, incArc: pal.orange };
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const a = clamp(nn(q.a, 1), 0.6, 1.5);
@@ -145,7 +149,9 @@ export function create(st) {
       return [OX + S * X, OY - S * U];
     };
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
+    sceneHeading(ctx,16,23,'三维开普勒行星仪',st.pal.ink,st.pal.indigo);
 
     const plR = clamp(S * 0.028, 3.5, 7);
     const sunR = clamp(S * 0.05, 6, 13);
@@ -373,15 +379,16 @@ export function create(st) {
 
     /* ── 读数 ── */
     st.readout([
-      ['半长轴 a', fmt(a, 2) + ' AU'],
-      ['离心率 e', fmt(e, 3)],
-      ['轨道倾角 i', fmt(inc / D2R, 1) + ' °'],
-      ['周期 T', fmt(T, 2) + ' 年'],
-      ['近日点', fmt(a * (1 - e), 2) + ' AU'],
-      ['远日点', fmt(a * (1 + e), 2) + ' AU'],
-      ['此刻 r', fmt(r, 2) + ' AU'],
-      ['此刻 v', fmt(spd, 2) + ' AU/年'],
-      ['T²/a³', fmt((T * T) / (a * a * a), 3)],
+      ["半长轴", fmt(a, 2), "a", "AU", "indigo"],
+      ["离心率", fmt(e, 3), "e", "", "orange"],
+      ["倾角", fmt(inc / D2R, 1), "i", "°", "green"],
+      ["周期", fmt(T, 2), "T", "yr", "purple"],
+      ["近日距", fmt(a * (1 - e), 2), "r_p", "AU", "indigo"],
+      ["远日距", fmt(a * (1 + e), 2), "r_a", "AU", "green"],
+      ["日心距", fmt(r, 2), "r", "AU", "indigo"],
+      ["速率", fmt(spd, 2), "v", "AU/yr", "orange"],
+      ["周期常量", fmt((T * T) / (a * a * a), 3), "T^2/a^3", "yr²/AU³", "green"],
+      ["图像判读", "离心率改变近远日点的距离；固定半长轴时周期不变。"],
     ]);
   }
 

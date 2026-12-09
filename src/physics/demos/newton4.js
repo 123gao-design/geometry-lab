@@ -6,6 +6,7 @@
    轿厢里物块站在体重计上，取竖直向上为正：N − mg = ma，所以 N = m(g + a)。
    右边两根条把实重与视重并排放着，长度的差就是超重或失重的部分。 */
 
+import { sceneHeading, observationPaper, probe, strokePath } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 
 const G = 9.8;
@@ -20,13 +21,12 @@ const PHASE_DN = ['静止', '加速下降', '匀速下降', '减速下降', '到
 
 export function create(st) {
   let t = 0;
-  let shown = -1;      // 视重条当前显示的值（缓动用，免得逐帧跳）
   let last = '';
 
-  const reset = () => { t = 0; shown = -1; };
+  const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const mode = p.mode === 'down' ? 'down' : 'up';
     const dir = mode === 'down' ? -1 : 1;
@@ -37,12 +37,12 @@ export function create(st) {
     if (key !== last) { last = key; reset(); }
 
     /* ── 一趟的时间表 ── */
-    const moving = a > 0.25;                 // 加速度近似为 0 时改跑匀速档
+    const moving = a > 0;                 // 加速度近似为 0 时改跑匀速档
     const v1 = moving ? a * T1 : V_CRUISE;
     const d1 = moving ? 0.5 * a * T1 * T1 : 0;
     const d2 = v1 * T2;
     const L = 2 * d1 + d2;                   // 全程距离（按同一比例映射到井道里的像素）
-    const cycle = T0 + (moving ? 3 * T1 : 0) + T2 + T4;
+    const cycle = T0 + (moving ? 2 * T1 : 0) + T2 + T4;
 
     if (dt > 0) {
       t += dt;
@@ -75,32 +75,27 @@ export function create(st) {
     const mg = m * G;
     const N = Math.max(0, m * (G + acc));
 
-    if (shown < 0) shown = N;
-    if (dt > 0) {
-      shown += (N - shown) * Math.min(1, dt * 8);
-      if (Math.abs(shown - N) < 0.02) shown = N;
-    }
-
     const w = st.w;
     const h = st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
 
     const narrow = w < 640;
-    const tiny = w < 480;                    // 手机上一整幅只有三百来像素宽
-    const sw = tiny ? w * 0.62 : narrow ? w * 0.57 : w * 0.55;
+    const tiny = w < 600;                    // 手机上一整幅只有三百来像素宽
+    const sw = tiny ? w-9 : narrow ? w * 0.57 : w * 0.55;
     const x0 = 22;
     const x1 = sw - 14;
     const bannerY = 28;
     const y0 = 48;
-    const y1 = h - 20;
+    const y1 = tiny ? h - 185 : h-20;
     const lane = tiny ? 58 : narrow ? 82 : 108; // 井道右侧一段让给加速度箭头
 
     /* ── 顶部一行：阶段与状态 ── */
     label(ctx, '阶段 ' + (mode === 'up' ? PHASE_UP[ph] : PHASE_DN[ph]), x0, bannerY, pal.mut, 'left', 13);
-    const empty = N < 0.05;
+    const empty = N < 1e-9;
     const state = empty ? '完全失重' : acc > 0.05 ? '超重' : acc < -0.05 ? '失重' : '视重 = 实重';
     const stateCol = empty ? pal.purple : acc > 0.05 ? pal.orange : acc < -0.05 ? pal.green : pal.mut;
     label(ctx, state, x1, bannerY, stateCol, 'right', 15);
@@ -208,7 +203,7 @@ export function create(st) {
        窄屏上箭头与身体挨得近，改成轿厢左上角的两行图例，免得字压在人和箭头上 */
     const nTxt = 'N = ' + fmt(N, 1) + ' N';
     const mTxt = 'mg = ' + fmt(mg, 1) + ' N';
-    if (tiny) {
+    if (cabinW < 245) {
       label(ctx, nTxt, cabinL + 7, cabinTop + 20, pal.green, 'left', fs);
       label(ctx, mTxt, cabinL + 7, cabinTop + 38, pal.orange, 'left', fs);
     } else {
@@ -241,68 +236,48 @@ export function create(st) {
       : 'v 0';
     label(ctx, vTxt, ax, cabinTop + Hc - 12, pal.cyan, 'center', fs);
 
-    /* ── 右：实重与视重两根条 ── */
-    const bx0 = sw + 16;
-    const bw = Math.max(96, w - bx0 - 30);
-    const top = Math.max(70, h * 0.14);
-    const vmax = Math.max(mg, m * (G + a), 1) * 1.1;
-    const Lb = val => (val / vmax) * bw;
-    const barH = 22;
-
-    label(ctx, '实重与视重', bx0, top - 28, pal.ink, 'left', 14);
-
-    const yA = top;
-    const yB = top + 86;
-
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = pal.blue;
-    ctx.beginPath();
-    ctx.rect(bx0, yA, Lb(mg), barH);
-    ctx.fill();
-    ctx.fillStyle = pal.orange;
-    ctx.beginPath();
-    ctx.rect(bx0, yB, Lb(shown), barH);
-    ctx.fill();
-    ctx.restore();
-
-    label(ctx, '实重 mg', bx0, yA - 10, pal.blue, 'left', 13);
-    label(ctx, '视重 N', bx0, yB - 10, pal.orange, 'left', 13);
-
-    /* 量值：条足够长就写在条里（右端齐内），否则接在条后，不会顶出画框 */
-    const valIn = (text, yMid, len, col) => {
-      if (len > bw - 62) label(ctx, text, bx0 + len - 7, yMid, pal.card, 'right', 12);
-      else label(ctx, text, bx0 + len + 7, yMid, col, 'left', 12);
-    };
-    valIn(fmt(mg, 1) + ' N', yA + barH / 2, Lb(mg), pal.blue);
-    valIn(fmt(shown, 1) + ' N', yB + barH / 2, Lb(shown), pal.orange);
-
-    /* 实重的延长虚线：视重比它长还是短，一眼可比 */
-    ctx.save();
-    ctx.strokeStyle = pal.blue;
-    ctx.globalAlpha = 0.6;
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(Math.round(bx0 + Lb(mg)) + 0.5, yA - 2);
-    ctx.lineTo(Math.round(bx0 + Lb(mg)) + 0.5, yB + barH + 8);
-    ctx.stroke();
-    ctx.restore();
-
-    /* 视重与实重之差 */
+    // 标题、量名与力值、刻度条、判读各占独立高度。两条表带共用零点与量程。
+    const left = tiny ? 23 : sw + 24;
+    const right = w - 23;
+    const header = tiny ? y1 + 24 : Math.max(36, h*.21);
+    const gap = tiny ? 47 : 70;
+    const first = header + (tiny ? 34 : 49);
+    const domain = m * (G + a) * 1.04;
+    const pos = value => left + (right-left)*value/domain;
+    sceneHeading(ctx, left-7, header, '实重与视重', pal.ink, pal.green);
+    for (const [i, [name, value, color]] of [
+      ['实重 mg', mg, pal.orange], ['视重 N', N, pal.green],
+    ].entries()) {
+      const y = first + i*gap;
+      label(ctx, name, left, y, color, 'left', 14);
+      label(ctx, fmt(value,1)+' N', right, y, pal.ink, 'right', 14);
+      const track = y+17, end = pos(value);
+      ctx.save();
+      ctx.lineCap = 'round';
+      strokePath(ctx, [[left,track],[right,track]], pal.rule, 7);
+      if (value > 0) {
+        const grad = ctx.createLinearGradient(left,track,end,track);
+        grad.addColorStop(0, pal.paper);
+        grad.addColorStop(1, color);
+        strokePath(ctx, [[left,track],[end,track]], grad, 6);
+      }
+      ctx.restore();
+      probe(ctx, end, track, color, 2.7);
+      if (i === 1 && Math.abs(N-mg) > .01)
+        strokePath(ctx, [[pos(mg),track-6],[pos(mg),track+6]], pal.orange, 1.4);
+    }
     const diff = N - mg;
-    const dTxt = Math.abs(diff) < 0.05
-      ? '视重与实重相等'
-      : (diff > 0 ? '比实重多 ' : '比实重少 ') + fmt(Math.abs(diff), 1) + ' N';
-    label(ctx, dTxt, bx0, yB + barH + 30, diff > 0.05 ? pal.orange : diff < -0.05 ? pal.green : pal.mut, 'left', 13);
+    const change = Math.abs(diff) < .01 ? '秤示数等于重力'
+      : (diff > 0 ? '秤示数增加 ' : '秤示数减少 ') + fmt(Math.abs(diff),1) + ' N';
+    label(ctx, change, left, first+gap+43, pal.mut, 'left', 13);
 
     st.readout([
-      ['阶段', mode === 'up' ? PHASE_UP[ph] : PHASE_DN[ph]],
-      ['速率 v', fmt(v, 1) + ' m/s'],
-      ['加速度 a', (acc > 0 ? '+' : '') + fmt(acc, 1) + ' m/s²'],
-      ['实重 mg', fmt(mg, 1) + ' N'],
-      ['视重 N = m(g+a)', fmt(N, 1) + ' N'],
-      ['状态', state],
+      ['时间', fmt(t, 2), 't', 's', 'graphite'],
+      ['速率', fmt(v, 1), 'v', 'm/s', 'green'],
+      ['加速度', fmt(acc, 1), 'a', 'm/s²', 'purple'],
+      ['实重', fmt(mg, 1), 'mg', 'N', 'orange'],
+      ['视重', fmt(N, 1), 'N', 'N', 'green'],
+      ['图像判读', (mode === 'up' ? PHASE_UP[ph] : PHASE_DN[ph]) + '，' + state + '。'],
     ]);
   }
 

@@ -25,7 +25,7 @@
     <p>竖直方向上的自由落体照样遵守匀变速直线运动的三个基本式，只是初速度为零、加速度为 <Katex tex="g" />：<Katex tex="v_y=gt" />、<Katex tex="y=\tfrac12gt^2" />、<Katex tex="v_y^2=2gy" />。最后这一式常用来跳过时间求竖直速度。</p>
 
     <PhysicsDemo :def="DEMO" />
-    <p class="cap">图 力14 · <b>平抛运动</b>：小球从高台上以水平初速抛出，橙色轨迹越往下越陡。蓝箭头是水平分速度，长度自始至终不变；橙箭头是竖直分速度，从零开始一段段变长；绿箭头是两者的合速度，它的末端总是与轨迹相切。轨迹上每一枚小点相隔同样的时间（每段是全过程的八分之一），横向间隔相等，纵向越往下越密，正好把「水平匀速、竖直加速」两件事画在同一张图上。右栏的 v-t 图把三条速度同时画出：蓝线水平，说明 <Katex tex="v_x" /> 不变；橙线过原点、斜率等于 <Katex tex="g" />；绿线是它们的合成，是一条开口向上的曲线。看点一：拖动「抛出高度 h」，飞行时间、竖直速度、落地速度随之变，轨迹的形状（抛物线张开程度）却不变，因为水平初速没动。看点二：拖动「水平初速 v0」，轨迹变宽或变窄，飞行时间一格不动——时间只认高度。看点三：竖虚线扫过右图，三个动点的高度就是左图三根箭头的长度，同一时刻的读数在读数栏里对得上。</p>
+    <p class="cap">图 力14a · <b>平抛运动</b>。相邻位置点对应相同的时间间隔。水平点距相等，竖直点距逐段增大；绿色速度箭头沿轨迹的切线方向。</p>
 
     <h3 class="sec" id="p2-eq">轨迹方程与速度方向</h3>
     <p>把 <Katex tex="t=x/v_0" /> 代入 <Katex tex="y=\tfrac12gt^2" />，消去时间，得到轨迹方程</p>
@@ -35,6 +35,10 @@
     <p>另有一个位移偏角 <Katex tex="\beta" />，是抛出点到该点的连线与水平方向的夹角：</p>
     <p style="text-align:center"><Katex tex="\tan\beta=\frac{y}{x}=\frac{gt}{2v_0}=\frac12\tan\alpha." display /></p>
     <p>速度偏角的正切总是位移偏角正切的两倍。这条关系在解题里很省事：把某个时刻的速度方向延长，它与水平轴的交点恰好落在抛出点与该点水平投影的中点，由此可以直接定出位置，不必先求时间。</p>
+
+    <PhysicsDemo :def="MIDPOINT" />
+    <p class="cap">图 力14b · <b>速度反向延长线过水平位移中点</b>。<Katex tex="A" /> 是小球 <Katex tex="P" /> 在抛出点所在水平线上的投影。从 <Katex tex="P" /> 逆着绿色速度箭头延长，与水平线交于 <Katex tex="M" />。</p>
+    <p><strong>从图上证明中点。</strong>位移图中的 <Katex tex="\triangle MAP" /> 与速度图中的 <Katex tex="\triangle UVW" /> 都是直角三角形，斜边都沿瞬时速度方向，故两者相似。对应竖边之比为 <Katex tex="AP/VW=(gt^2/2)/(gt)=t/2" />，对应水平边也有 <Katex tex="MA/UV=t/2" />。于是 <Katex tex="MA=v_0t/2=OA/2" />，交点就是中点。反过来，已知位置时，取水平位移中点再连到小球，就能画出速度方向。</p>
 
     <h3 class="sec" id="p2-time">飞行时间与落地速度</h3>
     <p>物体从高度 <Katex tex="h" /> 处平抛，落地时竖直方向下落了 <Katex tex="h" />。由 <Katex tex="h=\tfrac12gt^2" /> 得</p>
@@ -64,4 +68,5 @@ import Katex from '../../../components/Katex.vue';
 import { demoOf } from '../../../physics/demos/index.js';
 
 const DEMO = demoOf('proj2');
+const MIDPOINT = demoOf('flatmidpoint');
 </script>

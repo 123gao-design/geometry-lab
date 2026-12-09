@@ -38,8 +38,8 @@
     <router-link class="topic-card" to="/functions">
       <span class="tag">已上线</span>
       <h3>函数与微积分初步</h3>
-      <p>映射与函数概念、单调性与奇偶性、对称与周期、零点与二分法、幂指对与对勾函数、图象变换；导数、泰勒展开与积分。</p>
-      <span class="prog-box">已读 {{ fnRead() }} / 35</span>
+      <p>函数性质与图象变换、零点与二分法、导数与泰勒展开、定积分，以及极值点偏移与根的估计。</p>
+      <span class="prog-box">已读 {{ fnRead() }} / 39</span>
     </router-link>
     <router-link class="topic-card" to="/inequalities">
       <span class="tag">已上线</span>
@@ -80,8 +80,8 @@
     <router-link class="topic-card" to="/conics">
       <span class="tag">已上线</span>
       <h3>圆锥曲线</h3>
-      <p>五种定义与标准方程、光学性质与切线、仿射变换、参数方程与轨迹、直线与圆锥曲线、极点极线与配极理论。</p>
-      <span class="prog-box">已读 {{ conicsRead() }} / 34</span>
+      <p>五种定义与标准方程、光学性质与切线、仿射变换、参数方程与轨迹、直线与圆锥曲线、极点极线，以及焦点弦、定点与轨迹的综合构图。</p>
+      <span class="prog-box">已读 {{ conicsRead() }} / 40</span>
     </router-link>
     <router-link class="topic-card" to="/solid">
       <span class="tag">已上线</span>

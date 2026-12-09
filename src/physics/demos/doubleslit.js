@@ -1,3 +1,4 @@
+import { experimentPanels, experimentPlot, experimentLegend } from './experiment-display.js';
 /* 实11 用双缝干涉测波长：
    单色光经双缝分成两束相干光，在屏上叠出等间距的明暗条纹。
    条纹间距 Δx = λL/d 把波长、缝距与屏距连在一起：量出 Δx、d、L，就能反求 λ。
@@ -7,24 +8,25 @@ import { label, arrow, clamp, fmt } from '../gfx.js';
 import { panel, poly } from './axes.js';
 
 export function create(st) {
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const lam = clamp(fn(q.lam, 550), 400, 700);     // 波长，nm
     const dmm = clamp(fn(q.d, 0.2), 0.1, 0.6);       // 双缝间距，mm
     const L = clamp(fn(q.L, 1), 0.5, 2);             // 屏到双缝的距离，m
 
-    ctx.clearRect(0, 0, w, h);
+    const panels = experimentPanels(st, skyTime, 0.6, '双缝与观察屏', '屏上光强');
+    const { w, h } = panels;
 
     const dx = (lam * 1e-3 * L) / dmm;               // 条纹间距，mm
     const YMAX = 12;                                 // 屏上视场的半高，mm
 
     // ———— 左栏：俯视的光路 ————
-    const xs = w * 0.08;
+    const xs = w * 0.09;
     const xb = w * 0.32;
-    const xsc = w * 0.52;
+    const xsc = w * 0.49;
     const yc = h * 0.48;
     const scrHalf = h * 0.32;
     const barTop = yc - scrHalf, barBot = yc + scrHalf;
@@ -44,7 +46,7 @@ export function create(st) {
     ctx.restore();
 
     // 屏上的明暗条纹
-    const NSEG = 200;
+    const NSEG = Math.max(200, Math.ceil(16*YMAX/dx));
     const mapY = ym => yc - (ym / YMAX) * scrHalf;
     ctx.save();
     ctx.fillStyle = pal.orange;
@@ -91,9 +93,9 @@ export function create(st) {
     ctx.arc(xs, yc, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    label(ctx, '单色光源', xs, barTop - 12, pal.mut, 'center', 12);
-    label(ctx, '双缝', xb, barTop - 12, pal.mut, 'center', 12);
-    label(ctx, '屏', xsc, barTop - 12, pal.mut, 'center', 12);
+    label(ctx, '单色光源', xs, yc - 24, pal.mut, 'center', 12);
+    label(ctx, '双缝', xb, barTop - 11, pal.mut, 'center', 12);
+    label(ctx, '屏', xsc, barTop - 11, pal.mut, 'center', 12);
 
     // 缝距 d
     ctx.save();
@@ -159,13 +161,15 @@ export function create(st) {
       label(ctx, 'Δx', bx + 8, (p0 + p1) / 2 + 4, pal.purple, 'left', 11);
     }
 
+    panels.chart();
     // ———— 右栏：光强分布 ————
-    const rect = { x: w * 0.62, y: h * 0.14, w: w * 0.34, h: h * 0.68 };
-    const g = panel(ctx, rect, [0, 1.1], [-YMAX, YMAX], pal, { xlab: 'I / I₀', ylab: 'y / mm', nx: 3, ny: 6 });
+    const rect = experimentPlot(ctx, h);
+    const g = panel(ctx, rect, [0, 1.1], [-YMAX, YMAX], pal, { outsideLabels: true, xlab: 'I / I₀', ylab: 'y / mm', nx: 3, ny: 6 });
 
     const pts = [];
-    for (let i = 0; i <= 240; i++) {
-      const ym = -YMAX + (2 * YMAX * i) / 240;
+    const samples = Math.max(240, Math.ceil(40*YMAX/dx));
+    for (let i = 0; i <= samples; i++) {
+      const ym = -YMAX + (2 * YMAX * i) / samples;
       pts.push([Math.cos((Math.PI * ym) / dx) ** 2, ym]);
     }
     poly(ctx, g.X, g.Y, pts, pal.orange, 1.8);
@@ -182,16 +186,17 @@ export function create(st) {
       }
       ctx.restore();
     }
-    label(ctx, `Δx = λL/d = ${fmt(dx, 2)} mm`, rect.x + 10, rect.y + 42, pal.mut, 'left', 12);
 
+    experimentLegend(ctx,h,[['光强分布',pal.orange],['亮纹峰值',pal.green]]);
+    panels.close();
     st.readout([
-      ['波长 λ', fmt(lam, 0) + ' nm'],
-      ['双缝间距 d', fmt(dmm, 2) + ' mm'],
-      ['屏到双缝的距离 L', fmt(L, 2) + ' m'],
-      ['条纹间距 Δx = λL/d', fmt(dx, 2) + ' mm'],
-      ['±12 mm 内的亮纹数', String(2 * Math.floor(YMAX / dx) + 1)],
-      ['反算 λ = Δx·d/L', fmt((dx * dmm * 1000) / L, 0) + ' nm'],
-      ['光的频率 f = c/λ', fmt(3e8 / (lam * 1e-9) / 1e14, 2) + '×10¹⁴ Hz'],
+      ["波长", fmt(lam, 0), "\\lambda", "nm", "indigo"],
+      ["双缝间距", fmt(dmm, 2), "d", "mm", "indigo"],
+      ["屏距", fmt(L, 2), "L", "m", "indigo"],
+      ["条纹间距", fmt(dx, 2), "\\Delta x", "mm", "indigo"],
+      ["窗口内亮纹数", String(2 * Math.floor(YMAX / dx) + 1), "N", "", "indigo"],
+      ["反推波长", fmt((dx * dmm * 1000) / L, 0), "\\lambda", "nm", "orange"],
+      ["光的频率", fmt(3e8 / (lam * 1e-9) / 1e14, 2), "f", "\\times 10^{14}\\,Hz", "indigo"],
       ['判读', '亮纹等间距，间距与 d 反比、与 L 正比'],
     ]);
   }

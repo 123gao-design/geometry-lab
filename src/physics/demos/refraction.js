@@ -1,3 +1,4 @@
+import { experimentPanels, experimentPlot, experimentLegend } from './experiment-display.js';
 /* 实10 测玻璃的折射率：插针法。
    P₁、P₂ 定入射光线，P₃、P₄ 定出射光线，进出玻璃砖的两点连起来就是玻璃里的光路。
    玻璃砖两面平行，出射光线与入射光线平行、只错开一段距离。
@@ -8,7 +9,8 @@ import { panel, poly } from './axes.js';
 
 /** 大头针：一枚小圆点加一道垂直于光线的短杠 */
 function pin(ctx, x, y, ux, uy, name, pal) {
-  const px = uy, py = -ux;            // 垂直于光线、朝上的一侧
+  const side = name === 'P₄' ? 1 : -1;
+  const px = side*uy, py = -side*ux;
   ctx.save();
   ctx.strokeStyle = pal.mut;
   ctx.lineWidth = 1.5;
@@ -21,19 +23,20 @@ function pin(ctx, x, y, ux, uy, name, pal) {
   ctx.arc(x, y, 3.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-  label(ctx, name, x + px * 16 + ux * 3, y + py * 16 + uy * 3 + 3, pal.mut, 'center', 11);
+  label(ctx, name, x + px*15 + (name==='P₁' ? -8 : 0), y + py*15 + (name==='P₂' ? 6 : 0), pal.mut, 'center', 11);
 }
 
 export function create(st) {
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const iDeg = clamp(fn(q.i, 45), 5, 80);
     const n = clamp(fn(q.n, 1.5), 1.2, 1.9);
 
-    ctx.clearRect(0, 0, w, h);
+    const panels = experimentPanels(st, skyTime, 0.6, '插针与实际光路', '两角的正弦值');
+    const { w, h } = panels;
 
     const iRad = (iDeg * Math.PI) / 180;
     const rRad = Math.asin(Math.sin(iRad) / n);
@@ -43,7 +46,7 @@ export function create(st) {
 
     // ———— 左栏：插针法的光路 ————
     const bx0 = w * 0.10, bx1 = w * 0.58;
-    const by0 = h * 0.34, by1 = h * 0.72;
+    const by0 = h * 0.35, by1 = by0 + Math.min(h*.34,w*.16);
     const T = by1 - by0;
     const ox = w * 0.25, oy = by0;
     const qx = ox + T * Math.tan(rRad), qy = by1;
@@ -62,7 +65,7 @@ export function create(st) {
     ctx.roundRect(bx0, by0, bx1 - bx0, T, 8);
     ctx.stroke();
     ctx.restore();
-    label(ctx, '玻璃砖', bx1 - 14, by1 - 14, pal.cyan, 'right', 12);
+    label(ctx, '玻璃砖', bx0 + 10, by1 - 14, pal.cyan, 'left', 12);
     label(ctx, '空气', bx1 - 8, by0 - 12, pal.mut, 'right', 12);
 
     // 两条法线
@@ -77,10 +80,10 @@ export function create(st) {
     ctx.lineTo(qx, by1 + h * 0.11);
     ctx.stroke();
     ctx.restore();
-    label(ctx, '法线', ox - 7, by0 - h * 0.14 + 4, pal.mut, 'right', 11);
+    label(ctx, '法线', ox + 8, by0 - h * 0.16, pal.mut, 'left', 11);
 
     // 入射光线的起点：上面留一截，左边不贴画框
-    let tIn = (h * 0.13) / Math.max(0.22, Math.cos(iRad));
+    let tIn = (by0 - 13) / Math.max(0.22, Math.cos(iRad));
     tIn = Math.min(tIn, (ox - w * 0.06) / Math.max(0.1, Math.sin(iRad)));
     const ix = ox - tIn * ux, iy = oy - tIn * uy;
     arrow(ctx, ix, iy, ox, oy, pal.orange, 2);
@@ -102,8 +105,8 @@ export function create(st) {
     arrow(ctx, ox, oy, qx, qy, pal.orange, 2.2);
 
     // 出射光线（与入射光线平行）
-    const tOutX = (w - 14 - qx) / Math.max(0.1, Math.sin(iRad));
-    const tOut = Math.max(16, Math.min((h - 16 - qy) / Math.max(0.22, Math.cos(iRad)), tOutX));
+    const tOutX = (bx1 - 12 - qx) / Math.max(0.1, Math.sin(iRad));
+    const tOut = Math.max(0, Math.min((h - 16 - qy) / Math.max(0.22, Math.cos(iRad)), tOutX));
     const ex = qx + tOut * ux, ey = qy + tOut * uy;
     arrow(ctx, qx, qy, ex, ey, pal.orange, 2);
 
@@ -139,7 +142,7 @@ export function create(st) {
 
     // 四个大头针
     pin(ctx, ix + (ox - ix) * 0.28, iy + (oy - iy) * 0.28, ux, uy, 'P₁', pal);
-    pin(ctx, ix + (ox - ix) * 0.78, iy + (oy - iy) * 0.78, ux, uy, 'P₂', pal);
+    pin(ctx, ix + (ox - ix) * 0.66, iy + (oy - iy) * 0.66, ux, uy, 'P₂', pal);
     pin(ctx, qx + (ex - qx) * 0.32, qy + (ey - qy) * 0.32, ux, uy, 'P₃', pal);
     pin(ctx, qx + (ex - qx) * 0.74, qy + (ey - qy) * 0.74, ux, uy, 'P₄', pal);
 
@@ -152,7 +155,7 @@ export function create(st) {
     ctx.fill();
     ctx.restore();
     label(ctx, 'O', ox + 9, oy - 7, pal.orange, 'left', 12);
-    label(ctx, 'Q', qx + 9, qy + 16, pal.orange, 'left', 12);
+    label(ctx, 'Q', qx - 9, qy + 15, pal.orange, 'right', 12);
 
     // 入射角与折射角
     const ar = Math.min(w * 0.05, h * 0.11);
@@ -171,9 +174,10 @@ export function create(st) {
     const lr = Math.PI / 2 - rRad / 2;
     label(ctx, 'r', ox + Math.cos(lr) * (ar + 13), oy + Math.sin(lr) * (ar + 13) + 4, pal.purple, 'center', 13);
 
+    panels.chart();
     // ———— 右栏：sin i–sin r 图 ————
-    const rect = { x: w * 0.62, y: h * 0.14, w: w * 0.34, h: h * 0.68 };
-    const g = panel(ctx, rect, [0, 1], [0, 1], pal, { xlab: 'sin r', ylab: 'sin i', nx: 5, ny: 5 });
+    const rect = experimentPlot(ctx, h);
+    const g = panel(ctx, rect, [0, 1], [0, 1], pal, { outsideLabels: true, xlab: 'sin r', ylab: 'sin i', nx: 5, ny: 5 });
 
     // 图线 sin i = n sin r
     const xTop = Math.min(1, 1 / n);
@@ -211,16 +215,17 @@ export function create(st) {
     ctx.arc(g.X(sR), g.Y(sI), 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    label(ctx, `斜率 = n = ${fmt(n, 2)}`, rect.x + 10, rect.y + 40, pal.green, 'left', 12);
 
+    experimentLegend(ctx,h,[['斜率 n',pal.green],['当前角度',pal.orange]]);
+    panels.close();
     st.readout([
-      ['入射角 i', fmt(iDeg, 1) + '°'],
-      ['折射角 r', fmt((rRad * 180) / Math.PI, 1) + '°'],
-      ['sin i', fmt(sI, 3)],
-      ['sin r', fmt(sR, 3)],
-      ['sin i ÷ sin r', fmt(sI / sR, 3)],
-      ['玻璃的折射率 n', fmt(n, 2)],
-      ['光在玻璃中的速度', fmt(3 / n, 2) + '×10⁸ m/s'],
+      ["入射角", fmt(iDeg, 1), "i", "°", "indigo"],
+      ["折射角", fmt((rRad * 180) / Math.PI, 1), "r", "°", "indigo"],
+      ["入射角正弦", fmt(sI, 3), "\\sin i", "", "indigo"],
+      ["折射角正弦", fmt(sR, 3), "\\sin r", "", "indigo"],
+      ["正弦比", fmt(sI / sR, 3), "\\sin i/\\sin r", "", "indigo"],
+      ["设定折射率", fmt(n, 2), "n", "", "indigo"],
+      ["介质中光速", fmt(3 / n, 2), "v", "\\times 10^8\\,m/s", "indigo"],
       ['判读', 'sin i–sin r 图线过原点，斜率即 n'],
     ]);
   }

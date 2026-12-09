@@ -1,8 +1,9 @@
 /* 演示：追及与相遇。前车匀速，后车从原点由静止加速。
    两车的 x-t 图线相交即相遇；速度相等的时刻两线斜率相同，间距在这一刻最大。 */
 
+import { sceneHeading, observationPaper, distinctProbes } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 export function create(st) {
   let t = 0;
@@ -11,7 +12,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const v1 = clamp(Number(p.v1) || 6, 1, 12);
     const v2 = clamp(Number(p.v2) || 0, 0, 12);
@@ -24,7 +25,7 @@ export function create(st) {
     const tm = (rel + Math.sqrt(rel * rel + 2 * a * d0)) / a;
     const tq = rel / a;
     const dmax = d0 + (rel > 0 ? (rel * rel) / (2 * a) : 0);
-    const tmax = Math.min(tm + 1.4, 18);
+    const tmax = tm + 1.4;
 
     if (dt > 0) {
       t += dt;
@@ -41,11 +42,14 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const markers = [];
 
     const xhi = Math.max(x1(tmax), x2(tmax)) * 1.06;
 
     /* ── 上：两车的 x-t 图 ── */
-    const rect = { x: 64, y: 20, w: w - 104, h: h * 0.56 };
+    sceneHeading(ctx, 26, 23, '两车的位置', pal.ink, pal.indigo);
+    const rect = { x: 48, y: 49, w: w - 78, h: h * .50 };
     const g = panel(ctx, rect, [0, tmax], [0, xhi], pal, {
       xlab: 't / s',
       ylab: 'x / m',
@@ -62,8 +66,8 @@ export function create(st) {
     poly(ctx, g.X, g.Y, pts, pal.orange, 2.2);
 
     /* 相遇点 */
-    spot(ctx, g.X(tm), g.Y(x1(tm)), 5.5, pal.green, pal.bg2);
-    label(ctx, '相遇', g.X(tm) + 8, g.Y(x1(tm)) - 10, pal.green, 'left', 13);
+    markers.push([g.X(tm), g.Y(x1(tm)), pal.green, 3.5]);
+    label(ctx, '相遇', g.X(tm) - 7, g.Y(x1(tm)) - 11, pal.green, 'right', 13);
 
     /* 速度相等时刻 */
     if (tq > 0 && tq < tmax) {
@@ -76,13 +80,13 @@ export function create(st) {
       ctx.lineTo(g.X(tq), g.Y(x1(tq)));
       ctx.stroke();
       ctx.restore();
-      spot(ctx, g.X(tq), g.Y(x1(tq)), 4, pal.purple, pal.bg2);
+      markers.push([g.X(tq), g.Y(x1(tq)), pal.purple, 3.5]);
       label(ctx, '速度相等', g.X(tq) + 6, g.Y(x1(tq)) + 14, pal.purple, 'left', 12);
     }
 
     /* 当前时刻的两点 */
-    spot(ctx, g.X(t), g.Y(x1(t)), 4.5, pal.blue, pal.bg2);
-    spot(ctx, g.X(t), g.Y(x2(t)), 4.5, pal.orange, pal.bg2);
+    markers.push([g.X(t), g.Y(x1(t)), pal.blue, 3.5]);
+    markers.push([g.X(t), g.Y(x2(t)), pal.orange, 3.5]);
 
     /* ── 下：两辆车 ── */
     const yT = Math.round(h * 0.85) + 0.5;
@@ -104,12 +108,15 @@ export function create(st) {
       label(ctx, 'Δx = ' + fmt(gap, 1) + ' m', (p1 + p2) / 2, yT + 40, pal.mut, 'center', 12);
     }
 
+    distinctProbes(ctx, markers);
+
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['两车间距', fmt(gap, 2) + ' m'],
-      ['速度相等', tq > 0 ? fmt(tq, 2) + ' s' : '后车一开始就比前车快'],
-      ['最大间距', fmt(dmax, 2) + ' m'],
-      ['相遇时刻', fmt(tm, 2) + ' s'],
+      ['时间', fmt(t, 2), 't', 's', 'graphite'],
+      ['位置差', fmt(gap, 2), '\\Delta x', 'm', 'indigo'],
+      ['同速时刻', tq >= 0 ? fmt(tq, 2) : '—', 't_v', 's', 'purple'],
+      ['最大间距', fmt(dmax, 2), 'd_{\\max}', 'm', 'purple'],
+      ['相遇时刻', fmt(tm, 2), 't_*', 's', 'green'],
+      ['图像判读', t > tm ? '后车已经超过前车，前车位置减后车位置为负。' : t < tq ? '前车速度较大，两车间距增大。' : '后车逐渐赶上，位置曲线的交点是相遇时刻。'],
     ]);
   }
 

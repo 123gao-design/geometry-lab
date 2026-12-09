@@ -1,3 +1,5 @@
+import { chargeGlyph, electricPalette, scientificTex } from './electric-display.js';
+import { observationPaper, plotLegend, probe, stackedPanels, strokePath } from './motion-display.js';
 /* 电1／电2 共用：多个电荷的叠加。
    两个场源电荷 A（q₁）、B（q₂）固定在一水平线上，考察点 P 在连线的中垂线上，
    离连线的高度由滑块 hp 给。
@@ -9,21 +11,27 @@
 import { label, clamp, fmt, arrow } from '../gfx.js';
 
 const K = 9e9;
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const sup = n => String(n).split('').map(c => (c === '-' ? '⁻' : SUP[+c])).join('');
 
-function sci(v) {
-  if (!Number.isFinite(v) || v === 0) return '0';
-  const [mb, ex] = v.toExponential(1).split('e');
-  return mb + '×10' + sup(Number(ex));
+// 对所有顶点取同一个像素比例，既能放大细长的构图，又能保留夹角和长度比。
+function fitPoints(points, left, top, width, height) {
+  const xs = points.map(([x]) => x), ys = points.map(([,y]) => y);
+  const xmin = Math.min(...xs), xmax = Math.max(...xs);
+  const ymin = Math.min(...ys), ymax = Math.max(...ys);
+  const scale = Math.min(xmax > xmin ? width / (xmax-xmin) : Infinity, ymax > ymin ? height / (ymax-ymin) : Infinity);
+  const k = Number.isFinite(scale) ? scale : 1;
+  return ([x,y]) => [
+    left + width/2 + (x-(xmin+xmax)/2) * k,
+    top + height/2 - (y-(ymin+ymax)/2) * k,
+  ];
 }
 
 export function create(st) {
-  let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, 0.5, '场源与观察点', '矢量的平行四边形');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'force' ? 'force' : 'field';
@@ -33,10 +41,9 @@ export function create(st) {
     const hp = clamp(fn(q.hp, 0.2), 0.1, 0.4);
     const q0 = clamp(fn(q.q0, 1), -5, 5);
 
-    const key = [mode, q1, q2, d, hp, q0].join('|');
-    if (key !== last) last = key;
-
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     // P 点相对中点的坐标（m）：A = (−d/2, 0)、B = (+d/2, 0)、P = (0, hp)
     const r1 = Math.hypot(d / 2, hp);
@@ -65,7 +72,11 @@ export function create(st) {
     const M2 = Math.hypot(V2[0], V2[1]);
     const Ms = Math.hypot(Vs[0], Vs[1]);
     const isF = mode === 'force';
-    const unit = isF ? 'N' : 'N/C';
+    const largest = Math.max(M1, M2, Ms);
+    const milliNewtons = isF && largest > 0 && largest < 1;
+    const unit = isF ? (milliNewtons ? 'mN' : 'N') : 'kN/C';
+    const factor = isF ? (milliNewtons ? 1000 : 1) : .001;
+    const magnitude = value => String(Number((value * factor).toPrecision(2)));
     const name = isF ? 'F' : 'E';
     const sub1 = name + '₁';
     const sub2 = name + '₂';
@@ -81,146 +92,80 @@ export function create(st) {
     const rms = Math.max(Ms, theo, 1e-30);
     const resid = Math.abs(Ms - theo) / rms;
 
-    /* ── 左栏：两个电荷与 P 点上的三支矢量 ───────────────── */
-    const ox = w * 0.24;
-    const oy = h * 0.72;
-    const perM = w * 0.42; // 每米多少像素
-    const ax = ox + A[0] * perM;
-    const bx = ox + Bp[0] * perM;
-    const px = ox + P[0] * perM;
-    const py = oy - P[1] * perM;
-    const CR = Math.min(w * 0.028, h * 0.055);
+    const colors = electricPalette(pal);
+    const width = w / 2;
+    const vectors = [V1,V2,Vs];
+    const vectorInks = [colors.gold,colors.violet,colors.marker];
+    const both = M1 > 0 && M2 > 0;
 
-    // 连线与中垂线
-    ctx.save();
-    ctx.strokeStyle = pal.faint;
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.moveTo(ax, oy);
-    ctx.lineTo(bx, oy);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    ctx.lineTo(px, py);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-
-    const charge = (x, y, v, name) => {
-      ctx.beginPath();
-      ctx.arc(x, y, CR, 0, Math.PI * 2);
-      ctx.fillStyle = v >= 0 ? pal.orange : pal.blue;
-      ctx.globalAlpha = 0.85;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      label(ctx, v >= 0 ? '+' : '−', x, y, pal.ink, 'center', Math.round(CR * 1.05));
-      label(ctx, `${name} = ${fmt(v, 1)} μC`, x, y - CR - 14, pal.ink, 'center', 14);
-    };
-    charge(ax, oy, q1, 'q₁');
-    charge(bx, oy, q2, 'q₂');
-
-    label(ctx, `d = ${fmt(d * 100, 0)} cm`, ox, oy + 22, pal.mut, 'center', 14);
-    label(ctx, `h = ${fmt(hp * 100, 0)} cm`, ox - 12, (oy + py) / 2, pal.mut, 'right', 14);
-
-    // P 点与三支矢量（长度按最大一支归到 78 px）
-    ctx.save();
-    ctx.strokeStyle = pal.purple;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-    label(ctx, 'P', px + 10, py - 12, pal.purple, 'left', 14);
-
-    const mx = Math.max(M1, M2, Ms, 1e-30);
-    const Lp = 78 / mx;
-    if (M1 > 1e-30) {
-      arrow(ctx, px, py, px + V1[0] * Lp, py - V1[1] * Lp, pal.orange, 2.2);
-      label(ctx, sub1, px + V1[0] * Lp * 1.12, py - V1[1] * Lp * 1.12 - 8, pal.orange, 'center', 14);
+    // 左图把矢量放回受力点；连线与箭头一起取景，变号后仍能看见箭尖。
+    const localScale = largest ? .52 * Math.max(d,hp) / largest : 0;
+    const tips = vectors.map(([x,y]) => [P[0]+x*localScale, P[1]+y*localScale]);
+    const place = fitPoints([A,Bp,P,...tips], 40, 28, width-80, h-96);
+    const a = place(A), b = place(Bp), p = place(P), mid = place([0,0]);
+    strokePath(ctx,[a,p,b,a],pal.graphite,1,[4,5]);
+    strokePath(ctx,[p,mid],pal.graphite,.8,[2,5]);
+    for (const [i,v] of [q1,q2].entries()) {
+      const [x,y] = i ? b : a;
+      chargeGlyph(ctx,x,y,12,v,pal,colors);
+      label(ctx,i ? 'q₂' : 'q₁',x+(i ? 15 : -15),y+14,pal.ink,i ? 'left' : 'right',14);
     }
-    if (M2 > 1e-30) {
-      arrow(ctx, px, py, px + V2[0] * Lp, py - V2[1] * Lp, pal.cyan, 2.2);
-      label(ctx, sub2, px + V2[0] * Lp * 1.12, py - V2[1] * Lp * 1.12 + 14, pal.cyan, 'center', 14);
-    }
-    if (Ms > 1e-30) {
-      arrow(ctx, px, py, px + Vs[0] * Lp, py - Vs[1] * Lp, pal.purple, 2.8);
-      label(ctx, isF ? 'F' : 'E', px + Vs[0] * Lp * 1.12, py - Vs[1] * Lp * 1.12, pal.purple, 'center', 16);
-    }
+    // 单个分矢量与合矢量重合时，用一根箭头表示。
+    tips.forEach((tip,i) => {
+      if ((i === 2 && !both) || Math.hypot(...vectors[i]) === 0) return;
+      arrow(ctx,...p,...place(tip),vectorInks[i],i === 2 ? 2.4 : 1.7);
+    });
+    if (isF) chargeGlyph(ctx,...p,7,q0,pal,colors);
+    else probe(ctx,...p,colors.marker,3.7);
+    label(ctx,'P',p[0]+11,p[1]+9,pal.ink,'left',14);
+    label(ctx,`d = ${fmt(d*100,0)} cm`,mid[0],mid[1]+28,pal.mut,'center',13);
 
-    label(
-      ctx,
-      isF ? '力是矢量：两支库仑力按平行四边形合成，不能把大小直接相加' : '场强是矢量：两电荷在 P 点的场强按平行四边形合成',
-      w * 0.04,
-      h * 0.13,
-      pal.mut,
-      'left',
-      14,
-    );
-    if (isF && Math.abs(q0) < 1e-9) {
-      label(ctx, 'q₀ = 0：不受库仑力，没有可合成的矢量', w * 0.04, h * 0.13 + 22, pal.faint, 'left', 13);
-    }
-
-    /* ── 右栏：平移到同一起点的平行四边形 ───────────────── */
-    const cx = w * 0.72;
-    const cy = h * 0.60;
-    const Lq = 94 / mx;
-    if (M1 > 1e-30) arrow(ctx, cx, cy, cx + V1[0] * Lq, cy - V1[1] * Lq, pal.orange, 2.2);
-    if (M2 > 1e-30) arrow(ctx, cx, cy, cx + V2[0] * Lq, cy - V2[1] * Lq, pal.cyan, 2.2);
-    if (Ms > 1e-30) {
-      // 平行四边形的两条补边（虚线）与对角线
+    panels.chart();
+    const origin = [0,0];
+    const project = fitPoints([origin,...vectors], width+23, 16, width-46, h-60);
+    const [o,u,v,s] = [origin,...vectors].map(project);
+    if (both) {
       ctx.save();
-      ctx.strokeStyle = pal.faint;
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.moveTo(cx + V1[0] * Lq, cy - V1[1] * Lq);
-      ctx.lineTo(cx + Vs[0] * Lq, cy - Vs[1] * Lq);
-      ctx.moveTo(cx + V2[0] * Lq, cy - V2[1] * Lq);
-      ctx.lineTo(cx + Vs[0] * Lq, cy - Vs[1] * Lq);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(...o); ctx.lineTo(...u); ctx.lineTo(...s); ctx.lineTo(...v); ctx.closePath();
+      const wash = ctx.createLinearGradient(u[0],u[1],v[0],v[1]);
+      wash.addColorStop(0,colors.gold); wash.addColorStop(1,colors.violet);
+      ctx.globalAlpha = .085; ctx.fillStyle = wash; ctx.fill();
       ctx.restore();
-      arrow(ctx, cx, cy, cx + Vs[0] * Lq, cy - Vs[1] * Lq, pal.purple, 2.8);
-      label(ctx, isF ? 'F = F₁ + F₂' : 'E = E₁ + E₂', cx + Vs[0] * Lq * 1.1, cy - Vs[1] * Lq * 1.1 - 10, pal.purple, 'center', 15);
-    }
-    // 夹角弧
-    if (M1 > 1e-30 && M2 > 1e-30) {
-      const a1 = Math.atan2(-V1[1], V1[0]);
-      const a2 = Math.atan2(-V2[1], V2[0]);
-      let s0 = a1;
-      let s1 = a2;
-      if (s1 < s0) {
-        const t = s0;
-        s0 = s1;
-        s1 = t;
-      }
-      const ccw = s1 - s0 > Math.PI;
+      strokePath(ctx,[u,s],colors.violet,1.3,[5,5]);
+      strokePath(ctx,[v,s],colors.gold,1.3,[5,5]);
+      const start = Math.atan2(u[1]-o[1],u[0]-o[0]);
+      const end = Math.atan2(v[1]-o[1],v[0]-o[0]);
+      const sweep = Math.atan2(Math.sin(end-start),Math.cos(end-start));
+      const radius = Math.min(31,Math.hypot(u[0]-o[0],u[1]-o[1])*.32,Math.hypot(v[0]-o[0],v[1]-o[1])*.32);
       ctx.save();
-      ctx.strokeStyle = pal.green;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 34, s0, s1, ccw);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(...o,radius,start,start+sweep,sweep<0);
+      ctx.strokeStyle = pal.graphite; ctx.lineWidth = 1; ctx.stroke();
       ctx.restore();
-      const am = ccw ? s1 + (s0 + Math.PI * 2 - s1) / 2 : (s0 + s1) / 2;
-      label(ctx, `θ = ${fmt(theta, 0)}°`, cx + Math.cos(am) * 50, cy + Math.sin(am) * 50, pal.green, 'center', 14);
     }
-    label(ctx, '平移到同一起点：补成平行四边形，对角线就是合矢量', cx, cy + 128, pal.faint, 'center', 13);
-
+    if (M1) arrow(ctx,...o,...u,colors.gold,2.3);
+    if (M2) arrow(ctx,...o,...v,colors.violet,2.3);
+    if (both) arrow(ctx,...o,...s,colors.marker,2.7);
+    probe(ctx,...o,colors.marker,3.1);
+    if (!largest) label(ctx,isF ? '两支分力均为零' : '两支分场强均为零',o[0],o[1]+22,pal.mut,'center',14);
+    const result = both ? name : largest ? name+' = '+(M1 ? sub1 : sub2) : name+' = 0';
+    const legend = [[sub1,colors.gold],[sub2,colors.violet],[result,both || !largest ? colors.marker : M1 ? colors.gold : colors.violet]];
+    if (both) legend.push(['θ = '+fmt(theta,1)+'°',pal.graphite]);
+    plotLegend(ctx,width,width,h-20,legend,14);
+    panels.close();
     st.readout([
-      ['场源电荷 q₁', fmt(q1, 1) + ' μC'],
-      ['场源电荷 q₂', fmt(q2, 1) + ' μC'],
-      ['两电荷间距 d', fmt(d * 100, 1) + ' cm'],
-      ['P 到 q₁ 距离 r₁', fmt(r1 * 100, 1) + ' cm'],
-      ['P 到 q₂ 距离 r₂', fmt(r2 * 100, 1) + ' cm'],
+      ['场源电荷 q₁', fmt(q1, 1), '', "\\mu C", 'indigo'],
+      ['场源电荷 q₂', fmt(q2, 1), '', "\\mu C", 'orange'],
+      ['两电荷间距 d', fmt(d * 100, 1), '', "cm", 'green'],
+      ['P 到 q₁ 距离 r₁', fmt(r1 * 100, 1), '', "cm", 'purple'],
+      ['P 到 q₂ 距离 r₂', fmt(r2 * 100, 1), '', "cm", 'indigo'],
       [isF ? '试探电荷 q₀' : 'P 点位置', isF ? fmt(q0, 1) + ' μC' : `h = ${fmt(hp * 100, 1)} cm`],
-      [sub1, sci(M1) + ' ' + unit],
-      [sub2, sci(M2) + ' ' + unit],
-      [isF ? '合力 F' : '合场强 E', sci(Ms) + ' ' + unit],
-      ['两矢量夹角 θ', fmt(theta, 1) + '°'],
-      ['余弦定理合成', sci(theo) + ' ' + unit],
-      ['两种算法之差', resid < 1e-9 ? '0' : sci(resid)],
+      [sub1, magnitude(M1), '', unit, 'orange'],
+      [sub2, magnitude(M2), '', unit, 'purple'],
+      [isF ? '合力 F' : '合场强 E', magnitude(Ms), '', unit, 'cyan'],
+      ['两矢量夹角 θ', M1 && M2 ? fmt(theta, 1) : '—', '', "{}^\\circ", 'orange'],
+      ['余弦定理合成', magnitude(theo), '', unit, 'green'],
+      ['两种算法之差', resid < 1e-9 ? '0' : scientificTex(resid), '', '', 'green'],
+      ['图像判读', Ms === 0 ? '合矢量为零。' : !both ? '只有一支非零分矢量，合矢量与它重合。' : '合矢量由两支箭头的共同起点指向平行四边形对角。'],
     ]);
   }
 

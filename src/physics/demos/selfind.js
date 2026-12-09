@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 电13 自感与涡流。
    两档：
    ① 自感现象——电源经开关分给并联的电感 L 与电阻 R。合上开关，L 中的电流按
@@ -8,7 +9,7 @@
       片内感生出涡流，涡流受安培力反过来阻碍摆动（电磁阻尼）。阻尼档越大衰减越快；
       紫色虚线是同初始角、不带阻尼的理想摆，两者一对照就见分晓。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 import { flowPath } from './circuit.js';
 
 const E0 = 6;        // 电源电动势 V
@@ -22,11 +23,13 @@ export function create(st) {
   let th = TH0;
   let om = 0;
   let hist = [];
-  let dead = 0;
+  let freeTheta = TH0, freeOmega = 0;
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, 0.51, st.params.mode === 'eddy' ? '磁场中的铜摆' : '电感与放电回路', st.params.mode === 'eddy' ? '摆角随时间变化' : '电流随时间变化');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'eddy' ? 'eddy' : 'rl';
@@ -39,27 +42,32 @@ export function create(st) {
       T = 0;
       th = TH0;
       om = 0;
-      hist = [];
-      dead = 0;
+      hist = [[0, TH0, TH0]];
+      freeTheta = TH0;
+      freeOmega = 0;
     }
     if (dt > 0) T += dt;
-    ctx.clearRect(0, 0, w, h);
-    if (mode === 'rl') drawRL(dt, T, L, R, w, h, pal, ctx);
-    else drawEddy(dt, T, b, w, h, pal, ctx);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
+    if (mode === 'rl') drawRL(dt, T, L, R, w, h, pal, ctx, panels);
+    else drawEddy(dt, T, b, w, h, pal, ctx, panels);
   }
 
   /* ── ① 自感现象 ─────────────────────────────── */
-  function drawRL(dt, t, L, R, w, h, pal, ctx) {
-    const tau = L / R;                       // 时间常数
+  function drawRL(dt, t, L, R, w, h, pal, ctx, panels) {
+    const tau = L / R;
+    const tauOff = L / (2 * R);                       // 时间常数
     const i0 = E0 / R;
     const Tc = clamp(4 * tau, 0.9, 5);       // 合闸段时长
-    const Td = clamp(4 * tau, 0.9, 4);       // 断闸段时长
+    const Td = clamp(4 * tauOff, 0.9, 4);       // 断闸段时长
     const cyc = Tc + Td;
     const ph = t % cyc;
     const on = ph < Tc;
     const tp = on ? ph : ph - Tc;
-    const iL = on ? i0 * (1 - Math.exp(-tp / tau)) : i0 * Math.exp(-tp / tau);
-    const didt = (i0 / tau) * Math.exp(-tp / tau);
+    const iAtSwitch = i0 * (1 - Math.exp(-Tc / tau));
+    const iL = on ? i0 * (1 - Math.exp(-tp / tau)) : iAtSwitch * Math.exp(-tp / tauOff);
+    const didt = on ? (i0 - iL) / tau : iL / tauOff;
     const eL = L * didt;
 
     const x0 = w * 0.10, xm = w * 0.28, x1 = w * 0.47;
@@ -78,27 +86,38 @@ export function create(st) {
     };
 
     // 外框：左边电源、右边电阻、上下两条横线
-    wire([[x0, yB], [x0, yT]]);
-    wire([[x0, yT], [xm - 14, yT]]);
-    wire([[xm + 14, yT], [x1, yT]]);
+    const swX = (x0 + xm) / 2;
+    wire([[x0, yB], [x0, yc + 8]]);
+    wire([[x0, yc - 8], [x0, yT]]);
+    wire([[x0, yT], [swX - 14, yT]]);
+    wire([[swX + 14, yT], [x1, yT]]);
     wire([[x1, yT], [x1, yB]]);
     wire([[x1, yB], [x0, yB]]);
-    wire([[xm, yT], [xm, yc - 40]]);
-    wire([[xm, yc + 40], [xm, yB]]);
-
-    // 电感：一串向右鼓出的小半圆
+    // Winding resistance in series with the inductance in the middle branch.
+    const span = yB - yT;
+    const coilTop = yT + .42 * span;
+    const radius = .055 * span;
+    wire([[xm, yT], [xm, yT + .12 * span]]);
+    ctx.save();
+    ctx.strokeStyle = pal.blue;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(xm - 5, yT + .12 * span, 10, .20 * span);
+    ctx.restore();
+    label(ctx, 'r', xm + 11, yT + .22 * span, pal.blue, 'left', 16);
+    wire([[xm, yT + .32 * span], [xm, coilTop]]);
     ctx.save();
     ctx.strokeStyle = pal.blue;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     for (let i = 0; i < 4; i++) {
-      const yy = yc - 36 + i * 18;
-      ctx.moveTo(xm, yy);
-      ctx.arc(xm, yy + 9, 9, -Math.PI / 2, Math.PI / 2, false);
+      const top = coilTop + 2 * i * radius;
+      ctx.moveTo(xm, top);
+      ctx.arc(xm, top + radius, radius, -Math.PI / 2, Math.PI / 2);
     }
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'L', xm + 20, yc - 2, pal.blue, 'left', 15);
+    wire([[xm, coilTop + 8 * radius], [xm, yB]]);
+    label(ctx, 'L', xm + radius + 6, coilTop + 4 * radius, pal.blue, 'left', 16);
 
     // 电阻
     ctx.save();
@@ -110,7 +129,7 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, 'R', x1 + 18, yc - 2, pal.orange, 'left', 15);
+    label(ctx, 'R', x1 - 16, yc - 2, pal.orange, 'right', 16);
 
     // 电源：长板（正）在上
     ctx.save();
@@ -124,11 +143,10 @@ export function create(st) {
     ctx.lineTo(x0 + 8, yc + 8);
     ctx.stroke();
     ctx.restore();
-    label(ctx, '+', x0 - 22, yc - 14, pal.green, 'mid', 14);
-    label(ctx, 'ε', x0 + 26, yc - 8, pal.green, 'left', 15);
+    label(ctx, '+', x0 - 22, yc - 14, pal.green, 'center', 15);
+    label(ctx, 'ε', x0 + 18, yc - 6, pal.green, 'left', 16);
 
     // 开关：合闸时横平，断开时抬起
-    const swX = (x0 + xm) / 2;
     ctx.save();
     ctx.fillStyle = pal.ink;
     ctx.beginPath();
@@ -146,7 +164,7 @@ export function create(st) {
     ctx.arc(swX + 14, yT, 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    label(ctx, 'S', swX, yT - 34, pal.faint, 'mid', 14);
+    label(ctx, 'S', swX, on ? yT - 11 : yT - 34, pal.faint, 'center', 15);
 
     // 电流小点
     const spd = clamp(20 + iL * 46, 18, 150);
@@ -158,21 +176,21 @@ export function create(st) {
     }
 
     // 状态说明
-    label(ctx, on ? '合上开关：L 中的电流增大，自感电动势阻碍增大'
-      : '断开开关：L 维持电流，R 中的电流反向', w * 0.10, h * 0.86,
-      on ? pal.orange : pal.purple, 'left', 14);
-    label(ctx, `L 中电流 ${fmt(iL, 2)} A，自感电动势 ${fmt(eL, 2)} V`, w * 0.10, h * 0.86 + 22,
-      pal.faint, 'left', 14);
+    label(ctx, on ? '合闸：电感电流逐渐增大' : '断闸：电感维持原电流方向', (x0+x1)/2, yB+14,
+      on ? pal.orange : pal.purple, 'center', 15);
+    label(ctx, `i = ${fmt(iL, 2)} A　|εL| = ${fmt(eL, 2)} V`, (x0+x1)/2, yB+34,
+      pal.faint, 'center', 15);
 
+    panels.chart();
     /* 右栏：i–t 曲线 */
     const rc = { x: w * 0.60, y: h * 0.16, w: w * 0.34, h: h * 0.62 };
-    const g = panel(ctx, rc, [0, cyc], [0, i0 * 1.08], pal, { xlab: 't/s', ylab: 'i/A', nx: 4, ny: 4 });
+    const g = panel(ctx, rc, [0, cyc], [0, i0 * 1.08], pal, { outsideLabels: true, xUnitAtTip: true, xlab: 't/s', ylab: 'i/A', nx: 4, ny: 4 });
     const chg = [], dec = [];
     for (let i = 0; i <= 60; i++) {
       const tt = (Tc * i) / 60;
       chg.push([tt, i0 * (1 - Math.exp(-tt / tau))]);
       const td = (Td * i) / 60;
-      dec.push([Tc + td, i0 * Math.exp(-td / tau)]);
+      dec.push([Tc + td, iAtSwitch * Math.exp(-td / tauOff)]);
     }
     poly(ctx, g.X, g.Y, chg, pal.orange, 2.4);
     poly(ctx, g.X, g.Y, dec, pal.cyan, 2.4);
@@ -188,53 +206,44 @@ export function create(st) {
       ctx.lineTo(g.X(0), g.Y(i0 * 0.632));
       ctx.stroke();
       ctx.restore();
-      label(ctx, '63%', rc.x - 34, g.Y(i0 * 0.632) - 6, pal.purple, 'left', 13);
-      label(ctx, 'τ', g.X(tau), rc.y + rc.h + 26, pal.purple, 'mid', 13);
+      label(ctx, '63%', g.X(tau)+5, g.Y(i0*.632)+9, pal.purple, 'left', 14);
     }
-    spot(ctx, g.X(ph), g.Y(iL), 5.5, pal.green, pal.bg2);
-    label(ctx, '橙：合闸　青：断闸', rc.x + rc.w - 6, rc.y + 16, pal.faint, 'right', 13);
+    probe(ctx, g.X(ph), g.Y(iL), pal.green, 5.5);
 
+    panels.close();
     st.readout([
-      ['自感系数 L', fmt(L, 1) + ' H'],
-      ['回路电阻 R', fmt(R, 1) + ' Ω'],
-      ['时间常数 τ = L/R', fmt(tau, 2) + ' s'],
-      ['电源电动势 ε', fmt(E0, 1) + ' V'],
+      ['自感系数 L', fmt(L, 1), '', "H", 'indigo'],
+      ['绕组与负载各', fmt(R, 1), '', "\\Omega", 'orange'],
+      ['当前时间常数', fmt(on ? tau : tauOff, 2), '', "s", 'green'],
+      ['电源电动势 ε', fmt(E0, 1), '', "V", 'purple'],
       ['合闸 / 断闸', on ? '刚合上 ' + fmt(tp, 2) + ' s' : '刚断开 ' + fmt(tp, 2) + ' s'],
-      ['L 中电流 i', fmt(iL, 2) + ' A'],
-      ['i / i₀', fmt((iL / i0) * 100, 1) + '%'],
-      ['|di/dt|', fmt(didt, 2) + ' A/s'],
-      ['自感电动势 ε_L = L|di/dt|', fmt(eL, 2) + ' V'],
+      ['电感电流', fmt(iL, 2), '', "A", 'indigo'],
+      ['i / i₀', fmt((iL / i0) * 100, 1), '', "\\%", 'orange'],
+      ['|di/dt|', fmt(didt, 2), '', "A/s", 'green'],
+      ['自感电动势大小', fmt(eL, 2), '', "V", 'purple'],
       ['自感的作用', on ? '阻碍电流增大' : '阻碍电流减小'],
-      ['R 中电流方向', on ? '与电源同向' : '与电源反向'],
+      ['R 中电流方向', on ? '自上而下' : '自下而上'],
+      ['图像判读', '电感电流在开关切换前后保持连续。'],
     ]);
   }
 
   /* ── ② 涡流（电磁阻尼） ─────────────────────── */
-  function drawEddy(dt, t, b, w, h, pal, ctx) {
+  function drawEddy(dt, t, b, w, h, pal, ctx, panels) {
     const px = w * 0.24;
     const py = h * 0.11;
     const ld = h * 0.56;                     // 摆长（像素）
 
     if (dt > 0) {
-      const step = clamp(dt, 1 / 240, 1 / 30);
-      const sub = 4;
-      const hs = step / sub;
-      for (let k = 0; k < sub; k++) {
-        const bx0 = px + ld * Math.sin(th);
-        const inF = Math.abs(bx0 - px) < 34;
-        const acc = -(GP / LP) * Math.sin(th) - (inF ? b : 0) * om;
-        om += acc * hs;
+      const steps = Math.ceil(dt * 240);
+      const hs = dt / steps;
+      for (let k = 0; k < steps; k++) {
+        const inField = Math.abs(ld * Math.sin(th)) < 34;
+        om += (-(GP / LP) * Math.sin(th) - (inField ? b : 0) * om) * hs;
         th += om * hs;
+        freeOmega -= (GP / LP) * Math.sin(freeTheta) * hs;
+        freeTheta += freeOmega * hs;
       }
-      if (T > 32) th = clamp(th, -1.5, 1.5);
-      const quiet = Math.abs(th) < 0.02 && Math.abs(om) < 0.06;      dead = quiet ? dead + dt : 0;
-      if (dead > 0.6) {
-        th = TH0;
-        om = 0;
-        hist = [];
-        dead = 0;
-      }
-      hist.push([t, th]);
+      hist.push([t, th, freeTheta]);
       if (hist.length > 2400) hist.splice(0, hist.length - 2400);
     }
 
@@ -258,8 +267,8 @@ export function create(st) {
     ctx.fillStyle = pal.cyan;
     ctx.fillRect(px + 36, gy - 44, 26, 88);
     ctx.restore();
-    label(ctx, 'N', px - 49, gy + 5, pal.bg2, 'mid', 15);
-    label(ctx, 'S', px + 49, gy + 5, pal.bg2, 'mid', 15);
+    label(ctx, 'N', px - 49, gy + 5, pal.bg2, 'center', 16);
+    label(ctx, 'S', px + 49, gy + 5, pal.bg2, 'center', 16);
 
     // 支架
     ctx.save();
@@ -270,7 +279,7 @@ export function create(st) {
     ctx.restore();
 
     // 理想摆（无阻尼）的对照：紫色虚线
-    const gth = TH0 * Math.cos(Math.sqrt(GP / LP) * t);
+    const gth = freeTheta;
     const gx = px + ld * Math.sin(gth);
     const gy2 = py + ld * Math.cos(gth);
     ctx.save();
@@ -302,10 +311,10 @@ export function create(st) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    label(ctx, '铜片', bx + 20, by - 6, pal.faint, 'left', 14);
+    label(ctx, '铜片', bx + (th < 0 ? -19 : 19), by - 18, pal.ink, th < 0 ? 'right' : 'left', 15);
 
     // 涡流：片内两圈小漩涡
-    if (inF) {
+    if (inF && b > 0 && Math.abs(om) > .002) {
       for (let i = 0; i < 2; i++) {
         const ox = bx + (i ? 8 : -8) * Math.cos(th) - (i ? -22 : 22) * Math.sin(th);
         const oy = by + (i ? 8 : -8) * Math.sin(th) + (i ? -22 : 22) * Math.cos(th);
@@ -322,50 +331,44 @@ export function create(st) {
         arrow(ctx, tx - Math.cos(a) * 6, ty - Math.sin(a) * 6, tx + 1.5, ty + 1.5, pal.purple, 1.6);
         ctx.restore();
       }
-      label(ctx, '涡流', bx - 46, by - 40, pal.purple, 'left', 14);
+      label(ctx, '涡流', bx - 46, by - 40, pal.purple, 'left', 15);
     }
 
     // 磁极之间的说明
-    label(ctx, inF ? '摆片正在切割磁感线：涡流受安培力，阻碍摆动'
-      : '摆片在磁场外：没有涡流，照常摆动', w * 0.10, h * 0.90,
-      inF ? pal.orange : pal.faint, 'left', 14);
+    label(ctx, b === 0 ? '关闭阻尼：与自由摆重合' : inF ? '进入磁场：涡流阻碍摆动'
+      : '离开磁场：自由摆动', px, Math.min(gy+65,h-11),
+      inF ? pal.orange : pal.faint, 'center', 15);
 
+    panels.chart();
     /* 右栏：θ–t 曲线与理想摆 */
     const rc = { x: w * 0.58, y: h * 0.14, w: w * 0.36, h: h * 0.66 };
     const WIN = 8;
     const t0 = Math.max(0, t - WIN);
-    const g2 = panel(ctx, rc, [0, WIN], [-0.82, 0.82], pal, { xlab: 't/s', ylab: 'θ/rad', nx: 4, ny: 4 });
-    // 理想摆
-    const gd = [];
-    for (let i = 0; i <= 90; i++) {
-      const tt = t0 + (WIN * i) / 90;
-      gd.push([tt - t0, TH0 * Math.cos(Math.sqrt(GP / LP) * tt)]);
-    }
-    poly(ctx, g2.X, g2.Y, gd, pal.purple, 1.8, [6, 5]);
-    // 实际摆
-    if (hist.length > 1) {
-      const rd = hist.filter(p => p[0] >= t0).map(p => [p[0] - t0, p[1]]);
-      if (rd.length > 1) poly(ctx, g2.X, g2.Y, rd, pal.orange, 2.4);
-    }
-    spot(ctx, g2.X(t - t0), g2.Y(th), 5.5, pal.orange, pal.bg2);
-    label(ctx, '橙：带涡流阻尼　紫：理想摆', rc.x + rc.w - 6, rc.y + 16, pal.faint, 'right', 13);
+    const g2 = panel(ctx, rc, [t0, t0 + WIN], [-0.82, 0.82], pal, { outsideLabels: true, xUnitAtTip: true, xlab: 't/s', ylab: 'θ/rad', nx: 4, ny: 4 });
+    const visible = hist.filter(p => p[0] >= t0);
+    poly(ctx, g2.X, g2.Y, visible.map(([t, angle]) => [t, angle]), pal.orange, 2.4);
+    poly(ctx, g2.X, g2.Y, visible.map(([t,, angle]) => [t, angle]), pal.purple, 1.8, [6, 5]);
+    probe(ctx, g2.X(t), g2.Y(th), pal.orange, 5.5);
+    label(ctx, '实线：铜摆　虚线：理想摆', rc.x + rc.w, Math.min(h-13,rc.y+rc.h+32), pal.faint, 'right', 14);
 
     // 机械能（取 m = 1 kg）
     const Ek = 0.5 * LP * LP * om * om;
     const Ep = GP * LP * (1 - Math.cos(th));
+    panels.close();
     st.readout([
-      ['摆角 θ', fmt(th, 3) + ' rad'],
-      ['角速度 ω', fmt(om, 2) + ' rad/s'],
-      ['摆片线速度 v = ωl', fmt(Math.abs(om) * LP, 2) + ' m/s'],
-      ['是否在磁场中', inF ? '在（有涡流）' : '不在'],
-      ['阻尼系数 b', fmt(b, 2) + ' s⁻¹'],
-      ['摆长 l', fmt(LP, 2) + ' m'],
-      ['理想摆周期 T₀ = 2π√(l/g)', fmt(2 * Math.PI * Math.sqrt(LP / GP), 2) + ' s'],
-      ['动能 ½ml²ω²', fmt(Ek, 3) + ' J'],
-      ['势能 mgl(1−cosθ)', fmt(Ep, 3) + ' J'],
-      ['机械能 E', fmt(Ek + Ep, 3) + ' J'],
+      ['摆角 θ', fmt(th, 3), '', "rad", 'indigo'],
+      ['角速度 ω', fmt(om, 2), '', "rad/s", 'orange'],
+      ['摆片速率', fmt(Math.abs(om) * LP, 2), '', "m/s", 'green'],
+      ['是否在磁场中', inF ? '在场区内' : '在场区外'],
+      ['阻尼系数 b', fmt(b, 2), '', "s^{-1}", 'purple'],
+      ['摆长 l', fmt(LP, 2), '', "m", 'indigo'],
+      ['小角周期', fmt(2 * Math.PI * Math.sqrt(LP / GP), 2), '', "s", 'orange'],
+      ['动能', fmt(Ek, 3), '', "J", 'green'],
+      ['重力势能', fmt(Ep, 3), '', "J", 'purple'],
+      ['机械能 E', fmt(Ek + Ep, 3), '', "J", 'indigo'],
+      ['图像判读', b === 0 ? '阻尼系数为零，两条摆角曲线重合。' : '实线的振幅逐渐减小，虚线给出同初态的无阻尼对照。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset() { last = ''; } };
 }

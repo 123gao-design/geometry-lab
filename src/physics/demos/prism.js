@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 光2 棱镜与色散。
    等边（顶角 A 可调）三棱镜，一束白光从左侧面射入，在两面各折射一次后射出。
    折射率随波长变化（柯西式 n(λ) = n + k(1/λ² − 1/589²)），紫光折射率最大、
@@ -5,7 +6,7 @@
    右栏画偏向角 δ 随入射角 i₁ 变化的曲线（紫 / 黄绿 / 红三条），橙点标当前取值，
    曲线在第二个面发生全反射的入射角处中断。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const NL = 589;        // 钠黄光，折射率按它标定
 const KD = 14255;      // 色散系数：紫与红（400 / 700 nm）的折射率相差约 0.06
@@ -62,9 +63,11 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .52, '棱镜中的色散', '偏向角与入射角');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const Ad = clamp(fn(q.A, 60), 30, 80);
@@ -77,7 +80,9 @@ export function create(st) {
     const A = (Ad * Math.PI) / 180;
     const a1 = (i1d * Math.PI) / 180;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ── 三棱镜 ─────────────────────────────────── */
     const cx = w * 0.24, cy = h * 0.50;
@@ -124,7 +129,7 @@ export function create(st) {
     const Lin = Math.min(Lmax, w * 0.26);
     const S0 = [P1[0] - d1[0] * Lin, P1[1] - d1[1] * Lin];
     arrow(ctx, S0[0], S0[1], P1[0], P1[1], pal.ink, 2.6);
-    label(ctx, '白光', S0[0] - 6, S0[1] - 14, pal.ink, 'left', 14);
+    label(ctx, '白光', Math.max(10, S0[0]+8), S0[1] - 12, pal.ink, 'left', 14);
 
     // 入射点的法线
     ctx.save();
@@ -221,10 +226,11 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
     }
-    if (firstExit) label(ctx, '紫', firstExit.E[0] + 8, firstExit.E[1] + 8, wlColor(400), 'left', 14);
-    if (lastExit) label(ctx, '红', lastExit.E[0] + 8, lastExit.E[1] - 10, wlColor(700), 'left', 14);
+    if (firstExit) label(ctx, '紫', firstExit.E[0] - 3, firstExit.E[1] + 12, wlColor(400), 'right', 14);
+    if (lastExit) label(ctx, '红', lastExit.E[0] - 3, lastExit.E[1] - 12, wlColor(700), 'right', 14);
     if (tir2) label(ctx, '第二个面上发生全反射', cx - b * 0.2, Cp[1] + 26, pal.pink, 'center', 13);
 
+    panels.chart();
     /* ── 右栏：偏向角随入射角变化 ────────────────── */
     const rc = { x: w * 0.55, y: h * 0.13, w: w * 0.41, h: h * 0.70 };
     const del = (nn, i1r) => {
@@ -246,7 +252,7 @@ export function create(st) {
       const pts = [];
       for (let i = 1; i <= 89; i++) {
         const v = del(nn, (i * Math.PI) / 180);
-        if (v == null) break;
+        if (v == null) continue;
         pts.push([i, v]);
         if (v > ymax) ymax = v;
       }
@@ -259,10 +265,10 @@ export function create(st) {
     const cur = del(nOf(589, nD), a1);
     for (const s of sets) {
       const v = del(nOf(s.wl, nD), a1);
-      if (v != null) spot(ctx, g.X(i1d), g.Y(v), 4.2, s.c, pal.bg2);
+      if (v != null) probe(ctx, g.X(i1d), g.Y(v), s.c, 4.2);
     }
     if (cur != null) label(ctx, `δ = ${fmt(cur, 1)}°`, g.X(i1d) + 8, g.Y(cur) - 12, pal.mut, 'left', 12);
-    label(ctx, '偏向角 δ 随入射角 i₁ 变化', rc.x + 4, rc.y - 14, pal.mut, 'left', 13);
+
 
     /* ── 读数 ───────────────────────────────────── */
     const nv = nOf(400, nD), nr = nOf(700, nD), ng = nOf(NL, nD);
@@ -299,21 +305,24 @@ export function create(st) {
     };
     const dV = devOf(400), dR = devOf(700), dG = devOf(NL);
 
+    panels.close();
     st.readout([
-      ['顶角 A', fmt(Ad, 0) + '°'],
-      ['黄绿光折射率 n（589 nm）', fmt(ng, 3)],
-      ['紫光折射率（400 nm）', fmt(nv, 3)],
-      ['红光折射率（700 nm）', fmt(nr, 3)],
-      ['入射角 i₁', fmt(i1d, 1) + '°'],
-      ['第一面折射角 r₁', r1out == null ? '—' : fmt(r1out, 2) + '°'],
-      ['第二面入射角 i₂', i2out == null ? '—' : fmt(i2out, 2) + '°'],
-      ['出射角 r₂', r2out == null ? '—（全反射）' : fmt(r2out, 2) + '°'],
-      ['偏向角 δ（黄绿）', dG == null ? '—' : fmt(dG, 2) + '°'],
-      ['紫 / 红偏向角', dV == null || dR == null ? '—' : fmt(dV, 2) + '° / ' + fmt(dR, 2) + '°'],
-      ['色散角 Δδ', dV == null || dR == null ? '—' : fmt(dV - dR, 2) + '°'],
-      ['临界角 arcsin(1/n)', fmt((Math.asin(clamp(1 / ng, 0, 1)) * 180) / Math.PI, 2) + '°'],
+      ["顶角", fmt(Ad, 0), "A", "°", "indigo"],
+      ["黄绿光折射率 n", fmt(ng, 3), "", "", "orange"],
+      ["紫光折射率", fmt(nv, 3), "", "", "green"],
+      ["红光折射率", fmt(nr, 3), "", "", "purple"],
+      ["入射角", fmt(i1d, 1), "i_1", "°", "indigo"],
+      ["第一面折射角", r1out == null ? '—' : fmt(r1out, 2), "r_1", "°", "orange"],
+      ["第二面入射角", i2out == null ? '—' : fmt(i2out, 2), "i_2", "°", "green"],
+      ["出射角", r2out == null ? '—' : fmt(r2out,2), "r_2", "°", "purple"],
+      ["偏向角 δ", dG == null ? '—' : fmt(dG, 2), "", "°", "indigo"],
+      ["紫光偏向角", dV == null ? '—' : fmt(dV, 2), "", "°", "purple"],
+      ["红光偏向角", dR == null ? '—' : fmt(dR, 2), "", "°", "orange"],
+      ["色散角", dV == null || dR == null ? '—' : fmt(dV - dR, 2), "\\Delta \\delta", "°", "green"],
+      ["临界角", fmt(Math.asin(1/ng)*180/Math.PI,2), "\\theta_c", "°", "purple"],
+      ["图像判读", dG == null ? '黄绿光在第二面发生全反射。' : '追踪同一颜色的两次折射，比较波长改变后的总偏向角。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

@@ -2,8 +2,8 @@
   <div>
     <div class="chapter-head">
       <h1>圆锥曲线专题</h1>
-      <p class="sub">解析几何的核心内容。当前上线六个子专题：<strong>定义与标准方程</strong>（数形结合 · 6 章 · 11 块画板）、<strong>光学性质与切线</strong>（4 章 · 4 块画板）、<strong>仿射变换看圆锥曲线</strong>（6 章 · 6 块画板）、<strong>参数方程与轨迹</strong>（5 章 · 7 块画板）、<strong>直线与圆锥曲线</strong>（联立与判别式 · 5 章 · 5 块画板）与<strong>极点极线与配极理论</strong>（射影几何视角 · 8 章 · 20 块画板），共 34 章 · 53 块画板。</p>
-      <div class="readall">学习进度：已读 {{ totalRead() }} / 34 章</div>
+      <p class="sub">解析几何的核心内容。当前上线七个子专题：<strong>定义与标准方程</strong>（数形结合 · 6 章 · 11 块画板）、<strong>光学性质与切线</strong>（4 章 · 4 块画板）、<strong>仿射变换看圆锥曲线</strong>（6 章 · 6 块画板）、<strong>参数方程与轨迹</strong>（5 章 · 7 块画板）、<strong>直线与圆锥曲线</strong>（联立与判别式 · 5 章 · 5 块画板）、<strong>极点极线与配极理论</strong>（射影几何视角 · 8 章 · 20 块画板）与<strong>圆锥曲线二级结论与综合构图</strong>（6 章 · 38 幅推论动图及 7 幅专题画板），共 40 章。</p>
+      <div class="readall">学习进度：已读 {{ totalRead() }} / 40 章</div>
     </div>
 
     <h3 class="sec">子专题一 · 圆锥曲线的定义与标准方程（数形结合）<span class="prog">已读 {{ cnt(defs, '/conics/def') }}/{{ defs.length }}</span></h3>
@@ -59,11 +59,27 @@
         <p v-html="texMix(c.d)"></p>
       </router-link>
     </div>
+    <h3 class="sec">子专题七 · 圆锥曲线二级结论与综合构图<span class="prog">已读 {{ cnt(CHAPTERS, BASE) }}/{{ CHAPTERS.length }}</span></h3>
+    <div class="chapter-grid">
+      <router-link v-for="(title, i) in CHAPTERS" :key="title" class="topic-card" :to="BASE + (i + 1)">
+        <span class="tag">综{{ i + 1 }}</span><span v-if="isRead(BASE + (i + 1))" class="tag done">✓</span>
+        <h3>{{ title }}</h3><p>{{ secondaryDescriptions[i] }}</p>
+      </router-link>
+    </div>
   </div>
 </template>
 <script setup>
 import { READ, isRead } from '../../lib/progress.js';
 import { texMix } from '../../lib/board.js'; // 卡片标题/简介支持 '$…$' 公式段
+import { BASE, CHAPTERS } from './secondary/synnav.js';
+const secondaryDescriptions = [
+  '折叠定圆构造曲线，用反射证明垂足、内心和两焦点到切线的距离关系。',
+  '从带符号的焦半径推导弦长，并判断换一个内点后哪些定值依然成立。',
+  '移动两弦的公共点，从共线、垂直到角平分逐层检查焦点条件。',
+  '用同一个换端点对合解释中点、平行线和斜率等差，并把角平分推广到轴外。',
+  '区分固定方向与固定过点，从点差方程反作实弦，确定轨迹的可达范围。',
+  '从韦达定理求点积的定值，再用一对正交方向寻找斜边的公共点。',
+];
 const chs = [
   { t: '无穷远点与消点', d: '从照片中的消点出发，用齐次坐标写出两条平行线的交点。' },
   { t: '交叉比与调和点列', d: '用交叉比证明内外分、共轭的唯一性与中点性质，再把点列投成线束。' },
@@ -71,7 +87,7 @@ const chs = [
   { t: '极点与极线', d: '从二次项的结构证明调和共轭点共线，进而求切点弦和切线。' },
   { t: '配极原则与齐次坐标', d: '把共线换成共点，用一个矩阵比较椭圆、双曲线与抛物线。' },
   { t: 'Pascal 与 Brianchon', d: '用同一组六点对照 Pascal 线和 Brianchon 点，观察切线极限与无穷远构型。' },
-  { t: 'Pascal 与 Brianchon 的自对偶推广', d: '把内接、共线、共点、外切连成一条等价链，用弦方程和多项式推导，并观察共轭圆锥曲线的切线包络。' },
+  { t: 'Pascal 与 Brianchon 的自对偶', d: '把内接、共线、共点、外切连成一条等价链，用弦方程和多项式推导，并观察共轭圆锥曲线的切线包络。' },
   { t: '用配极解定点与轨迹题', d: '由椭圆切点弦找定点，反求切线交点的轨迹，再用焦点弦推出抛物线的准线与直角。' },
 ];
 const defs = [

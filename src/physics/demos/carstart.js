@@ -8,8 +8,9 @@
    左栏按当前档画车、牵引力、阻力与速度四样东西；读数栏的「功率 F·v」在恒功率档
    始终等于额定功率，这就是这一档的定义。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const HT = 0.01;   // 预计算用的时间步长（物理秒）
 const RUN = 7;     // 一轮动画的屏幕时长（秒）
@@ -102,17 +103,19 @@ export function create(st) {
     return pts[pts.length - 1][1];
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const key = [p.P, p.f, p.m, p.a0, p.mode].join('|');
     if (key !== last) { last = key; reset(); }
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     if (dt > 0) {
       if (t < tMax) {
@@ -129,8 +132,8 @@ export function create(st) {
     const F = mode === 'p' ? PW / vv : Math.min(F0, PW / vv);
     const acc = (F - fr) / ms;
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.52 : w - 16;
+    const sw = stacked ? w : w * 0.52;
+    sceneHeading(ctx, 16, 23, '机车受力', pal.ink, pal.indigo);
     const gy = h * 0.68;
 
     /* ── 左：车、牵引力、阻力、速度 ── */
@@ -163,7 +166,7 @@ export function create(st) {
     ctx.fill();
     ctx.restore();
 
-    label(ctx, mode === 'p' ? '恒定功率起动' : '恒定加速度起动', sw * 0.05, h * 0.15, pal.mut, 'left', 14);
+    label(ctx, mode === 'p' ? '恒定功率起动' : '恒定加速度起动', sw * 0.08, 52, pal.mut, 'left', 14);
     label(ctx, 'm = ' + fmt(ms, 0) + ' kg', cx, gy - bh - 26, pal.blue, 'center', 13);
 
     /* 牵引力与阻力：以起步那一刻的牵引力为尺 */
@@ -183,11 +186,13 @@ export function create(st) {
     label(ctx, 'v = ' + fmt(v, 1) + ' m/s', cx, gy + 44, pal.green, 'center', 13);
 
     /* ── 右：两档的 v–t 曲线 ── */
-    if (dual) {
-      const px0 = sw + 10;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 10;
+      sceneHeading(ctx, px0, top + 23, '两种起动过程', pal.ink, pal.green);
       const rect = {
         x: px0 + 44,
-        y: h * 0.17,
+        y: top + h * 0.17,
         w: Math.max(130, w - px0 - 66),
         h: h * 0.62,
       };
@@ -209,18 +214,19 @@ export function create(st) {
         rect.x + rect.w - 4, g.Y(vMax) - 11, pal.cyan, 'right', 13);
 
       poly(ctx, g.X, g.Y, cur, pal.orange, 2.4);
-      spot(ctx, g.X(t), g.Y(v), 5, pal.orange, pal.bg2);
+      probe(ctx, g.X(t), g.Y(v), pal.orange, 5);
       label(ctx, '灰线：' + (mode === 'p' ? '恒定加速度' : '恒定功率') + '档',
         rect.x + 6, rect.y + 14, pal.mut, 'left', 12);
     }
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['速度 v', fmt(v, 1) + ' m/s'],
-      ['牵引力 F', fmt(F, 0) + ' N'],
-      ['加速度 a = (F − f)/m', fmt(acc, 2) + ' m/s²'],
-      ['功率 F·v', fmt((F * v) / 1000, 1) + ' kW'],
-      ['最大速度 P/f', fmt(vMax, 1) + ' m/s'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["速度", fmt(v, 1), "v", "m/s", "orange"],
+      ["牵引力", fmt(F, 0), "F", "N", "green"],
+      ["加速度", fmt(acc, 2), "a", "m/s²", "purple"],
+      ["功率", fmt((F * v) / 1000, 1), "P", "kW", "indigo"],
+      ["极限速度", fmt(vMax, 1), "v_m", "m/s", "green"],
+      ["图像判读", "牵引力与阻力相等时加速度为零。"],
     ]);
   }
 

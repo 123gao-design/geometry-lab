@@ -32,7 +32,7 @@
       <li><strong>中心对称。</strong> 若 <Katex tex="T_{i+3}" /> 是 <Katex tex="T_i" /> 的中心对称点，三对对边各自平行。图 9 的三个交点都在 <Katex tex="l_\infty" /> 上，Pascal 线就是 <Katex tex="l_\infty" />。图 10 的三条主对角线汇交于椭圆中心，恰好是 <Katex tex="l_\infty" /> 的极点。</li>
     </ul>
     <p>如果取极时改用另一条圆锥曲线，共线与共点仍会成对出现。</p>
-    <p><ReadingLink to="/conics/ch7" chapter="§7">Pascal 与 Brianchon 的自对偶推广</ReadingLink></p>
+    <p><ReadingLink to="/conics/ch7" chapter="§7">Pascal 与 Brianchon 的自对偶</ReadingLink></p>
   </ChPage>
 </template>
 <script setup>

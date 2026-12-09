@@ -1,3 +1,4 @@
+import { stackedFractions } from './stacked-fractions.js';
 // 轻量 Markdown 渲染：聊天与笔记共用。支持标题、列表、引用、代码块、表格、分割线、链接、粗斜体、删除线，
 // 以及 $…$ / $$…$$ 的 KaTeX 公式（与站内 texMix 同一个 katex 实例）。不做 HTML 透传，全部先转义。
 //
@@ -22,7 +23,7 @@ const esc = s => String(s)
 function tex(tex, display) {
   if (!katex) return '<code>' + esc(tex) + '</code>';
   try {
-    return katex.renderToString(tex, { displayMode: display, throwOnError: false });
+    return katex.renderToString(stackedFractions(tex), { displayMode: display, throwOnError: false });
   } catch (e) {
     return '<code>' + esc(tex) + '</code>';
   }

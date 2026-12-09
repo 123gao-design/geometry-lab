@@ -13,7 +13,7 @@
         <button v-for="s in SECTIONS" :key="s.k" type="button" class="cd-tab" :class="{ on: s.k === tab }"
           @click="tab = s.k">{{ s.t }}</button>
       </div>
-      <div class="cd-list">
+      <div class="cd-list chapter-scroll">
         <router-link v-for="m in SEC.list" :key="m.key" class="cd-card" :class="{ cur: m.cur }"
           :style="{ '--c': m.color }" :to="m.to" @click="close">
           <div class="cd-row">

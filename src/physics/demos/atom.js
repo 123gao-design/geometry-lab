@@ -1,3 +1,4 @@
+import { observationPaper, stackedPanels } from './motion-display.js';
 /* 原3 原子结构与能级。
    氢原子能级 E_n = −13.6/n² eV，电子从高能级 n₂ 跃到低能级 n₁ 时发一份
    能量为 ΔE = E_n₂ − E_n₁ 的光子，波长 λ = 1240/ΔE nm。左栏是能级阶梯与
@@ -28,9 +29,11 @@ export function create(st) {
   let T = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, .54, '氢原子能级', '跃迁光谱');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const series = (q.mode || 'jump') === 'series';
@@ -50,15 +53,17 @@ export function create(st) {
     const nu = dE / H_EV;
     const vis = lam >= 380 && lam <= 760;
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     /* ══ 左栏：能级阶梯 ═════════════════════════════════════ */
     const yBot = h * 0.84, yTop = h * 0.12;
-    const fOf = n => 1 - Math.pow(n, -1.2);        // 示意铺开：低能级间距大
-    const yOf = n => yBot - fOf(n) * (yBot - yTop);
+    // 给相邻高能级的标注保留间距；能量值由 En 给出，纵坐标为示意。
+    const yOf = n => yBot - (yBot-yTop)*(.44*(n-1)/(NMAX-1)+.56*(1-1/n)/(1-1/NMAX));
     const xL = w * 0.115, xR = w * 0.40;
 
-    label(ctx, '氢原子能级（位置示意）', xL, yTop - 22, pal.mut, 'left', 13);
+    label(ctx, '能级间距示意', xL, Math.max(12,yTop-12), pal.mut, 'left', 12);
 
     for (let n = 1; n <= NMAX; n++) {
       const y = yOf(n);
@@ -128,13 +133,15 @@ export function create(st) {
       }
     }
 
+    panels.chart();
     /* ══ 右栏：光谱条（波长对数轴） ═════════════════════════ */
     const sx0 = w * 0.565, sx1 = w * 0.965;
     const syT = h * 0.40, syB = h * 0.53;
-    const L0 = Math.log(80), L1 = Math.log(1000);
-    const xs = lamN => sx0 + ((Math.log(clamp(lamN, 80, 1000)) - L0) / (L1 - L0)) * (sx1 - sx0);
+    const maxWave = Math.max(1000,1000*Math.ceil((series ? lamOf(dEof(n1,n1+1)) : lam)/1000));
+    const L0 = Math.log(80), L1 = Math.log(maxWave);
+    const xs = lamN => sx0 + ((Math.log(clamp(lamN, 80, maxWave)) - L0) / (L1 - L0)) * (sx1 - sx0);
 
-    label(ctx, '氢原子光谱（波长取对数轴）', sx0, h * 0.27, pal.mut, 'left', 13);
+    label(ctx, '波长取对数刻度', sx0, h * 0.15, pal.mut, 'left', 12);
 
     // 光谱底色
     const SEG = 200;
@@ -167,7 +174,7 @@ export function create(st) {
     label(ctx, '红外', (xs(780) + sx1) / 2, syB + 17, pal.mut, 'center', 12);
 
     // 波长刻度
-    for (const t of [100, 200, 400, 700, 1000]) {
+    for (const t of (maxWave === 1000 ? [100,200,400,700,1000] : [100,400,1000,maxWave])) {
       const x = xs(t);
       ctx.save();
       ctx.strokeStyle = pal.mut;
@@ -179,7 +186,7 @@ export function create(st) {
       ctx.restore();
       label(ctx, String(t), x, syB + 34, pal.mut, 'center', 12);
     }
-    label(ctx, 'λ / nm', sx1, syB + 34, pal.mut, 'right', 12);
+    label(ctx, 'λ / nm', sx1, syB + 54, pal.mut, 'right', 12);
 
     // 谱线
     const lines = series
@@ -199,7 +206,7 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
       if (!series) {
-        label(ctx, `λ = ${fmt(lm, 1)} nm`, x, syT - 22, pal.ink, 'center', 13);
+        label(ctx, `λ = ${fmt(lm, 1)} nm`, clamp(x,sx0+40,sx1-40), syT - 22, pal.ink, 'center', 13);
       } else if (i === 0 || i === lines.length - 1) {
         label(ctx, fmt(lm, 1), x, syT - 22, pal.mut, 'center', 11);
       }
@@ -207,33 +214,35 @@ export function create(st) {
 
     /* ══ 读数 ══════════════════════════════════════════════ */
     if (!series) {
+      panels.close();
       st.readout([
-        ['低能级 n₁', String(n1)],
-        ['低能级能量 E_n₁', fmt(En(n1), 2) + ' eV'],
-        ['高能级 n₂', String(n2)],
-        ['高能级能量 E_n₂', fmt(En(n2), 2) + ' eV'],
-        ['能量差 ΔE = hν', fmt(dE, 2) + ' eV'],
-        ['光子频率 ν', fmt(nu / 1e14, 2) + ' ×10¹⁴ Hz'],
-        ['光子波长 λ', fmt(lam, 1) + ' nm'],
-        ['谱线归属', SERIES[n1] + (vis ? ' · 可见光' : lam < 380 ? ' · 紫外' : ' · 红外')],
-        ['电离能（由 n=1）', '13.60 eV'],
+        ["低能级", String(n1), "n_1", "", "indigo"],
+        ["低能级能量", fmt(En(n1), 2), "E_{n_1}", "eV", "orange"],
+        ["高能级", String(n2), "n_2", "", "green"],
+        ["高能级能量", fmt(En(n2), 2), "E_{n_2}", "eV", "purple"],
+        ["能量差", fmt(dE, 2), "\\Delta E", "eV", "indigo"],
+        ["光子频率", fmt(nu / 1e14, 2), "\\nu", "10^{14}\\,Hz", "orange"],
+        ["光子波长", fmt(lam, 1), "\\lambda", "nm", "green"],
+        ["电离能", '13.60', "", "eV", "purple"],
+        ["图像判读", SERIES[n1] + (vis ? ' · 可见光' : lam < 380 ? ' · 紫外' : ' · 红外')],
       ]);
     } else {
       const lo = lamOf(dEof(n1, n1 + 1));
       const hi = lamOf(13.6 / (n1 * n1));
       const visCount = lines.filter(v => v >= 380 && v <= 760).length;
+      panels.close();
       st.readout([
-        ['末态能级 n₁', String(n1)],
-        ['末态能量', fmt(En(n1), 2) + ' eV'],
-        ['谱线系列', SERIES[n1]],
-        ['最长波长（n₁+1 → n₁）', fmt(lo, 1) + ' nm'],
-        ['最短波长（n→∞）', fmt(hi, 1) + ' nm'],
-        ['可见光条数（到 n=6）', String(visCount)],
-        ['里德伯常量 R', '1.097×10⁷ m⁻¹'],
-        ['定态半径比', `r_n₁ : r_1 = ${n1 * n1} : 1`],
+        ["末态能级", String(n1), "n_1", "", "indigo"],
+        ["末态能量", fmt(En(n1), 2), "", "eV", "orange"],
+        ["最长波长", fmt(lo, 1), "", "nm", "green"],
+        ["最短波长", fmt(hi, 1), "", "nm", "purple"],
+        ["可见光条数", String(visCount), "", "", "indigo"],
+        ["里德伯常量", '1.097', "R", "10^7\\,m^{-1}", "orange"],
+        ["轨道半径比", String(n1*n1), "r_n/r_1", "", "green"],
+        ["图像判读", SERIES[n1]],
       ]);
     }
   }
 
-  return { frame };
+  return { frame, reset: () => { last = ''; } };
 }

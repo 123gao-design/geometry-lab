@@ -4,15 +4,16 @@
    竖直那一支不做功，W = F·s·cosθ。
    θ 从 0 拖到 180：锐角做正功、直角不做功、钝角做负功，右栏那条余弦曲线的正负正好对上。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const DEG = Math.PI / 180;
 
 export function create(st) {
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const F = clamp(nn(p.F, 8), 2, 20);
@@ -23,14 +24,16 @@ export function create(st) {
     if (key !== last) last = key;
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '拉力与位移', pal.ink, pal.indigo);
     const cy = h * 0.52;
     const a = th * DEG;
     const W = F * s * Math.cos(a);
@@ -180,13 +183,15 @@ export function create(st) {
     }
 
     /* ── 右：W 随 θ 变化 ── */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '功随夹角变化', pal.ink, pal.green);
       const pw = w - px0 - 20;
       const ph = Math.min(260, Math.max(120, h - 170));
       const rect = {
         x: px0 + 30,
-        y: Math.max(52, (h - ph) / 2),
+        y: top + Math.max(52, (h - ph) / 2),
         w: Math.max(130, pw - 46),
         h: ph,
       };
@@ -217,16 +222,17 @@ export function create(st) {
       label(ctx, '不做功', g.X(90), y0 - 10, pal.mut, 'center', 13);
       label(ctx, '负功', g.X(140), y0 - 10, pal.pink, 'center', 13);
 
-      spot(ctx, g.X(th), g.Y(W), 5, pal.orange, pal.bg2);
+      probe(ctx, g.X(th), g.Y(W), pal.orange, 5);
     }
 
     st.readout([
-      ['拉力 F', fmt(F, 1) + ' N'],
-      ['与位移的夹角 θ', fmt(th, 0) + '°'],
-      ['位移 s', fmt(s, 1) + ' m'],
-      ['沿位移的分力 F cosθ', fmt(F * Math.cos(a), 2) + ' N'],
-      ['做的功 W', fmt(W, 1) + ' J'],
-      ['功率 P = Fv cosθ', fmt(P, 1) + ' W'],
+      ["拉力", fmt(F, 1), "F", "N", "indigo"],
+      ["夹角", fmt(th, 0), "\\theta", "°", "orange"],
+      ["位移", fmt(s, 1), "s", "m", "green"],
+      ["沿程分力", fmt(F * Math.cos(a), 2), "F_x", "N", "purple"],
+      ["功", fmt(W, 1), "W", "J", "indigo"],
+      ["功率", fmt(P, 1), "P", "W", "green"],
+      ["图像判读", "拉力沿位移的分量决定功的符号，垂直分量不做功。"],
     ]);
   }
 

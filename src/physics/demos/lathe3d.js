@@ -21,6 +21,11 @@ function hex(c) {
 }
 const chip = v => Math.max(0, Math.min(255, Math.round(v)));
 
+export function mixColor(a, b, fraction) {
+  const start = hex(a), end = hex(b);
+  return 'rgb(' + start.map((v, i) => chip(v + (end[i] - v) * fraction)).join(',') + ')';
+}
+
 /** 乘亮度：k < 1 压暗、k > 1 提亮（用于金属的暗部与边沿） */
 export const shade = (c, k) => {
   const [r, g, b] = hex(c);

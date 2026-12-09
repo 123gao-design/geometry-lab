@@ -104,17 +104,17 @@ export function dot(ctx, x, y, r, fill) {
 export const LBL = { g: '', n: 0, frame: [], off: {} };
 
 /** 外壳在每帧调 frame() 之前调一次：换演示名、序号归零、清掉上一帧的框 */
-export function lblBegin(g) {
+export function lblBegin(g, boxes = []) {
   LBL.g = g || '';
   LBL.n = 0;
-  LBL.frame.length = 0;
+  boxes.length = 0;
+  LBL.frame = boxes;
 }
 
 export const lblKey = i => LBL.g + '#' + i;
 
 /** 命中最上面的那个标签（后画的压在上面），x / y 是绘制坐标 */
-export function lblAt(x, y) {
-  const f = LBL.frame;
+export function lblAt(x, y, f = LBL.frame) {
   for (let i = f.length - 1; i >= 0; i--) {
     const b = f[i];
     if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return b;
@@ -152,6 +152,7 @@ export const gridMark = () => { GRIDUSE.n++; };
 
 /* KaTeX 的字族（main.css 全局已引入）：数字与公式用衬线数学体，变量字母用
    KaTeX_Math 的斜体，带汉字的标签仍走系统无衬线——KaTeX 字族没有汉字字形 */
+export const KAI_FONT = 'KaiTi, "Kaiti SC", STKaiti, BiauKai, "AR PL UKai CN", "AR PL KaitiM GB", serif';
 const UI_FONT = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
 const MATH_FONT = '"KaTeX_Main", "Latin Modern Math", "Times New Roman", serif';
 const MATH_VAR_FONT = '"KaTeX_Math", "KaTeX_Main", "Times New Roman", serif';
@@ -224,8 +225,8 @@ function classify(toks) {
   return kinds;
 }
 
-function fontFor(kind, size) {
-  if (kind === 'cjk') return size + 'px ' + UI_FONT;
+function fontFor(kind, size, chineseFont) {
+  if (kind === 'cjk') return size + 'px ' + chineseFont;
   if (kind === 'var') return size + 'px ' + MATH_VAR_FONT;
   return size + 'px ' + MATH_FONT;
 }
@@ -233,7 +234,7 @@ function fontFor(kind, size) {
 /* 把整条标签切成「字族 + 上下标档」相同的连续几段：「速度 v = 2.0 m/s」→
    [汉字段][空格 v = 2.0 m/s 段]，逐段换字体依次填过去；下标段字号 0.7 倍、
    基线压低 0.2 字高，上标抬高 0.36 字高，排出来和正文里的 KaTeX 是一路样子 */
-function runsOf(text, size) {
+function runsOf(text, size, chineseFont = UI_FONT) {
   const toks = scriptTokens(text);
   const kinds = classify(toks);
   const out = [];
@@ -245,17 +246,23 @@ function runsOf(text, size) {
     const last = out[out.length - 1];
     if (last && last.key === key) last.s += tk.c;
     else out.push({
-      key, kind, s: tk.c, font: fontFor(kind, fs),
+      key, kind, s: tk.c, font: fontFor(kind, fs, chineseFont),
       dy: tk.lv > 0 ? -size * 0.36 : tk.lv < 0 ? size * 0.2 : 0,
     });
   }
   return out;
 }
 
+// 所有尺寸都按画板 CSS 像素计算，上下标仍相对主字缩放。
+function labelSize(text, size) {
+  const minimum = /[\u3400-\u9fff]/u.test(text) ? 14 : 12;
+  return Math.round(Math.max(size, minimum) * INK.font * 10) / 10;
+}
+
 /* 量一条标签在画布上的宽度（按 label() 的同一套切段规则），图例与批注排版要用 */
 export function textWidth(ctx, text, size = 15) {
-  const sz = Math.round(size * INK.font * 10) / 10;
-  const runs = runsOf(String(text), sz);
+  const sz = labelSize(text, size);
+  const runs = runsOf(String(text), sz, ctx.chineseFont);
   let w = 0;
   ctx.save();
   for (const r of runs) { ctx.font = r.font; w += ctx.measureText(r.s).width; }
@@ -305,19 +312,19 @@ export function inkCtx(raw) {
     默认 15px：画框铺满窗口后 13px 看上去仍偏小，读数与量值一律走这个尺寸。
     字号再乘 INK.font（设置页 / 板内「▦ 纸面」都能调）；没有汉字的走 KaTeX 字族，
     数字、单位、公式与正文里的 KaTeX 是同一副衬线样子。 */
-export function label(ctx, text, x, y, color, align = 'left', size = 15) {
+export function label(ctx, text, x, y, color, align = 'left', size = 15, style) {
   const i = LBL.n++;
-  const o = LBL.off[lblKey(i)];
+  const o = !style?.fixed && LBL.off[lblKey(i)];
   const str = String(text);
   const px = Math.round((x + (o ? o[0] : 0)) * 2) / 2;
   const py = Math.round((y + (o ? o[1] : 0)) * 2) / 2;
-  const sz = Math.round(size * INK.font * 10) / 10;
+  const sz = labelSize(text, size);
   ctx.save();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color;
   // 汉字与公式各用各的字族，逐段量宽再逐段填，整条仍按 align 对齐
-  const runs = runsOf(str, sz);
+  const runs = runsOf(str, sz, style?.chineseFont ?? ctx.chineseFont);
   const ws = [];
   let tw = 0;
   for (const r of runs) {
@@ -326,17 +333,39 @@ export function label(ctx, text, x, y, color, align = 'left', size = 15) {
     ws.push(w);
     tw += w;
   }
-  const x0 = align === 'center' ? px - tw / 2 : align === 'right' ? px - tw : px;
+  let x0 = align === 'center' ? px - tw / 2 : align === 'right' ? px - tw : px;
+  // 普通视野下，贴边标签向子图内收；手动拖动或放大的标签仍跟随用户位置。
+  if (!o && ctx.keepLabelsInside) {
+    const transform = ctx.getTransform();
+    if (transform.a > 0 && !transform.b && !transform.c) {
+      const bounds = ctx.panelEdges || [-transform.e / transform.a, (ctx.canvas.width - transform.e) / transform.a];
+      x0 = Math.max(bounds[0] + 5, Math.min(bounds[1] - tw - 5, x0));
+    }
+  }
+  if (style?.band) {
+    const left = x0 - 8, width = tw + 34;
+    const band = ctx.createLinearGradient(left,py,left+width,py);
+    band.addColorStop(0,style.band);
+    band.addColorStop(1,'transparent');
+    ctx.save();
+    ctx.globalAlpha = .27;
+    ctx.fillStyle = band;
+    ctx.beginPath();
+    ctx.roundRect(left,py-sz*.85,width,sz*1.7,4);
+    ctx.fill();
+    ctx.restore();
+  }
   let cur = x0;
   for (let k = 0; k < runs.length; k++) {
     ctx.font = runs[k].font;
     ctx.fillText(runs[k].s, cur, py + runs[k].dy);
     cur = Math.round((cur + ws[k]) * 2) / 2;
   }
-  if (LBL.g && size >= 13) {
+  if (LBL.g && size >= 13 && !style?.fixed) {
+    const [dx,dy] = ctx.labelShift || [0,0];
     LBL.frame.push({
       i, key: lblKey(i), text: str,
-      x0: x0 - 3, y0: py - sz * 0.74, x1: x0 + tw + 3, y1: py + sz * 0.74,
+      x0: dx + x0 - 3, y0: dy + py - sz * 0.74, x1: dx + x0 + tw + 3, y1: dy + py + sz * 0.74,
     });
   }
   ctx.restore();

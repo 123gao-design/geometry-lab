@@ -15,6 +15,10 @@ export function makeOrbit(o = {}) {
   const ylim = Number.isFinite(o.ylim) ? o.ylim : 1.3;
   const pmin = Number.isFinite(o.pmin) ? o.pmin : 0.12;
   const pmax = Number.isFinite(o.pmax) ? o.pmax : 1.15;
+  // 需要翻过顶点的演示可连续绕两轴旋转；受限视角仍沿用各自的上下限。
+  const angle = (value, min, max) => o.fullRotation
+    ? Math.atan2(Math.sin(value), Math.cos(value))
+    : clamp(value, min, max);
   const s = { yaw: y0, pitch: p0 };
   let touched = false;
 
@@ -26,14 +30,14 @@ export function makeOrbit(o = {}) {
     /* 用户自己转过没有：没转过时，演示可以自行摆一点视角做提示 */
     touched: () => touched,
     set(y, p) {
-      s.yaw = clamp(y, -ylim, ylim);
-      if (Number.isFinite(p)) s.pitch = clamp(p, pmin, pmax);
+      s.yaw = angle(y, -ylim, ylim);
+      if (Number.isFinite(p)) s.pitch = angle(p, pmin, pmax);
     },
     /* 拖动 dx / dy（屏幕像素）：横向转 yaw、纵向改 pitch */
     drag(dx, dy) {
       touched = true;
-      s.yaw = clamp(s.yaw - dx * 0.0075, -ylim, ylim);
-      s.pitch = clamp(s.pitch + dy * 0.005, pmin, pmax);
+      s.yaw = angle(s.yaw - dx * 0.0075, -ylim, ylim);
+      s.pitch = angle(s.pitch + dy * 0.005, pmin, pmax);
     },
     reset() {
       s.yaw = y0;

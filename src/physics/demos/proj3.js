@@ -1,10 +1,11 @@
 /* 演示：斜抛运动。
    左边是抛射角 θ、初速 v₀ 的一发斜抛：轨迹是对称的抛物线，最高点与落点各画一条引线，
    地面上量出射程 R。小球身上画三根箭头——蓝的水平分速始终不变，橙的竖直分速由正变负，
-   绿的合速度大小始终等于 v₀（真空里能量守恒）。
-   右边是射程随抛射角的曲线 R = v₀²sin2θ/g：橙点是当前角，紫圈是互补角 90°−θ，
-   两点等高说明两个互补的抛射角射程相同，曲线的最高处落在 45°。 */
+   绿色合速度沿轨迹切向，在最高点最小，回到出发高度时恢复初速大小。
+   右边是射程随抛射角的曲线 R = v₀²sin2θ/g：橙点是当前角，紫圈是余角 90°−θ，
+   两点等高说明两个互余的抛射角射程相同，曲线的最高处落在 45°。 */
 
+import { pairedPlots, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 import { panel, poly, spot } from './axes.js';
 
@@ -16,7 +17,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const v0 = clamp(num(p.v0, 15), 3, 30);
@@ -49,18 +50,20 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const { sceneW, sceneH, chart } = pairedPlots(ctx, w, h, pal, '斜抛轨迹', '射程与抛射角');
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = sceneW;
     const sx0 = 22;
     const sx1 = sw - 10;
     const topY = 48;
-    const botY = h - 46;
+    const botY = sceneH - 46;
 
     /* ── 取景：横向按射程、纵向按射高，两边等比 ── */
-    const boxW = Math.max(60, sx1 - sx0 - 26);
+    const boxW = Math.max(60, sx1 - sx0 - 48);
     const boxH = Math.max(50, botY - topY - 14);
-    const pxM = Math.min(boxW / Math.max(R, 1), boxH / Math.max(Hm, 1)) * 0.94;
+    const otherHeight = vx*vx/(2*G);
+    const pxM = Math.min(boxW / Math.max(R, 1), boxH / Math.max(Hm, otherHeight, 1)) * 0.94;
     const lx = sx0 + 16;
     const yG = botY;
     const PX = u => lx + u * pxM;
@@ -77,6 +80,14 @@ export function create(st) {
     ctx.restore();
 
     /* 整条轨迹（虚线）与已走过的部分（实线） */
+    if (Math.abs(thd-45) > .01) {
+      // 余角轨迹用同一把空间标尺，两次落点相同。
+      const otherPath = Array.from({length: 65}, (_,i) => {
+        const fraction = i/64;
+        return [R*fraction, 4*otherHeight*fraction*(1-fraction)];
+      });
+      poly(ctx, PX, PY, otherPath, pal.purple, 1.4, [3,5]);
+    }
     const tx = u => PX(vx * u);
     const ty = u => PY(vy0 * u - 0.5 * G * u * u);
     ctx.save();
@@ -150,33 +161,20 @@ export function create(st) {
     /* 小球与三根速度箭头 */
     const bx = PX(x);
     const by = PY(y);
-    const kv = Math.min(6, 46 / Math.max(v0, 1));
-    const axLen = Math.min(vx * kv, Math.max(0, sx1 - bx - 8));
-    const vyPix = vy * kv;
-    const ayLen = vyPix > 0
-      ? Math.min(vyPix, Math.max(0, by - topY - 8))
-      : Math.min(-vyPix, Math.max(0, yG - by - 6));
-    const ayS = vyPix > 0 ? -ayLen : ayLen;
-
-    if (axLen > 7) arrow(ctx, bx, by, bx + axLen, by, pal.blue, 2);
-    if (ayLen > 7) arrow(ctx, bx, by, bx, by + ayS, pal.orange, 2);
+    const kv = 32 / v0;
+    const axLen = vx*kv, ayS = -vy*kv, ayLen = Math.abs(ayS);
+    if (axLen > 1) arrow(ctx, bx, by, bx + axLen, by, pal.blue, 2);
+    if (ayLen > 1) arrow(ctx, bx, by, bx, by + ayS, pal.orange, 2);
     if (axLen > 7 || ayLen > 7) arrow(ctx, bx, by, bx + axLen, by + ayS, pal.green, 2.2);
 
     if (axLen > 22) label(ctx, 'v水平', bx + axLen / 2, by - 12, pal.blue, 'center', 12);
     if (ayLen > 22) label(ctx, 'v竖直', bx - 8, by + ayS / 2, pal.orange, 'right', 12);
 
-    ctx.save();
-    ctx.fillStyle = pal.orange;
-    ctx.beginPath();
-    ctx.arc(bx, by, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    probe(ctx, bx, by, pal.orange);
 
     /* ── 右：射程随抛射角变化 ── */
-    if (dual) {
-      const px0 = sw + 24;
-      const pw = Math.max(140, w - px0 - 20);
-      const r = { x: px0, y: 46, w: pw, h: Math.max(90, h - 46 - 56) };
+    {
+      const r = chart;
       const rMax = (v0 * v0) / G;
       const g = panel(ctx, r, [0, 90], [0, rMax * 1.12], pal, {
         xlab: 'θ / °',
@@ -204,7 +202,7 @@ export function create(st) {
       ctx.restore();
       label(ctx, '45°', g.X(45), g.Y(0) - 12, pal.mut, 'center', 12);
 
-      /* 当前角与互补角：两点等高 */
+      /* 当前角与余角：两点等高 */
       const th2 = 90 - thd;
       const yCur = (v0 * v0 * Math.sin((2 * thd * Math.PI) / 180)) / G;
       const yCmp = (v0 * v0 * Math.sin((2 * th2 * Math.PI) / 180)) / G;
@@ -221,17 +219,19 @@ export function create(st) {
         label(ctx, '同射程', (g.X(thd) + g.X(th2)) / 2, g.Y(yCur) - 12, pal.purple, 'center', 12);
         spot(ctx, g.X(th2), g.Y(yCmp), 3.4, pal.card, pal.purple);
       }
-      spot(ctx, g.X(thd), g.Y(yCur), 3.8, pal.orange, pal.card);
+      probe(ctx, g.X(thd), g.Y(yCur), pal.orange, 3.5);
       label(ctx, 'R 最大 = ' + fmt(rMax, 1) + ' m', r.x + r.w - 12, r.y + 15, pal.mut, 'right', 12);
     }
 
     st.readout([
-      ['飞行时间 T', fmt(T, 2) + ' s'],
-      ['射程 R', fmt(R, 2) + ' m'],
-      ['射高 H', fmt(Hm, 2) + ' m'],
-      ['当前高度 y', fmt(Math.max(0, y), 2) + ' m'],
-      ['水平速度 vx', fmt(vx, 2) + ' m/s'],
-      ['竖直速度 vy', fmt(vy, 2) + ' m/s'],
+      ['时间', fmt(tc, 2), 't', 's', 'graphite'],
+      ['飞行时间', fmt(T, 2), 'T', 's', 'graphite'],
+      ['射程', fmt(R, 2), 'R', 'm', 'orange'],
+      ['最大高度', fmt(Hm, 2), 'H', 'm', 'purple'],
+      ['当前高度', fmt(Math.max(0,y), 2), 'y', 'm', 'indigo'],
+      ['水平分速', fmt(vx, 2), 'v_x', 'm/s', 'indigo'],
+      ['竖直分速', fmt(vy, 2), 'v_y', 'm/s', 'green'],
+      ['图像判读', thd === 45 ? '同高度起落时，45° 对应最大射程。' : '同一初速下，余角对应相同射程；角度较大的一次飞得更高。'],
     ]);
   }
 

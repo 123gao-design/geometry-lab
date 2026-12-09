@@ -4,8 +4,9 @@
    拉力做正功（斜率 F）、摩擦力做负功（斜率 −f）、两者之和是总功（斜率 F − f）。
    末了在 x = s 处用一枚青色圈标出动能变化 ½mv²，它正落在总功那条线上——W合 = ΔEk。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 export function create(st) {
   let last = '';
@@ -13,7 +14,7 @@ export function create(st) {
   let hold = 0;       // 到终点后停一下再重来
   const reset = () => { p = 0; hold = 0; };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const F = clamp(nn(q.F, 10), 2, 20);
@@ -24,11 +25,13 @@ export function create(st) {
     if (key !== last) { last = key; reset(); }
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     const a = (F - f) / m;
     const run = a > 1e-6;
@@ -49,14 +52,14 @@ export function create(st) {
     const moved = s * p * p;      // 匀加速：位移正比于时间的平方
     const vNow = vEnd * p;
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '物块与受力', pal.ink, pal.indigo);
     const cy = h * 0.52;
 
-    const U = (sw * 0.62) / 6;    // 6 m 占画宽的六成
+    const U = (sw * .54) / 6;    // 6 m 占画宽的六成
     const Ls = s * U;
     const gy = cy + 40;           // 地面线
-    const bx0 = sw * 0.12;        // 起点
+    const bx0 = sw * .24;        // 起点
     const bh = 38;                // 物块高
     const half = 20;              // 物块半边
 
@@ -114,7 +117,7 @@ export function create(st) {
     arrow(ctx, bx, oy - 10, bx + Lf, oy - 10, pal.orange, 2.4);
     label(ctx, 'F', bx + Lf + 9, oy - 14, pal.orange, 'center', 14);
     if (f > 0.05) {
-      const Lr = 20 + 40 * (f / 8);
+      const Lr = Math.min(bx-16, Lf*Math.min(F,f)/F);
       arrow(ctx, bx, oy + 10, bx - Lr, oy + 10, pal.purple, 2.4);
       label(ctx, 'f', bx - Lr - 9, oy + 14, pal.purple, 'center', 14);
     }
@@ -128,18 +131,20 @@ export function create(st) {
     }
 
     if (!run) {
-      label(ctx, '推力不超过摩擦力，物体不起步，总功为零', sw * 0.5, gy - bh - 34,
+      label(ctx, '静摩擦平衡推力，位移为零', sw * 0.5, gy - bh - 34,
         pal.pink, 'center', 13);
     }
 
     /* ── 右：各项功随位移的累积 ── */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '各力的功', pal.ink, pal.green);
       const pw = w - px0 - 20;
       const ph = Math.min(240, Math.max(110, h - 180));
       const rect = {
         x: px0 + 36,
-        y: Math.max(50, (h - ph) / 2),
+        y: top + Math.max(50, (h - ph) / 2),
         w: Math.max(120, pw - 58),
         h: ph,
       };
@@ -150,12 +155,12 @@ export function create(st) {
         { xlab: 's / m', ylab: 'W / J', nx: 4, ny: 4 });
 
       poly(ctx, g.X, g.Y, [[0, 0], [SM, F * SM]], pal.orange, 2.2);
-      if (f > 0.05) poly(ctx, g.X, g.Y, [[0, 0], [SM, -f * SM]], pal.purple, 2.2, '6 4');
+      if (f > 0.05) poly(ctx, g.X, g.Y, [[0, 0], [SM, -f * SM]], pal.purple, 2.2, [6, 4]);
       poly(ctx, g.X, g.Y, [[0, 0], [SM, (F - f) * SM]], pal.green, 2.4);
 
-      const xs = run ? s : 0;
-      const Wnet = (F - f) * s;
-      const Ek = 0.5 * m * vEnd * vEnd;
+      const xs = moved;
+      const Wnet = (F - f) * xs;
+      const Ek = 0.5 * m * vNow * vNow;
 
       /* 当前位移处四条读数：三项功与动能变化 */
       ctx.save();
@@ -168,9 +173,9 @@ export function create(st) {
       ctx.stroke();
       ctx.restore();
 
-      spot(ctx, g.X(xs), g.Y(F * s), 4.5, pal.orange, pal.bg2);
-      if (f > 0.05) spot(ctx, g.X(xs), g.Y(-f * s), 4.5, pal.purple, pal.bg2);
-      spot(ctx, g.X(xs), g.Y(Wnet), 5, pal.green, pal.bg2);
+      probe(ctx, g.X(xs), g.Y(F * xs), pal.orange, 4.5);
+      if (f > 0.05) probe(ctx, g.X(xs), g.Y(-f * xs), pal.purple, 4.5);
+      probe(ctx, g.X(xs), g.Y(Wnet), pal.green, 5);
 
       /* 动能变化用一圈青环标在同一处 */
       ctx.save();
@@ -187,12 +192,13 @@ export function create(st) {
     }
 
     st.readout([
-      ['拉力 F', fmt(F, 1) + ' N'],
-      ['摩擦力 f', fmt(f, 1) + ' N'],
-      ['位移 s', fmt(s, 1) + ' m'],
-      ['总功 W合', fmt(run ? (F - f) * s : 0, 1) + ' J'],
-      ['末速度 v', fmt(vNow, 2) + ' m/s'],
-      ['动能变化 ΔEk', fmt(run ? 0.5 * m * vNow * vNow : 0, 1) + ' J'],
+      ["拉力", fmt(F, 1), "F", "N", "indigo"],
+      ["摩擦力", fmt(Math.min(F,f), 1), "f", "N", "orange"],
+      ["当前位移", fmt(moved, 1), "s", "m", "green"],
+      ["总功", fmt((F - f)*moved, 1), "W", "J", "purple"],
+      ["当前速率", fmt(vNow, 2), "v", "m/s", "indigo"],
+      ["动能变化", fmt(run ? 0.5 * m * vNow * vNow : 0, 1), "\\Delta{E_k}", "J", "green"],
+      ["图像判读", "各力所做功的代数和等于动能变化量。"],
     ]);
   }
 

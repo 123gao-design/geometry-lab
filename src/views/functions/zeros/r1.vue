@@ -13,7 +13,7 @@
       <div class="tip-t"><span class="tip-ic">💡</span>提示</div>
       <ul class="tip-list">
         <li><strong>提示一：把零点写成点。</strong>零点是数 c，不是点 (c, 0)；交点坐标是 (c, 0) 的形状，而零点取的是它的<strong>横坐标</strong> c —— 写答案时用数表示零点。</li>
-        <li><strong>提示二：忘定义域。</strong>f(c)=0 的前提是 <Katex tex="c\in D" />：1/x 在 x=0 处连定义都没有，「f(0)=0」没有意义 —— 探针拖到 0，徽章显示无定义（图 R1 ③）。</li>
+        <li><strong>提示二：忘定义域。</strong>f(c)=0 的前提是 <Katex tex="c\in D" />：<Katex tex="1/x" /> 在 x=0 处连定义都没有，「f(0)=0」没有意义 —— 探针拖到 0，徽章显示无定义（图 R1 ③）。</li>
         <li><strong>提示三：二重零点使符号检查失效。</strong><Katex tex="f(x)=x^2" /> 的零点 0 两侧同为正号 —— 靠「符号改变」找零点的判据全部失效（图 R1 ④ 的曲线两侧同为绿色）。这类零点要用解析法（因式分解）或 V 系列的极值工具，而不是「试符号」。</li>
       </ul>
     </div>

@@ -3,8 +3,8 @@
    下方是一条动量轴，分「碰前」「碰后」两行：蓝色是 A 的动量、橙色是 B 的动量，
    两个点各走各的，绿色的总动量却钉在原地不动；最下面两根条对比碰前与碰后的动能。 */
 
+import { observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 
 export function create(st) {
   let last = '';
@@ -26,7 +26,7 @@ export function create(st) {
     ctx.restore();
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode || 'elastic';
@@ -102,7 +102,8 @@ export function create(st) {
     const ctx = st.ctx;
     const pal = st.pal;
     if (!st.w || !st.h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     /* ── 轨道与两辆小车 ── */
     const gy = h * 0.31;
@@ -152,8 +153,8 @@ export function create(st) {
     }
 
     /* ── 动量轴：碰前一行、碰后一行 ── */
-    const px0 = w * 0.14;
-    const pw = w * 0.76;
+    const px0 = 47;
+    const pw = w-px0-22;
     const py = h * 0.44;
     const ph = h * 0.46;
     const yB = py + ph * 0.24;
@@ -195,8 +196,8 @@ export function create(st) {
     label(ctx, '碰前', px0 - 8, yB, pal.mut, 'right', 13);
     label(ctx, '碰后', px0 - 8, yA, pal.mut, 'right', 13);
 
-    spot(ctx, X(p1), yB, 5, pal.blue, pal.bg2);
-    spot(ctx, X(p2), yB, 5, pal.orange, pal.bg2);
+    probe(ctx, X(p1), yB, pal.blue, 5);
+    probe(ctx, X(p2), yB, pal.orange, 5);
     label(ctx, 'p₁', X(p1), yB - 14, pal.blue, 'center', 13);
     label(ctx, 'p₂', X(p2), yB - 14, pal.orange, 'center', 13);
 
@@ -242,8 +243,8 @@ export function create(st) {
     const yE1 = py + ph * 0.84;
     const yE2 = py + ph * 0.95;
     const bw = pw * (Ek0 > 1e-6 ? clamp(Ek1 / Ek0, 0, 1) : 1);
-    label(ctx, '碰前动能 ' + fmt(Ek0, 2) + ' J', px0 - 8, yE1, pal.mut, 'right', 13);
-    label(ctx, '碰后动能 ' + fmt(Ek1, 2) + ' J', px0 - 8, yE2, pal.mut, 'right', 13);
+    label(ctx, '碰前', px0 - 8, yE1, pal.mut, 'right', 13);
+    label(ctx, '碰后', px0 - 8, yE2, pal.mut, 'right', 13);
     const bar = (y, len, color) => {
       ctx.save();
       ctx.fillStyle = color;
@@ -256,16 +257,17 @@ export function create(st) {
     bar(yE1, pw, pal.blue);
     bar(yE2, bw, pal.green);
     if (Ek0 - Ek1 > 1e-6) {
-      label(ctx, '损失 ' + fmt(Ek0 - Ek1, 2) + ' J', px0 + bw + 8, yE2, pal.pink, 'left', 13);
+      label(ctx, '损失 ' + fmt(Ek0 - Ek1, 2) + ' J', px0 + pw, yE2+19, pal.pink, 'right', 13);
     }
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['A 的速度', fmt(vAa, 2) + ' m/s'],
-      ['B 的速度', fmt(vBa, 2) + ' m/s'],
-      ['总动量 P', fmt(P, 2) + ' kg·m/s'],
-      ['动能 E', fmt(collided ? Ek1 : Ek0, 2) + ' J'],
-      ['动能损失', fmt(collided ? Ek0 - Ek1 : 0, 2) + ' J'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["甲车速度", fmt(vAa, 2), "v_1", "m/s", "orange"],
+      ["乙车速度", fmt(vBa, 2), "v_2", "m/s", "green"],
+      ["总动量", fmt(P, 2), "P", "kg·m/s", "purple"],
+      ["动能", fmt(collided ? Ek1 : Ek0, 2), "E_k", "J", "indigo"],
+      ["动能损失", fmt(collided ? Ek0 - Ek1 : 0, 2), "Q", "J", "green"],
+      ["图像判读", "系统总动量相同，碰撞的弹性程度决定动能损失。"],
     ]);
   }
 

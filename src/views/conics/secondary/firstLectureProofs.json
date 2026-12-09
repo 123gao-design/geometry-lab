@@ -1,0 +1,915 @@
+{
+  "1": {
+    "lead": "关键是把点限制在构造给定的直线上。沿半径只需一个有向参数；取两个距离平方之差，又可以把关于这个参数的二次方程降为一次。",
+    "parts": [
+      {
+        "heading": "一　把构造翻译成方程",
+        "lines": [
+          {
+            "text": "以 $O$ 为原点，横轴沿 $OF$，令 $d=|OF|$、$F=(d,0)$。令 $\\theta$ 为半径 $OU$ 从正横轴逆时针转过的角，取单位方向 $\\vec u=(\\cos\\theta,\\sin\\theta)$，则 $\\overrightarrow{OU}=R\\vec u$。若用直角坐标直接求 $X=(x,y)$，要同时满足共线和等距两个条件。"
+          },
+          {
+            "text": "写 $\\overrightarrow{OX}=t\\vec u$，其中 $t$ 是从 $O$ 沿 $\\vec u$ 量取的有向距离。$U_x,U_y$ 分别为 $R\\cos\\theta,R\\sin\\theta$。"
+          },
+          {
+            "number": 1,
+            "equations": [
+              "y\\cos\\theta-x\\sin\\theta=0",
+              "(x-d)^2+y^2=(x-U_x)^2+(y-U_y)^2"
+            ]
+          },
+          {
+            "text": "第一式对水平、竖直半径都成立。它的全部解恰好是 $\\overrightarrow{OX}=t\\vec u$，其中 $t$ 可以为负。这一步也可以理解为线性代数中的参数化：一个齐次线性约束把两个未知坐标限制在一个方向上。"
+          }
+        ]
+      },
+      {
+        "heading": "二　用内积消掉公共平方项",
+        "lines": [
+          {
+            "text": "将 $\\overrightarrow{OX}=t\\vec u$ 代入 $|XF|=|XU|$。用 $\\vec u\\cdot\\vec u=1$ 和 $\\vec u\\cdot\\overrightarrow{OF}=d\\cos\\theta$ 展开，得"
+          },
+          {
+            "number": 2,
+            "equations": [
+              "\\|t\\vec u-\\overrightarrow{OF}\\|^2=(t-R)^2",
+              "t^2-2td\\cos\\theta+d^2=t^2-2Rt+R^2",
+              "2(R-d\\cos\\theta)t=R^2-d^2"
+            ]
+          },
+          {
+            "text": "也可以先展开等距条件。两边的 $x^2+y^2$ 抵消，留下 $2\\overrightarrow{FU}\\cdot\\overrightarrow{OX}=R^2-d^2$。这条直线的法向量是 $\\overrightarrow{FU}$，故它垂直于 $FU$。"
+          }
+        ]
+      },
+      {
+        "heading": "三　从有向坐标还原距离",
+        "lines": [
+          {
+            "text": "在 $R-d\\cos\\theta\\ne0$ 时，分别整理 $t$ 和 $R-t$，便能判断 $X$ 落在线段上还是延长线上。"
+          },
+          {
+            "number": 3,
+            "equations": [
+              "t=\\frac{R^2-d^2}{2(R-d\\cos\\theta)}",
+              "R-t=\\frac{|FU|^2}{2(R-d\\cos\\theta)}"
+            ]
+          },
+          {
+            "text": "当 $0<d<R$ 时，两式都为正，故 $|OX|+|XF|=t+(R-t)=R$。当 $d>R$ 时，分母为正给出 $t<0$，分母为负给出 $t>R$；代入 $|OX|=|t|,\\ |XF|=|R-t|$，两种情况都得 $\\left| |OX|-|XF| \\right|=R$。若分母为零而 $d>R$，一次方程的右端非零，该方向没有有限交点。"
+          }
+        ]
+      },
+      {
+        "heading": "四　反向构造与边界",
+        "lines": [
+          {
+            "text": "椭圆上任取 $X$，在射线 $OX$ 上取 $|OU|=R$，即有 $|XU|=R-|OX|=|XF|$。双曲线上若 $|OX|-|XF|=R$，同向取 $U$；若 $|XF|-|OX|=R$，反向取 $U$。两种取法都使 $|XU|=|XF|$，所以两支均能作出。$d=0$ 时交点是半径中点；$d=R$ 且 $U\\ne F$ 时交点恒为 $O$。"
+          },
+          {
+            "text": "对定直线版本，另取准线 $x=-p/2$、焦点 $F=(p/2,0)$、$p>0$。法线是水平线，故可写 $U=(-p/2,y), X=(x,y)$。联立只剩一个等距条件。"
+          },
+          {
+            "number": 4,
+            "equations": [
+              "(x-p/2)^2+y^2=(x+p/2)^2",
+              "y^2=2px"
+            ]
+          },
+          {
+            "text": "反过来，对这条抛物线上任一点取垂足 $U$，它就同时满足法线与中垂线条件。"
+          }
+        ]
+      },
+      {
+        "kind": "coordinate",
+        "heading": "从等距式直接得到轨迹方程",
+        "lines": [
+          {
+            "step": "1　沿半径设一个有向参数"
+          },
+          {
+            "text": "以 $O$ 为原点，$F=(d,0)$，其中 $d=|OF|$，定圆半径为 $R$。取从 $O$ 指向 $U$ 的单位方向 $(u,v)$，其分量满足 $u^2+v^2=1$。$t$ 是交点 $X=(x,y)$ 沿此方向的有向距离，故 $t^2=x^2+y^2$。"
+          },
+          {
+            "number": 5,
+            "equations": [
+              "U=(Ru,Rv)",
+              "X=(tu,tv)=(x,y)",
+              "|XU|^2=(t-R)^2",
+              "|XF|^2=t^2-2dx+d^2"
+            ]
+          },
+          {
+            "step": "2　令两段等长，消去参数"
+          },
+          {
+            "number": 6,
+            "equations": [
+              "t^2-2dx+d^2=t^2-2Rt+R^2",
+              "2Rt=2dx+R^2-d^2",
+              "4R^2(x^2+y^2)=(2dx+R^2-d^2)^2"
+            ]
+          },
+          {
+            "step": "3　配方，判断轨迹"
+          },
+          {
+            "number": 7,
+            "equations": [
+              "4(R^2-d^2)(x^2-dx)+4R^2y^2=(R^2-d^2)^2",
+              "4(R^2-d^2)(x-d/2)^2+4R^2y^2=R^2(R^2-d^2)",
+              "\\frac{(x-d/2)^2}{R^2/4}+\\frac{y^2}{(R^2-d^2)/4}=1"
+            ]
+          },
+          {
+            "text": "$0<d<R$ 得椭圆，$d>R$ 得双曲线。反取 $t=(2dx+R^2-d^2)/(2R)$，再取 $(u,v)=(x/t,y/t)$，即还原圆上点。$d=R$ 时须回到等距式，$U\\ne F$ 时交点为 $O$。"
+          },
+          {
+            "step": "4　直线情形：用顶点坐标"
+          },
+          {
+            "text": "准线为 $x=-h$，焦点为 $(h,0)$，$h>0$。"
+          },
+          {
+            "number": 8,
+            "equations": [
+              "(x-h)^2+y^2=(x+h)^2",
+              "y^2=(x+h)^2-(x-h)^2=4hx"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "3": {
+    "lead": "求垂足通常要联立切线和垂线。先取切线的单位法向量，就只需沿法向求一次位移；再利用切线与曲线相切的条件即可消掉切点。",
+    "parts": [
+      {
+        "heading": "一　把切线的两个系数与切点联系起来",
+        "lines": [
+          {
+            "text": "令 $\\vec p=\\overrightarrow{OP}$ 为点 $P=(x,y)$ 的位置向量，矩阵式中的向量均竖排为一列。右上角的 $\\mathsf T$ 表示转置。$\\operatorname{diag}(h,k)$ 是对角元为 $h,k$、其余元为零的矩阵，它把横、纵坐标分别乘以 $h,k$。"
+          },
+          {
+            "text": "取 $\\mathbf H=\\operatorname{diag}(1/a^2,1/B)$，其中椭圆取 $B=b^2$，双曲线取 $B=-b^2$。曲线方程可写成 $\\vec p^{\\mathsf T}\\mathbf H\\vec p=1$。"
+          },
+          {
+            "text": "因为 $\\mathbf H\\vec p=(x/a^2,y/B)^{\\mathsf T}$，左边展开恰为 $x^2/a^2+y^2/B$。过 $P$ 沿向量 $\\vec v$ 作直线，令 $\\vec x=\\overrightarrow{OX}$ 表示线上动点的位置向量，$s$ 为参数。"
+          },
+          {
+            "number": 1,
+            "equations": [
+              "\\vec x=\\vec p+s\\vec v",
+              "\\vec x^{\\mathsf T}\\mathbf H\\vec x-1=2s\\,\\vec v^{\\mathsf T}\\mathbf H\\vec p+s^2\\vec v^{\\mathsf T}\\mathbf H\\vec v"
+            ]
+          },
+          {
+            "text": "在 $P$ 处常数项为零。若一次项也为零，两个根就都等于零，这表示直线与曲线相切。逆矩阵 $\\mathbf H^{-1}$ 可撤销 $\\mathbf H$ 对坐标的伸缩，即 $\\mathbf H^{-1}(\\mathbf H\\vec p)=\\vec p$。"
+          },
+          {
+            "text": "重根条件给出 $\\vec v^{\\mathsf T}\\mathbf H\\vec p=0$，故 $\\mathbf H\\vec p$ 垂直于切线。切线经过 $P$，方程为 $(\\mathbf H\\vec p)\\cdot\\vec x=1$。若用单位法向量 $\\vec n=(u,v_0)^{\\mathsf T}$ 写成 $\\vec n\\cdot\\vec x=w$，其中 $u^2+v_0^2=1$，$w$ 是直线上点沿 $\\vec n$ 的有向投影，比较系数便得"
+          },
+          {
+            "number": 2,
+            "equations": [
+              "\\mathbf H\\vec p=\\vec n/w",
+              "\\vec p=\\mathbf H^{-1}\\vec n/w",
+              "w^2=\\vec n^{\\mathsf T}\\mathbf H^{-1}\\vec n=a^2u^2+Bv_0^2"
+            ]
+          },
+          {
+            "text": "这里 $\\mathbf H^{-1}$ 只是把两个坐标分别乘以 $a^2,B$。有限切点对应 $w\\ne0$。"
+          }
+        ]
+      },
+      {
+        "heading": "二　沿法向只求一个位移",
+        "lines": [
+          {
+            "text": "记 $\\vec f_1=\\overrightarrow{OF_1}$、$\\vec j=\\overrightarrow{OJ}$。用 $\\lambda$ 表示从焦点沿单位法向量移动的有向距离。"
+          },
+          {
+            "text": "取 $F_1=(-c,0)$。写 $\\vec j=\\vec f_1+\\lambda\\vec n$ 时，$F_1J$ 已垂直于切线，只须再令 $J$ 落在切线上。"
+          },
+          {
+            "number": 3,
+            "equations": [
+              "\\vec n\\cdot\\vec j=w",
+              "\\lambda=w+cu",
+              "|OJ|^2=\\|\\vec f_1+\\lambda\\vec n\\|^2",
+              "|OJ|^2=c^2-2cu\\lambda+\\lambda^2",
+              "|OJ|^2=w^2+c^2(1-u^2)"
+            ]
+          },
+          {
+            "text": "代入第一步的 $w^2$，再用 $c^2=a^2-B$，得到 $|OJ|^2=a^2u^2+(B+c^2)v_0^2=a^2$。"
+          }
+        ]
+      },
+      {
+        "heading": "三　验证主圆上哪些位置可达",
+        "lines": [
+          {
+            "text": "在 $|OJ|=a$ 上任取 $J$，令 $\\vec n=\\overrightarrow{F_1J}/|F_1J|$，$w=\\vec n\\cdot\\vec j$。过 $J$ 作法向量为 $\\vec n$ 的直线，$J$ 即为 $F_1$ 的垂足。反读上一步计算，得到 $w^2=a^2u^2+Bv_0^2$。若 $w\\ne0$，以 $\\vec p=\\mathbf H^{-1}\\vec n/w$ 确定 $P$，则 $P$ 在曲线上，该直线就是其切线。"
+          },
+          {
+            "text": "椭圆右端二次式恒正，故整个主圆可达。双曲线令 $w=0$ 得 $a^2u^2=b^2v_0^2$，对应两条过中心的渐近线；它们各自的垂足不能由有限切点取得。"
+          }
+        ]
+      },
+      {
+        "heading": "四　抛物线直接验两个一次条件",
+        "lines": [
+          {
+            "text": "对 $y^2=2px$，以纵坐标 $s$ 表示切点 $P=(s^2/(2p),s)$。令 $F=(p/2,0)$，在准线上取 $G=(-p/2,s)$。由切线重根条件，切线及其中点候选 $J$ 分别为"
+          },
+          {
+            "number": 4,
+            "equations": [
+              "sy=px+s^2/2",
+              "J=(0,s/2)"
+            ]
+          },
+          {
+            "text": "将 $J$ 代入切线，等式成立；而 $\\overrightarrow{FG}=(-p,s)$ 就是切线法向量。因此 $J$ 是垂足。$s$ 可取任意实数，轨迹为整条顶点切线 $x=0$。"
+          }
+        ]
+      },
+      {
+        "kind": "coordinate",
+        "heading": "从垂足坐标求到中心的距离",
+        "lines": [
+          {
+            "step": "1　用单位法向量写切线"
+          },
+          {
+            "text": "设一般直线为 $\\alpha x+\\beta y=\\gamma$，其中 $\\alpha,\\beta$ 不全为零。沿直线移动 $(\\Delta x,\\Delta y)$，两点的方程相减得 $\\alpha\\Delta x+\\beta\\Delta y=0$，所以 $\\vec n_0=(\\alpha,\\beta)$ 垂直于这条直线。"
+          },
+          {
+            "number": 5,
+            "equations": [
+              "L=\\sqrt{\\alpha^2+\\beta^2}>0",
+              "(u,v)=\\left(\\frac{\\alpha}{L},\\frac{\\beta}{L}\\right)",
+              "w=\\frac{\\gamma}{L}",
+              "ux+vy=w",
+              "u^2+v^2=\\frac{\\alpha^2+\\beta^2}{L^2}=1"
+            ]
+          },
+          {
+            "text": "$u,v$ 是单位法向量 $\\vec n$ 的横、纵分量。原点在直线上的垂足为 $H=(wu,wv)$，因此 $w$ 是沿 $\\vec n$ 从原点到直线的有向距离，$|OH|=|w|$。例如直线 $3x+4y=10$ 对应 $u=\\frac35$、$v=\\frac45$、$w=2$。"
+          },
+          {
+            "text": "回到焦点 $F_1=(-c,0)$ 和切点 $(r,s)$。切线 $\\frac{r}{a^2}x+\\frac{s}{B}y=1$ 不经过原点，因此 $w\\ne0$。将单位法向式除以 $w$，比较两式的系数，再代入切点所在的曲线。"
+          },
+          {
+            "number": 6,
+            "equations": [
+              "r/a^2=u/w",
+              "s/B=v/w",
+              "r=a^2u/w",
+              "s=Bv/w",
+              "1=r^2/a^2+s^2/B=(a^2u^2+Bv^2)/w^2"
+            ]
+          },
+          {
+            "step": "2　代入垂足，再求距离"
+          },
+          {
+            "text": "用 $\\lambda$ 表示从焦点 $F_1$ 沿 $(u,v)$ 到垂足 $J$ 的有向距离。"
+          },
+          {
+            "number": 7,
+            "equations": [
+              "J=(-c+\\lambda u,\\lambda v)",
+              "u(-c+\\lambda u)+v(\\lambda v)=w",
+              "\\lambda=w+cu",
+              "|OJ|^2=c^2-2cu\\lambda+\\lambda^2",
+              "|OJ|^2=w^2+c^2(1-u^2)",
+              "|OJ|^2=a^2u^2+(B+c^2)v^2=a^2"
+            ]
+          },
+          {
+            "step": "3　反作与抛物线"
+          },
+          {
+            "text": "在 $|OJ|=a$ 上取 $J$，以 $F_1J$ 为法向反推，得 $w^2=a^2u^2+Bv^2$；$w=0$ 对应双曲线渐近线，排除。抛物线取 $F=(p/2,0)$，令 $t=y_P/p$ 表示抛物线的切点参数，向切线 $ty=x+pt^2/2$ 作垂线。此处以 $(1,-t)$ 作法向量，下面的 $\\lambda$ 是该向量的倍数。"
+          },
+          {
+            "number": 8,
+            "equations": [
+              "J=(p/2+\\lambda,-t\\lambda)",
+              "-t^2\\lambda=p/2+\\lambda+pt^2/2",
+              "\\lambda=-p/2",
+              "J=(0,pt/2)"
+            ]
+          },
+          {
+            "text": "$t$ 取遍实数，垂足取遍顶点切线。"
+          }
+        ]
+      }
+    ]
+  },
+  "4": {
+    "lead": "两圆相切只需要知道圆心距和两个半径。把中点写成坐标平均数，可以直接将圆心距变为另一个焦半径。",
+    "parts": [
+      {
+        "heading": "一　把中点公式读成长度等式",
+        "lines": [
+          {
+            "text": "以两焦点的中点 $O$ 为原点，故 $\\overrightarrow{OF_1}+\\overrightarrow{OF_2}=\\vec 0$。所作圆的圆心为 $M$，半径为 $r$；记曲线点为 $P=(x,y)$，设 $r_i=|PF_i|$，下标 $i=1,2$ 指出取哪个焦点。用位置向量有"
+          },
+          {
+            "number": 1,
+            "equations": [
+              "2\\overrightarrow{OM}=\\overrightarrow{OP}+\\overrightarrow{OF_1}=\\overrightarrow{F_2P}",
+              "|OM|=|PF_2|/2=r_2/2",
+              "r=r_1/2"
+            ]
+          },
+          {
+            "text": "若写成坐标，$F_1=(-c,0)$ 时 $M=((x-c)/2,y/2)$，所以 $4|OM|^2=(x-c)^2+y^2=|PF_2|^2$。这也是三角形中位线定理的向量写法。"
+          }
+        ]
+      },
+      {
+        "heading": "二　用圆心距判切，保留焦距差的符号",
+        "lines": [
+          {
+            "text": "两圆心和切点共线；圆心距等于半径和时外切，等于非零半径差的绝对值时内切。代入椭圆的距离和、双曲线的有向距离差，逐种得到"
+          },
+          {
+            "number": 2,
+            "equations": [
+              "r_1+r_2=2a\\ \\Longrightarrow\\ |OM|=a-r",
+              "r_2-r_1=2a\\ \\Longrightarrow\\ |OM|=a+r",
+              "r_1-r_2=2a\\ \\Longrightarrow\\ |OM|=r-a"
+            ]
+          },
+          {
+            "text": "第一行是椭圆内切。后两行分别对应 $F_1$ 为双曲线近焦点、远焦点，给出外切、内切。轴上顶点也满足同一组长度等式。"
+          }
+        ]
+      },
+      {
+        "heading": "三　抛物线把圆心距换成到直线的距离",
+        "lines": [
+          {
+            "text": "取 $F=(p/2,0)$、准线 $x=-p/2$。由焦准定义，$P=(x,y)$ 满足 $|PF|=x+p/2$。圆心横坐标和半径分别为"
+          },
+          {
+            "number": 3,
+            "equations": [
+              "x_M=(x+p/2)/2",
+              "r=|PF|/2=(x+p/2)/2"
+            ]
+          },
+          {
+            "text": "由于 $x_M>0$，圆心到顶点切线 $x=0$ 的距离正是 $r$，故相切。全程只涉及中点和长度，无须求两个圆方程的公共解。"
+          }
+        ]
+      },
+      {
+        "kind": "coordinate",
+        "heading": "先算中点坐标，再比较半径",
+        "lines": [
+          {
+            "step": "1　求直径圆的半径与圆心距"
+          },
+          {
+            "text": "取 $F_1=(-c,0),F_2=(c,0),P=(x,y)$，记 $r_1=|PF_1|,r_2=|PF_2|$。$M$ 是 $PF_1$ 的中点，$r$ 是以它为直径的小圆的半径。"
+          },
+          {
+            "number": 4,
+            "equations": [
+              "M=((x-c)/2,y/2)",
+              "r=|PF_1|/2=r_1/2",
+              "4|OM|^2=(x-c)^2+y^2=r_2^2",
+              "|OM|=r_2/2"
+            ]
+          },
+          {
+            "step": "2　将焦距的和或差除以二"
+          },
+          {
+            "number": 5,
+            "equations": [
+              "r_1+r_2=2a\\ \\Longrightarrow\\ |OM|=a-r",
+              "r_2-r_1=2a\\ \\Longrightarrow\\ |OM|=a+r",
+              "r_1-r_2=2a\\ \\Longrightarrow\\ |OM|=r-a"
+            ]
+          },
+          {
+            "text": "三行依次给出椭圆内切、双曲线近焦点外切、远焦点内切。"
+          },
+          {
+            "step": "3　抛物线：比较圆心横坐标和半径"
+          },
+          {
+            "text": "现在 $F=(p/2,0)$，$M$ 改为 $PF$ 的中点，$x_M$ 是它的横坐标。"
+          },
+          {
+            "number": 6,
+            "equations": [
+              "|PF|^2=(x-p/2)^2+2px=(x+p/2)^2",
+              "r=(x+p/2)/2",
+              "x_M=(x+p/2)/2=r"
+            ]
+          },
+          {
+            "text": "故圆与顶点切线 $x=0$ 相切。"
+          }
+        ]
+      }
+    ]
+  },
+  "6": {
+    "lead": "若直接联立两条角平分线，方程里会出现三个边长。改用三角形的面积分割，先解一个关于权重的线性问题，再用焦距和或差消去根式。",
+    "parts": [
+      {
+        "heading": "一　用三个小三角形的面积表示内心",
+        "lines": [
+          {
+            "text": "设 $r_i=|PF_i|$，$F_1=(-c,0),F_2=(c,0)$，$P=(x,y)$ 且 $y\\ne0$。写 $\\overrightarrow{F_1I}=s\\overrightarrow{F_1F_2}+t\\overrightarrow{F_1P}$，即以三角形的两条边作为坐标方向。以 $F_1P$ 为底，$I$ 的高是 $F_2$ 的 $s$ 倍；同理，以 $F_1F_2$ 为底，高的比是 $t$。因此 $1-s-t,s,t$ 分别等于与 $F_1,F_2,P$ 相对的小三角形占总面积的比例。"
+          },
+          {
+            "text": "式子里的 $s,t$ 是两个普通的数。把一条边的向量乘以 $s$，就是沿这条边走原长度的 $s$ 倍。三个权重加起来等于 1，算内心坐标时横坐标与纵坐标各做一次同样的加权平均。"
+          },
+          {
+            "text": "内心到三边的距离都是内切圆半径，三个小三角形的面积之比也是底边之比 $r_2:r_1:2c$。令 $D=r_1+r_2+2c$，即三角形的周长。$I_x,I_y$ 表示内心的横、纵坐标。以 $O$ 为原点，记各点的位置向量为 $\\vec f_1,\\vec f_2,\\vec p,\\vec i$，面积比给出"
+          },
+          {
+            "number": 1,
+            "equations": [
+              "\\vec i=(r_2\\vec f_1+r_1\\vec f_2+2c\\vec p)/D",
+              "I_x=\\{c(r_1-r_2)+2cx\\}/D",
+              "I_y=2cy/D"
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "二　只把两个焦半径作为一对未知数",
+        "lines": [
+          {
+            "text": "把距离方程相减，公共的 $x^2+y^2$ 消去，留下乘积。这样只要知道和与差中的一个，就可以算出另一个。"
+          },
+          {
+            "number": 2,
+            "equations": [
+              "r_1^2-r_2^2=(x+c)^2-(x-c)^2",
+              "(r_1-r_2)(r_1+r_2)=4cx"
+            ]
+          },
+          {
+            "text": "椭圆上 $r_1+r_2=2a$，所以 $r_1-r_2=2cx/a$。代入第一步，在横、纵方向分别得到一个伸缩因子。"
+          },
+          {
+            "number": 3,
+            "equations": [
+              "I_x=\\frac{2c^2x/a+2cx}{2(a+c)}=\\frac ca x",
+              "I_y=\\frac{c}{a+c}y"
+            ]
+          },
+          {
+            "text": "把 $x=aI_x/c,\\ y=(a+c)I_y/c$ 代回原椭圆，就得到半轴为 $c,bc/(a+c)$ 的椭圆。两个伸缩因子都非零，所以除去 $y=0$ 对应的两个端点，其余位置均能反作。"
+          }
+        ]
+      },
+      {
+        "heading": "三　双曲线的纵坐标为何有界",
+        "lines": [
+          {
+            "text": "右支满足 $r_1-r_2=2a$，故 $r_1+r_2=2cx/a$。换入同一对坐标公式，再用 $y^2=b^2(x^2/a^2-1)$，得"
+          },
+          {
+            "number": 4,
+            "equations": [
+              "I_x=a",
+              "I_y=\\frac{ay}{x+a}",
+              "I_y^2=\\frac{a^2b^2(x^2/a^2-1)}{(x+a)^2}",
+              "I_y^2=b^2\\frac{x-a}{x+a}"
+            ]
+          },
+          {
+            "text": "当 $x>a$ 时，$(x-a)/(x+a)=1-2a/(x+a)$ 取遍 $(0,1)$。同一横坐标有正负两个纵坐标，故恰得 $x_I=a,\\ 0<|I_y|<b$。左支关于纵轴对称，给出 $x_I=-a$ 上同样的范围。"
+          }
+        ]
+      },
+      {
+        "heading": "四　只有一个有限焦点时怎样解释内心",
+        "lines": [
+          {
+            "text": "对抛物线 $y^2=2px$，固定 $P$ 和 $F=(p/2,0)$，用 $G=(L,0)$ 表示沿开口方向远去的第二点。对普通三角形 $PFG$ 仍可用第一步的面积公式。 取抛物线顶点为原点，记 $\\vec f,\\vec g,\\vec p$ 为三顶点的位置向量，$\\vec i_L$ 为该三角形内心的位置向量。"
+          },
+          {
+            "text": "符号 $L\\to+\\infty$ 表示让 $L$ 越来越大。由于 $|FG|=L-p/2$，两边除以 $L$ 就得到 $|FG|/L\\to1$；同理，$|PG|/L=\\sqrt{(1-x/L)^2+(y/L)^2}\\to1$。这就是这里所说的极限。"
+          },
+          {
+            "number": 5,
+            "equations": [
+              "\\vec i_L=\\frac{|PG|\\,\\vec f+|PF|\\,\\vec g+|FG|\\,\\vec p}{|PG|+|PF|+|FG|}"
+            ]
+          },
+          {
+            "text": "分子分母同除以 $L$。因 $|PG|/L,|FG|/L\\to1$ 且 $\\vec g/L\\to(1,0)$，用 $|PF|=x+p/2$，记 $\\vec e_x=(1,0)$，可得极限 $\\vec i$"
+          },
+          {
+            "number": 6,
+            "equations": [
+              "\\vec i=\\tfrac12(\\vec f+|PF|\\,\\vec e_x+\\vec p)",
+              "\\vec i=(x+p/2,y/2)",
+              "I_y^2=\\tfrac p2(I_x-p/2)"
+            ]
+          },
+          {
+            "text": "取 $y=2I_y$ 可反作每个非顶点。顶点对应 $y=0$ 的退化三角形，仅作为极限位置。"
+          }
+        ]
+      },
+      {
+        "kind": "coordinate",
+        "heading": "用焦距作权重，消去动点参数",
+        "lines": [
+          {
+            "step": "1　联立两个焦距，写内心坐标"
+          },
+          {
+            "text": "取 $F_1=(-c,0),F_2=(c,0),P=(x,y)$，$r_i=|PF_i|$。令 $I=(x_I,y_I)$ 为内心，$D$ 为三角形的周长。内心连向三顶点所得三个三角形等高，面积比等于底边比。"
+          },
+          {
+            "number": 7,
+            "equations": [
+              "r_1^2-r_2^2=(x+c)^2-(x-c)^2=4cx",
+              "D=r_1+r_2+2c",
+              "x_I=(-cr_2+cr_1+2cx)/D",
+              "y_I=2cy/D"
+            ]
+          },
+          {
+            "step": "2　椭圆：用焦距和消去焦距差"
+          },
+          {
+            "number": 8,
+            "equations": [
+              "r_1+r_2=2a",
+              "r_1-r_2=4cx/(2a)=2cx/a",
+              "x_I=(2c^2x/a+2cx)/(2a+2c)=cx/a",
+              "y_I=cy/(a+c)",
+              "\\frac{x_I^2}{c^2}+\\frac{(a+c)^2y_I^2}{b^2c^2}=1"
+            ]
+          },
+          {
+            "text": "反解 $x=ax_I/c,\\ y=(a+c)y_I/c$ 即还原 $P$；删去 $y_I=0$ 的两个退化端点。"
+          },
+          {
+            "step": "3　双曲线右支：用焦距差反求和"
+          },
+          {
+            "number": 9,
+            "equations": [
+              "r_1-r_2=2a",
+              "r_1+r_2=2cx/a",
+              "x_I=(2ac+2cx)/(2cx/a+2c)=a",
+              "y_I=ay/(x+a)",
+              "y_I^2=\\frac{b^2(x^2-a^2)}{(x+a)^2}=b^2\\frac{x-a}{x+a}"
+            ]
+          },
+          {
+            "text": "$x>a$ 给 $0<|y_I|<b$；反解 $x=a(b^2+y_I^2)/(b^2-y_I^2)$。左支由对称得到。"
+          },
+          {
+            "step": "4　抛物线：让第二点沿轴远去"
+          },
+          {
+            "text": "顶点坐标中取 $F=(p/2,0),G=(L,0)$。$L$ 是辅助点 $G$ 的横坐标，令它沿正横轴趋于正无穷。$D_L$ 表示此时三角形的周长，即 $D_L=|PG|+|PF|+|FG|$。"
+          },
+          {
+            "number": 10,
+            "equations": [
+              "x_I=\\frac{(p/2)|PG|+L|PF|+x|FG|}{D_L}",
+              "y_I=y|FG|/D_L",
+              "|PG|/L\\to1",
+              "|FG|/L\\to1",
+              "D_L/L\\to2",
+              "I\\to((p/2+|PF|+x)/2,y/2)=(x+p/2,y/2)",
+              "y_I^2=(p/2)(x_I-p/2)"
+            ]
+          },
+          {
+            "text": "顶点只在原三角形退化时取得。"
+          }
+        ]
+      }
+    ]
+  },
+  "22": {
+    "lead": "两条切线的斜率都未知。以它们的角平分线为坐标轴，两个反射变换便只有交叉项相差一个符号。相减两个等距式即可比较焦点方向。",
+    "parts": [
+      {
+        "heading": "一　先确定两个反射像的轨迹",
+        "lines": [
+          {
+            "text": "下标 $+$ 和 $-$ 用来区分两条切线。记号 $G_\\pm$ 表示上下两种取法各算一次；同一行内的符号要一起取上号或一起取下号。"
+          },
+          {
+            "text": "从外点 $T$ 作两条不同的有限实切线，各将 $F_1$ 反射为 $G_+,G_-$，垂足为 $J_+,J_-$。由于 $T$ 在反射轴上，两像到 $T$ 等距。对椭圆和双曲线，在原中心坐标下 $\\overrightarrow{OF_1}+\\overrightarrow{OF_2}=\\vec 0$，而第 3 条的垂足结论给出 $|OJ_\\pm|=a$，所以"
+          },
+          {
+            "number": 1,
+            "equations": [
+              "|TG_+|=|TG_-|=|TF_1|",
+              "\\overrightarrow{F_2G_\\pm}=\\overrightarrow{OG_\\pm}-\\overrightarrow{OF_2}=2\\overrightarrow{OJ_\\pm}",
+              "|F_2G_+|=|F_2G_-|=2a"
+            ]
+          },
+          {
+            "text": "两像关于直线 $TF_2$ 对称。下面把这个几何事实展开为可以直接消元的坐标式。"
+          }
+        ]
+      },
+      {
+        "heading": "二　把一对切线同时放入同一个坐标系",
+        "lines": [
+          {
+            "text": "平移原点到 $T$，取两条切线的一条角平分线为横轴。令 $\\alpha$ 为横轴与其中一条切线的夹角，两切线的单位方向为 $\\vec e_\\pm=(\\cos\\alpha,\\pm\\sin\\alpha)$。记 $\\vec f_1=\\overrightarrow{TF_1}=(s,t)$、$\\vec f_2=\\overrightarrow{TF_2}=(h,k)$。位置向量 $\\vec z$ 在单位方向 $\\vec e$ 上的投影为 $(\\vec e\\cdot\\vec z)\\vec e$，故关于这条直线的反射像为 $2(\\vec e\\cdot\\vec z)\\vec e-\\vec z$。"
+          },
+          {
+            "text": "令 $C=\\cos 2\\alpha$、$S=\\sin 2\\alpha$。将 $\\vec e_+$ 和 $\\vec e_-$ 分别代入反射公式，得到两个反射矩阵 $\\mathbf R_\\pm$。矩阵的两列分别给出横、纵单位向量的像。"
+          },
+          {
+            "text": "设 $\\vec g_\\pm=\\overrightarrow{TG_\\pm}$。取上号时，$\\mathbf R_+$ 乘 $\\vec f_1$ 得到横坐标 $Cs+St$ 和纵坐标 $Ss-Ct$。对两像作差可消去含 $C$ 的项。"
+          },
+          {
+            "number": 2,
+            "equations": [
+              "\\mathbf R_\\pm=\\begin{pmatrix}C&\\pm S\\\\ \\pm S&-C\\end{pmatrix}",
+              "\\vec g_\\pm=\\mathbf R_\\pm\\binom{s}{t}",
+              "\\vec g_+-\\vec g_-=2S(t,s)^{\\mathsf T}"
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "三　两式相减，只保留决定方向的项",
+        "lines": [
+          {
+            "text": "由第一步，$\\|\\vec g_+\\|=\\|\\vec g_-\\|$ 且 $\\|\\vec g_+-\\vec f_2\\|=\\|\\vec g_--\\vec f_2\\|$。将后一式平方展开，用前一式消掉平方项。"
+          },
+          {
+            "number": 3,
+            "equations": [
+              "\\vec f_2\\cdot(\\vec g_+-\\vec g_-)=0",
+              "2S(ht+ks)=0"
+            ]
+          },
+          {
+            "text": "两条切线不同，故 $S\\ne0$。于是 $(h,k)$ 垂直于 $(t,s)$，即平行于 $(s,-t)$。这恰好是方向 $(s,t)$ 关于横轴的反射，证明 $TF_1$ 与 $TF_2$ 对这条角平分线成等角。这里比较直线方向，包含竖直方向，且要求 $T$ 与两个焦点均不同。"
+          }
+        ]
+      },
+      {
+        "heading": "四　抛物线如何替换第二焦点",
+        "lines": [
+          {
+            "text": "第 3 条对抛物线的计算给出焦点关于切线的像 $G=(-p/2,y_P)$，故两个像都在准线上。过 $T$ 平行于对称轴的方向 $\\vec d$ 垂直于 $\\overrightarrow{G_-G_+}$。在刚才的角平分线坐标中写 $\\vec d=(h,k)$，仍得到 $ht+ks=0$。因此另一条与 $TF$ 配对的直线，就是过 $T$ 的轴平行线。"
+          }
+        ]
+      },
+      {
+        "kind": "coordinate",
+        "heading": "用切线斜率的根和、根积比较角",
+        "lines": [
+          {
+            "step": "1　相切化为斜率的二次方程"
+          },
+          {
+            "text": "$u,v$ 为外点坐标，$k$ 是切线斜率，$w$ 是纵截距，$\\Delta$ 是联立所得关于 $x$ 的二次方程的判别式。"
+          },
+          {
+            "text": "取 $T=(u,v)$，切线为 $y=kx+w,\\ w=v-ku$。代入有心曲线，记 $D=B+a^2k^2$。"
+          },
+          {
+            "number": 4,
+            "equations": [
+              "Dx^2+2a^2kwx+a^2(w^2-B)=0",
+              "0=\\frac{\\Delta}{4a^2}=a^2k^2w^2-D(w^2-B)",
+              "w^2=B+a^2k^2",
+              "(v-ku)^2=B+a^2k^2",
+              "(u^2-a^2)k^2-2uvk+v^2-B=0"
+            ]
+          },
+          {
+            "step": "2　将两切线的方向角相加"
+          },
+          {
+            "text": "上一步方程的两个实根 $k_1,k_2$ 分别是两条切线的斜率。若两切线的方向角为 $\\alpha,\\beta$，便有 $k_1=\\tan\\alpha,\\ k_2=\\tan\\beta$。"
+          },
+          {
+            "number": 5,
+            "equations": [
+              "k_1+k_2=2uv/(u^2-a^2)",
+              "k_1k_2=(v^2-B)/(u^2-a^2)",
+              "\\tan(\\alpha+\\beta)=\\frac{k_1+k_2}{1-k_1k_2}",
+              "\\tan(\\alpha+\\beta)=\\frac{2uv}{u^2-v^2-c^2}"
+            ]
+          },
+          {
+            "step": "3　把两根换成两条焦点连线的斜率"
+          },
+          {
+            "text": "令 $F_1=(-c,0), F_2=(c,0)$。分别记 $TF_1,TF_2$ 的斜率为 $m_1,m_2$。"
+          },
+          {
+            "number": 6,
+            "equations": [
+              "m_1=v/(u+c)",
+              "m_2=v/(u-c)",
+              "m_1+m_2=2uv/(u^2-c^2)",
+              "1-m_1m_2=(u^2-c^2-v^2)/(u^2-c^2)",
+              "\\frac{m_1+m_2}{1-m_1m_2}=\\tan(\\alpha+\\beta)"
+            ]
+          },
+          {
+            "text": "两对直线的方向角之和相等（模 $\\pi$），各取一半便得同一对角平分线。竖直方向用有限非退化构型取极限。"
+          },
+          {
+            "step": "4　抛物线：同算和角"
+          },
+          {
+            "number": 7,
+            "equations": [
+              "(kx+w)^2=2px",
+              "k^2x^2+(2kw-2p)x+w^2=0",
+              "(2kw-2p)^2-4k^2w^2=0",
+              "2kw=p\\ \\Longrightarrow\\ uk^2-vk+p/2=0",
+              "\\frac{k_1+k_2}{1-k_1k_2}=\\frac{v/u}{1-p/(2u)}=\\frac{v}{u-p/2}"
+            ]
+          },
+          {
+            "text": "右端是 $TF$ 的斜率，另一方向平行于轴。"
+          }
+        ]
+      }
+    ]
+  },
+  "36": {
+    "lead": "把直线代入二次曲线，通常会得到含斜率的判别式。以切线法向和切向作为一对正交坐标，判别式就能写成一个二阶矩阵的行列式，距离积随之成为平方差。",
+    "parts": [
+      {
+        "heading": "一　把坐标轴转向待检验的直线",
+        "lines": [
+          {
+            "text": "以曲线中心 $O$ 为原点，记 $\\vec x=\\overrightarrow{OX}$。用 $\\ell$ 表示待检验的直线，用 $\\vec n,\\vec m$ 分别表示它的单位法向量和单位切向量。"
+          },
+          {
+            "text": "取 $\\vec n=(u,v)^{\\mathsf T}$、$\\vec m=(-v,u)^{\\mathsf T}$。在直线 $\\vec n\\cdot\\vec x=w$ 上，可写 $\\vec x=w\\vec n+s\\vec m$。图中 $K$ 是从 $O$ 向切线所作垂线的垂足，$\\overrightarrow{OK}=w\\vec n$。$s$ 是从 $K$ 沿切向量起量的有向距离；图中的 $X$ 取 $s=1$ 作示意。保留一般参数 $s$，将直线的参数式代入 $\\vec x^{\\mathsf T}\\mathbf H\\vec x=1$，其中 $\\mathbf H=\\operatorname{diag}(1/a^2,1/B)$。"
+          },
+          {
+            "text": "右上角 $\\mathsf T$ 表示转置，$\\operatorname{diag}(h,k)$ 表示将横、纵坐标分别乘以 $h,k$ 的对角矩阵。对任意两个列向量 $\\vec z,\\vec t$，有 $\\vec z^{\\mathsf T}\\mathbf H\\vec t=z_xt_x/a^2+z_yt_y/B$。依次代入法向量和切向量，得到三个系数。"
+          },
+          {
+            "number": 1,
+            "equations": [
+              "A=\\vec m^{\\mathsf T}\\mathbf H\\vec m=v^2/a^2+u^2/B",
+              "D=\\vec n^{\\mathsf T}\\mathbf H\\vec n=u^2/a^2+v^2/B",
+              "E=\\vec m^{\\mathsf T}\\mathbf H\\vec n=uv(1/B-1/a^2)",
+              "As^2+2Ews+Dw^2-1=0"
+            ]
+          },
+          {
+            "text": "这是普通的直线与曲线联立。三个字母分别记下平方项、法向项和交叉项，下一步只用其中一个组合。"
+          }
+        ]
+      },
+      {
+        "heading": "二　用重根条件消去交点参数",
+        "lines": [
+          {
+            "text": "判别式是二次方程 $as^2+bs+c=0$ 的 $b^2-4ac$。它等于零时两个实根重合。这里把 $b=2Ew$ 代入，再将等式同除以 4，就得到重根条件。"
+          },
+          {
+            "text": "对有有限切点的切线，$A\\ne0$。相切当且仅当 $s$ 的二次方程有重根，即 $E^2w^2-A(Dw^2-1)=0$。若展开各系数，看似要处理四次项，但按平方恒等式归并只剩"
+          },
+          {
+            "number": 2,
+            "equations": [
+              "AD-E^2=\\frac{(u^2+v^2)^2}{a^2B}=\\frac1{a^2B}",
+              "w^2=\\frac{A}{AD-E^2}=a^2u^2+Bv^2"
+            ]
+          },
+          {
+            "text": "$\\det$ 表示行列式。二阶方阵的行列式等于主对角线两数的积减去另一条对角线两数的积，所以对角元为 $A,D$、其余两项都是 $E$ 时，结果为 $AD-E^2$。正交矩阵是列向量长度都为 1 且彼此垂直的方阵；它改变坐标方向，保持长度和面积，故行列式的绝对值为 1。"
+          },
+          {
+            "text": "线性代数给出同一简化的原因：令 $\\mathbf Q$ 的两列为 $\\vec m,\\vec n$，则 $\\mathbf Q^{\\mathsf T}\\mathbf H\\mathbf Q$ 的对角元为 $A,D$，非对角元为 $E$。因 $\\mathbf Q$ 正交，$\\det(\\mathbf Q)^2=1$，故 $AD-E^2=\\det\\mathbf H$。若只用高中代数，直接乘开第一行左边、利用 $u^2+v^2=1$ 即可。双曲线上 $A=0$ 是渐近方向，联立方程至多一次，不能产生有限切点处的重根。"
+          }
+        ]
+      },
+      {
+        "heading": "三　配对消掉焦点与切线的交叉项",
+        "lines": [
+          {
+            "text": "法向量长度为一，所以 $F_1=(-c,0), F_2=(c,0)$ 到直线的垂距分别记为 $d_1,d_2$，其值为 $|w+cu|,|w-cu|$。把它们相乘，直接使用第二步所得切线条件。"
+          },
+          {
+            "number": 3,
+            "equations": [
+              "d_1d_2=|w^2-c^2u^2|",
+              "d_1d_2=|(a^2-c^2)u^2+Bv^2|",
+              "d_1d_2=|B|(u^2+v^2)=b^2"
+            ]
+          },
+          {
+            "text": "计算只需要切线的系数。取 $\\vec n=(1,0)$ 可核验竖直切线同样适用。"
+          }
+        ]
+      },
+      {
+        "heading": "推论　换成其他轴上对称点会怎样",
+        "lines": [
+          {
+            "text": "将焦点换为 $(\\pm h,0)$，完全相同的消元给出"
+          },
+          {
+            "number": 4,
+            "equations": [
+              "d_1d_2=|B+(c^2-h^2)u^2|"
+            ]
+          },
+          {
+            "text": "对非圆椭圆或双曲线，有限切线的 $u^2$ 能在某个区间内连续变化。绝对值内是关于 $u^2$ 的一次式，要在整段上恒定，其斜率必须为零，故 $h^2=c^2$。这给出反向结论：在焦轴上关于中心对称的点对中，恒距积刻画了焦点。"
+          }
+        ]
+      },
+      {
+        "kind": "coordinate",
+        "heading": "用重根条件一次消去切线参数",
+        "lines": [
+          {
+            "step": "1　联立一般直线，令交点方程有重根"
+          },
+          {
+            "text": "$k,t$ 分别是切线的斜率和纵截距。$\\Delta$ 是消去 $y$ 后关于 $x$ 的二次方程的判别式，相切时为零。"
+          },
+          {
+            "text": "取焦点 $(\\pm c,0)$、切线 $y=kx+t$。记 $D=B+a^2k^2$。"
+          },
+          {
+            "number": 5,
+            "equations": [
+              "x^2/a^2+(kx+t)^2/B=1",
+              "Dx^2+2a^2ktx+a^2(t^2-B)=0",
+              "0=\\Delta/(4a^2)=a^2k^2t^2-D(t^2-B)",
+              "0=-Bt^2+BD\\ \\Longrightarrow\\ t^2=B+a^2k^2"
+            ]
+          },
+          {
+            "step": "2　两次使用点到直线距离公式"
+          },
+          {
+            "text": "$d_1,d_2$ 分别是左焦点 $F_1=(-c,0)$、右焦点 $F_2=(c,0)$ 到切线的距离。"
+          },
+          {
+            "number": 6,
+            "equations": [
+              "d_1=\\frac{|t-kc|}{\\sqrt{1+k^2}}",
+              "d_2=\\frac{|t+kc|}{\\sqrt{1+k^2}}",
+              "d_1d_2=\\frac{|t^2-c^2k^2|}{1+k^2}",
+              "d_1d_2=\\frac{|B+(a^2-c^2)k^2|}{1+k^2}=|B|=b^2"
+            ]
+          },
+          {
+            "step": "3　单独核验竖直切线"
+          },
+          {
+            "number": 7,
+            "equations": [
+              "x=\\pm a:\\quad d_1d_2=|a-c||a+c|",
+              "d_1d_2=|a^2-c^2|=b^2"
+            ]
+          },
+          {
+            "step": "4　换成轴上的一对对称点"
+          },
+          {
+            "text": "斜截式 $y=kx+t$ 的法向量是 $(-k,1)$。令 $L=\\sqrt{1+k^2}$，两边同除以 $L$，则 $u=-k/L$、$v=1/L$、$w=t/L$。单位法向式 $ux+vy=w$ 同样适用于竖直线。取轴上对称点 $P_\\pm=(\\pm h,0)$，对应垂距记为 $d_\\pm$。切点为 $(a^2u/w,Bv/w)$，代回曲线即得第一式。"
+          },
+          {
+            "number": 8,
+            "equations": [
+              "w^2=a^2u^2+Bv^2",
+              "P_\\pm=(\\pm h,0)",
+              "d_+d_-=|w^2-h^2u^2|",
+              "d_+d_-=|B+(c^2-h^2)u^2|"
+            ]
+          },
+          {
+            "text": "当切线转动，$u^2$ 在一段区间内变化。要使上式恒定，须 $h^2=c^2$，即这两个点正是焦点。"
+          }
+        ]
+      }
+    ]
+  }
+}

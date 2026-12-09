@@ -4,6 +4,7 @@
    右栏两根竖条分别是动能与重力势能，青色横线是两者的和——摆到哪，两根条的长短怎么换，
    横线始终不动，这就是机械能守恒。 */
 
+import { sceneHeading, observationPaper } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
 
 const G = 9.8;
@@ -16,7 +17,7 @@ export function create(st) {
   let th0 = 50 * DEG;    // 本次的初角
   const reset = () => { th = th0; om = 0; };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const q = st.params;
     const nn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const m = clamp(nn(q.m, 1), 0.5, 3);
@@ -27,11 +28,13 @@ export function create(st) {
     th0 = t0;
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     /* 步进：θ″ = −(g/L)sinθ，半隐式欧拉；每帧末按能量守恒重定速率，免去数值漂移 */
     if (dt > 0) {
@@ -54,8 +57,8 @@ export function create(st) {
     const Ep = m * G * hNow;
     const E = Ek + Ep;
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.56 : w - 16;
+    const sw = stacked ? w : w * 0.56;
+    sceneHeading(ctx, 16, 23, '摆球与零势能面', pal.ink, pal.indigo);
 
     const px = sw * 0.44;                            // 悬点
     const py = h * 0.17;
@@ -168,11 +171,13 @@ export function create(st) {
     }
 
     /* ── 右：两根能量条与总和 ── */
-    if (dual) {
-      const px0 = sw + 20;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 20;
+      sceneHeading(ctx, px0, top + 23, '动能与重力势能', pal.ink, pal.green);
       const pw = w - px0 - 20;
-      const baseY = h * 0.76;
-      const topY = h * 0.14;
+      const baseY = top + h * 0.76;
+      const topY = top + h * 0.14;
       const Emax = Math.max(E, 1e-6);
       const sc = (baseY - topY) / (Emax * 1.10);
       const bw = Math.min(54, pw * 0.22);
@@ -233,11 +238,12 @@ export function create(st) {
     }
 
     st.readout([
-      ['速率 v', fmt(v, 2) + ' m/s'],
-      ['高度 h', fmt(hNow, 2) + ' m'],
-      ['动能 Ek', fmt(Ek, 1) + ' J'],
-      ['重力势能 Ep', fmt(Ep, 1) + ' J'],
-      ['机械能 E', fmt(E, 1) + ' J'],
+      ["速率", fmt(v, 2), "v", "m/s", "indigo"],
+      ["高度", fmt(hNow, 2), "h", "m", "orange"],
+      ["动能", fmt(Ek, 1), "E_k", "J", "green"],
+      ["势能", fmt(Ep, 1), "E_p", "J", "purple"],
+      ["机械能", fmt(E, 1), "E", "J", "indigo"],
+      ["图像判读", "忽略阻力时，重力势能与动能相互转化，总机械能保持不变。"],
     ]);
   }
 

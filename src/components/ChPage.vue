@@ -11,7 +11,7 @@
           </div>
         </template>
       </div>
-      <div class="cn-body" ref="listEl" @scroll.passive="saveScroll">
+      <div class="cn-body chapter-scroll" ref="listEl" @scroll.passive="saveScroll">
         <template v-if="mod">
           <div v-for="(g, gi) in mod.groups" :key="gi" class="cn-grp">
             <button class="cn-g" :class="{ on: gi === curGroup }" @click="toggleGroup(gi)">
@@ -67,7 +67,7 @@
       </article>
     </div>
 
-    <aside v-if="toc.length" class="toc">
+    <aside v-if="toc.length" class="toc chapter-scroll">
       <div class="toc-t">本讲结构</div>
       <a v-for="(t, i) in toc" :key="t.id" :class="{ on: active === t.id }" @click="go(t.id)">
         <span class="toc-n">{{ String(i + 1).padStart(2, '0') }}</span>

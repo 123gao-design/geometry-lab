@@ -7,8 +7,9 @@
    橙色面积随过程一点点填满，青色虚线是等高线的平均作用力 F̄ = Δp/Δt。
    读数栏的「动量变化 Δp」拖接触时间时纹丝不动，「平均作用力」随之反比变化。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const APP = 0.55;   // 接近：屏幕秒
 const HIT = 0.80;   // 接触：屏幕秒（接触时间的长短由滑块定，这里只把它拉伸到看得见）
@@ -31,17 +32,19 @@ export function create(st) {
     t = 0;
   }
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const key = [p.m, p.v, p.tc].join('|');
     if (key !== last) { last = key; reset(); }
 
     const w = st.w;
-    const h = st.h;
+    const stacked = w < 640;
+    const h = stacked ? st.h / 2 : st.h;
     const ctx = st.ctx;
     const pal = st.pal;
     if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     const T1 = APP;
     const T2 = T1 + HIT;
@@ -76,8 +79,8 @@ export function create(st) {
     const F = phase === 1 ? fp * Math.sin(Math.PI * u) : 0;
     const Iacc = (dp / 2) * (1 - Math.cos(Math.PI * u));  // 到此刻累积的冲量
 
-    const dual = w >= 640;
-    const sw = dual ? w * 0.50 : w - 16;
+    const sw = stacked ? w : w * 0.50;
+    sceneHeading(ctx, 16, 23, '接触与形变', pal.ink, pal.indigo);
     const gy = h * 0.72;
     const R = 15;
 
@@ -164,11 +167,13 @@ export function create(st) {
     }
 
     /* ── 右：F–t 曲线与冲量面积 ── */
-    if (dual) {
-      const px0 = sw + 8;
+    {
+      const top = stacked ? h : 0;
+      const px0 = (stacked ? 8 : sw) + 8;
+      sceneHeading(ctx, px0, top + 23, '作用力与冲量', pal.ink, pal.green);
       const rect = {
         x: px0 + 50,
-        y: h * 0.16,
+        y: top + h * 0.16,
         w: Math.max(120, w - px0 - 70),
         h: h * 0.64,
       };
@@ -215,7 +220,7 @@ export function create(st) {
 
       if (phase === 1) {
         poly(ctx, g.X, g.Y, pts.slice(0, cut + 1), pal.orange, 2.4);
-        spot(ctx, g.X(tau), g.Y(F), 5, pal.orange, pal.bg2);
+        probe(ctx, g.X(tau), g.Y(F), pal.orange, 5);
         label(ctx, 'I(τ) = ' + fmt(Iacc, 2) + ' N·s',
           rect.x + 8, rect.y + 15, pal.mut, 'left', 13);
       } else {
@@ -225,13 +230,14 @@ export function create(st) {
     }
 
     st.readout([
-      ['质量 m', fmt(m, 2) + ' kg'],
-      ['碰前速率 v', fmt(v, 1) + ' m/s'],
-      ['动量变化 Δp = 2mv', fmt(dp, 1) + ' kg·m/s'],
-      ['接触时间 Δt', fmt(tc * 1000, 0) + ' ms'],
-      ['平均作用力 F̄ = Δp/Δt', fmt(fav, 0) + ' N'],
-      ['峰值力 Fp = πF̄/2', fmt(fp, 0) + ' N'],
-      ['此刻冲量 I(τ)', fmt(Iacc, 2) + ' N·s'],
+      ["质量", fmt(m, 2), "m", "kg", "indigo"],
+      ["入射速率", fmt(v, 1), "v", "m/s", "orange"],
+      ["动量变化量大小", fmt(dp, 1), "\\Delta{p}", "kg·m/s", "green"],
+      ["接触时间", fmt(tc * 1000, 0), "\\Delta{t}", "ms", "purple"],
+      ["平均力大小", fmt(fav, 0), "\\bar{F}", "N", "indigo"],
+      ["峰值力", fmt(fp, 0), "F_p", "N", "green"],
+      ["累计冲量大小", fmt(Iacc, 2), "I", "N·s", "indigo"],
+      ["图像判读", "碰前、碰后速度相同时，延长接触时间可减小平均力的大小。"],
     ]);
   }
 

@@ -2,8 +2,9 @@
    两支分力互相垂直，虚线围成矩形，重力正是它的对角线。
    物块沿斜面匀速下滑、两支分力跟着走：方向与大小都不随位置改变，分解只与倾角有关。
    右图画两个分力随倾角的变化：一个按 sinθ 升，一个按 cosθ 降。 */
+import { pairedPlots, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 export function create(st) {
   let last = '';
@@ -12,7 +13,7 @@ export function create(st) {
     t = 0;
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const p = st.params;
@@ -37,15 +38,17 @@ export function create(st) {
       t += dt;
       if (t > tEnd) t -= tEnd;
     }
-    const u = u0 + SPD * Math.min(t, tSlide);
+    const u = u1 - SPD * Math.min(t, tSlide);
 
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const { sceneW, sceneH, chart } = pairedPlots(ctx, w, h, pal, '重力的两个分量', '分量随倾角变化');
 
     /* ── 左：斜面与物块 ── */
-    const yG = Math.round(h * 0.84) + 0.5;
-    const B0 = { x: w * 0.07, y: yG };
-    let L = (w * 0.30) / Math.cos(rad);
-    L = Math.min(L, (h * 0.30) / Math.max(Math.sin(rad), 0.12));
+    const yG = Math.round(sceneH * 0.66) + 0.5;
+    const B0 = { x: sceneW * 0.16, y: yG };
+    let L = (sceneW * 0.62) / Math.cos(rad);
+    L = Math.min(L, (sceneH * 0.40) / Math.max(Math.sin(rad), 0.12));
     const T0 = { x: B0.x + L * Math.cos(rad), y: B0.y - L * Math.sin(rad) };
 
     ctx.beginPath();
@@ -59,7 +62,7 @@ export function create(st) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    arrow(ctx, w * 0.03, yG, w * 0.47, yG, pal.faint, 1.2);
+    arrow(ctx, sceneW * 0.07, yG, sceneW * 0.94, yG, pal.faint, 1.2);
 
     /* 倾角弧 */
     const ar = Math.min(L * 0.30, 46);
@@ -90,7 +93,7 @@ export function create(st) {
     ctx.restore();
 
     /* 重力与两支分力 */
-    const Lg = Math.min(h * 0.22, 84);
+    const Lg = Math.min(sceneH * 0.22, 84);
     const ax = P.x + Math.sin(rad) * Lg * Math.cos(rad); // 垂直分量终点（压向斜面）
     const ay = P.y + Math.cos(rad) * Lg * Math.cos(rad);
     const bx = P.x - Math.cos(rad) * Lg * Math.sin(rad); // 沿斜面分量终点
@@ -138,10 +141,9 @@ export function create(st) {
       13,
     );
 
-    label(ctx, '重力按效果分解：沿斜面下滑 + 压紧斜面', w * 0.05, h * 0.10, pal.blue, 'left', 15);
 
     /* ── 右：两个分力随倾角的变化 ── */
-    const rect = { x: w * 0.55, y: h * 0.16, w: w * 0.40, h: h * 0.66 };
+    const rect = chart;
     const g = panel(ctx, rect, [0, 90], [0, G * 1.06], pal, {
       xlab: 'θ / °',
       ylab: 'F / N',
@@ -160,17 +162,18 @@ export function create(st) {
     label(ctx, 'mg sinθ', g.X(74), g.Y(G * Math.sin((74 * Math.PI) / 180)) - 12, pal.green, 'center', 13);
     label(ctx, 'mg cosθ', g.X(24), g.Y(G * Math.cos((24 * Math.PI) / 180)) + 16, pal.blue, 'center', 13);
 
-    spot(ctx, g.X(th), g.Y(G * Math.sin(rad)), 5.5, pal.green, pal.bg2);
-    spot(ctx, g.X(th), g.Y(G * Math.cos(rad)), 5.5, pal.blue, pal.bg2);
+    if (Math.abs(g.Y(G*Math.sin(rad))-g.Y(G*Math.cos(rad))) > 6) probe(ctx, g.X(th), g.Y(G * Math.sin(rad)), pal.green, 3.5);
+    probe(ctx, g.X(th), g.Y(G * Math.cos(rad)), pal.blue, 3.5);
 
     st.readout([
-      ['倾角 θ', fmt(th, 0) + '°'],
-      ['重力 mg', fmt(G, 1) + ' N'],
-      ['沿斜面 mg sinθ', fmt(G * Math.sin(rad), 1) + ' N'],
-      ['压斜面 mg cosθ', fmt(G * Math.cos(rad), 1) + ' N'],
-      ['光滑斜面上的加速度 g sinθ', fmt(9.8 * Math.sin(rad), 2) + ' m/s²'],
-      ['两分力平方和', fmt(G * G * (Math.sin(rad) ** 2 + Math.cos(rad) ** 2), 1)],
-      ['(mg)²', fmt(G * G, 1)],
+      ['倾角', fmt(th, 0), '\\theta', '°', 'graphite'],
+      ['重力', fmt(G, 1), 'G', 'N', 'orange'],
+      ['沿面分力', fmt(G*Math.sin(rad), 1), 'G_\\parallel', 'N', 'green'],
+      ['法向分力', fmt(G*Math.cos(rad), 1), 'G_\\perp', 'N', 'indigo'],
+      ['光滑斜面加速度', fmt(9.8*Math.sin(rad), 2), 'a', 'm/s²', 'green'],
+      ['分力平方和', fmt(G*G*(Math.sin(rad)**2+Math.cos(rad)**2), 1), 'G_\\parallel^2+G_\\perp^2', 'N²', 'indigo'],
+      ['重力平方', fmt(G*G, 1), 'G^2', 'N²', 'orange'],
+      ['图像判读', th === 45 ? '倾角为 45°，沿面与法向两个分量等大。' : '两个分量互相垂直，平方和等于重力的平方。'],
     ]);
   }
 

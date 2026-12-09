@@ -41,11 +41,11 @@
     <p>结合 <Katex tex="C=Q/U" /> 与 <Katex tex="E=U/d" />，还可以把板间场强写成</p>
     <p style="text-align:center"><Katex tex="E=\frac{U}{d}=\frac{Q}{Cd}=\frac{4\pi kQ}{\varepsilon_r S}." display /></p>
     <p>这条式子把场强与电压、电荷量两头都连上了，下面两类动态问题都要用它。</p>
-    <p><strong>第一类：电容器始终与电源相连。</strong>这时两板电压 <Katex tex="U" /> 由电源决定，保持不变。把板间距 <Katex tex="d" /> 拉大，电容 <Katex tex="C" /> 减小，电荷量 <Katex tex="Q=CU" /> 随之减小，板间场强 <Katex tex="E=U/d" /> 也减小；减小正对面积 <Katex tex="S" /> 的效果相同；插入介质则 <Katex tex="C" /> 增大、<Katex tex="Q" /> 增大，而 <Katex tex="E" /> 不变。</p>
+    <p><strong>第一类：电容器始终与电源相连。</strong>这时两板电压 <Katex tex="U" /> 由电源决定，保持不变。把板间距 <Katex tex="d" /> 拉大，电容 <Katex tex="C" /> 减小，电荷量 <Katex tex="Q=CU" /> 随之减小，板间场强 <Katex tex="E=U/d" /> 也减小；若只减小正对面积 <Katex tex="S" />，电容与电荷量减小，板间场强保持不变；插入介质则 <Katex tex="C" /> 增大、<Katex tex="Q" /> 增大，而 <Katex tex="E" /> 不变。</p>
     <p><strong>第二类：充电后断开电源。</strong>这时板上电荷无处可去，<Katex tex="Q" /> 保持不变。把 <Katex tex="d" /> 拉大，电容 <Katex tex="C" /> 减小，电压 <Katex tex="U=Q/C" /> 随之增大；但场强 <Katex tex="E=4\pi kQ/(\varepsilon_r S)" /> 里没有 <Katex tex="d" />，所以<strong>场强保持不变</strong>。这一条最容易被想当然地判错：电压确实变大了，可板间距也同比例变大了，两者相抵。</p>
 
     <PhysicsDemo :def="DEMO" />
-    <p class="cap">图 电4a · <b>平行板电容器的电容</b>：充电过程在左栏，板上的正负号与板间场线随电量一颗颗亮起，顶上一条进度条读 q/Q，充满后停一拍再放电归零。看点一：读数栏的「当前电荷 q(t)」按 <Katex tex="q=CU(1-e^{-t/\tau})" /> 上升、末了渐缓，「q/Q」同步增长，于是 C = Q/U 那个比值在充电过程中一直没变。看点二：把板间距 d 拉大，电容按反比降下去、充满后的电荷量 Q 跟着减少，而读数栏的 C·d 一行不动——这就是 <Katex tex="C=\varepsilon_r\varepsilon_0 S/d" /> 的直接核对。看点三：拖「正对面积 S」与「相对介电常数 εr」，右栏曲线整体抬高或压低、形状不变，两者都只是 C 的正比例因子。看点四：把 d 拉到最大、S 拉到最小，C 降到几十皮法，充电变快、板间场线变稀——同样的电压下，存进去的电荷少了。</p>
+    <p class="cap">图 电4a · <b>平行板电容器的电容</b>。拖动旋转方板，固定板距并把正对面积加倍，比较电容与充满后的电荷量。切换到单电子偏转可观察板长对出板偏移的影响。</p>
 
     <h3 class="sec" id="e4-accel">带电粒子的加速</h3>
     <p>一个电荷量为 <Katex tex="q" />、质量为 <Katex tex="m" /> 的粒子，从静止开始只受电场力作用，经过电势差为 <Katex tex="U" /> 的两点。电场力做的功是 <Katex tex="qU" />，由动能定理</p>
@@ -59,10 +59,10 @@
     <p>离开电场时的偏转量与偏转角为</p>
     <p style="text-align:center"><Katex tex="y=\frac{1}{2}at^2=\frac{qUL^2}{2mdv_0^2},\qquad \tan\theta=\frac{v_y}{v_0}=\frac{at}{v_0}=\frac{qUL}{mdv_0^2}." display /></p>
     <p>出射以后电场消失，粒子沿出射方向做匀速直线运动，把出射点的切线方向延长，就得到打在荧光屏上的位置。偏转量正比于偏转电压 <Katex tex="U" />、正比于板长的平方 <Katex tex="L^2" />，反比于入射速度的平方 <Katex tex="v_0^2" /> 与板间距 <Katex tex="d" />——示波管靠调偏转电压把光点移到屏幕上的指定位置，就是用了这个正比关系。</p>
-    <p>还有一步不能省：先判断粒子能不能穿出去。若 <Katex tex="y>d/2" />，粒子在板间就撞到极板上，上面的出射公式不再适用，要从撞击点反推它落在哪里。演示里把偏转电压调到 400 V、板长调到 8 cm、入射速度调到最小，就能看到电子提前打在板上。</p>
+    <p>还有一步不能省：先判断粒子能不能穿出去。若 <Katex tex="y>d/2" />，粒子在板间就撞到极板上，上面的出射公式不再适用，要从撞击点反推它落在哪里。在图电 4a 的单电子档把偏转电压调到 400 V、板长调到 8 cm、入射速度调到最小，就能看到电子提前打在板上。</p>
 
     <PhysicsDemo :def="DEMO2" />
-    <p class="cap">图 电4b · <b>带电粒子在平行板间的偏转</b>：电子从左侧以 v0 水平射入，青色轨迹是一段类平抛，出射后转成虚线沿切线走——把那条切线延长，就得到打在荧光屏上的位置。看点一：沿场线方向由静止匀加速、垂直场线方向匀速，两条运动合成这条抛物线，与平抛完全同构。看点二：把偏转电压或板长拖大，轨迹明显向上弯得更多；拖大入射速度，轨迹变平——偏转量正比于 <Katex tex="U" /> 与 <Katex tex="L^2" />、反比于 <Katex tex="v_0^2" />。看点三：读数栏按 a、t、y 分行列出，最后一行 <Katex tex="y\,d\,v_0^2/(UL^2)" /> 拖任何滑块都停在 <Katex tex="q/(2m)=8.8\times10^{10}\ \text{C/kg}" /> 上，它就是电子比荷的一半，可见 y 与 ½at² 是同一个数。看点四：把偏转电压调到 400 V、板长调到 8 cm、入射速度调到最小，电子在板间就撞上极板，轨迹截断、粒子停在那里并标注「电子打到板上」——出射公式不再适用。</p>
+    <p class="cap">图 电4b · <b>电子与正电子在同一电场中的偏转</b>。每种初速度各有一对粒子。比较上下对称的两条轨迹，再比较同一侧的三条轨迹。板内段为实线，出板后沿切线运动的部分为虚线。</p>
 
     <h3 class="sec" id="e4-apply">算一遍</h3>
     <p>先算电容。正对面积 <Katex tex="S=2.0\times10^{-2}\ \text{m}^2" />（即 200 cm²），板间距 <Katex tex="d=5.0\times10^{-3}\ \text{m}" />，介质 <Katex tex="\varepsilon_r=2.0" />：</p>
@@ -74,7 +74,7 @@
     <p>最后算偏转。偏转电压 200 V、板长 5.0 cm、板间距 2.0 cm、入射速度 3.0×10⁷ m/s：</p>
     <p style="text-align:center"><Katex tex="a=\frac{1.6\times10^{-19}\times200}{9.1\times10^{-31}\times2.0\times10^{-2}}=1.8\times10^{15}\ \text{m/s}^2," display /></p>
     <p style="text-align:center"><Katex tex="t=\frac{0.050}{3.0\times10^{7}}=1.7\times10^{-9}\ \text{s},\qquad y=\frac{1}{2}\times1.8\times10^{15}\times(1.7\times10^{-9})^2\approx2.4\ \text{mm}." display /></p>
-    <p>偏转量 2.4 mm 小于板间距的一半 10 mm，电子能顺利穿出；出射偏转角约 0.098 rad。演示的读数栏把加速度、板内时间、偏转量、偏转角分行列出，拖任何一根滑块，最后一行 <Katex tex="y\,d\,v_0^2/(UL^2)" /> 都停在 <Katex tex="q/(2m)=8.8\times10^{10}\ \text{C/kg}" /> 上，它正是电子的比荷的一半。</p>
+    <p>偏转量 2.4 mm 小于板间距的一半 10 mm，电子能顺利穿出；出射偏转角约 0.098 rad。图电 4a 的单电子档把加速度、板内时间、偏转量、偏转角分行列出，只比较能穿出的电子，偏移核验项 <Katex tex="y\,d\,v_0^2/(UL^2)" /> 都停在 <Katex tex="q/(2m)=8.8\times10^{10}\ \text{C/kg}" /> 上，它正是电子的比荷的一半。</p>
 
     <div class="note warn tip">
       <div class="tip-t"><span class="tip-ic">💡</span>提示</div>

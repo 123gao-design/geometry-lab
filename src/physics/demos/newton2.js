@@ -1,11 +1,12 @@
 /* 演示：牛顿第二定律。
    小车在光滑水平面上由静止被恒力拉动：左边看车与两根箭头（橙 = 拉力 F，绿 = 加速度 a），
    右边是 v-t 图，图线过原点、斜率就是 a = F/m。
-   把 F 加倍，斜率加倍；把 m 加倍，斜率减半。读数栏同时给出 F/m、ma 与 2x/t² 三路算法，
+   把 F 加倍，斜率加倍；把 m 加倍，斜率减半。读数栏同时给出 F/m 与 2x/t² 两个加速度读数，
    数值一致，F = ma 就在眼前。 */
 
+import { pairedPlots, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const XEND = 4.6;   // 小车走到这里就重放
 
@@ -15,7 +16,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const F = clamp(Number(p.F) || 4, 0.5, 10);
     const m = clamp(Number(p.m) || 2, 0.5, 5);
@@ -35,14 +36,15 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const { sceneW, sceneH, chart } = pairedPlots(ctx, w, h, pal, '小车与拉力', '速度与时间');
 
     const x = Math.min(0.5 * a * t * t, XEND);
     const v = a * t;
 
     /* ── 左：光滑水平面上的小车 ── */
-    const narrow = w < 640;
-    const sw = narrow ? w * 0.44 : w * 0.5;
-    const gy = h - 54;
+    const sw = sceneW - 16;
+    const gy = sceneH * .77;
     const x0 = 30;
     const x1 = sw - 6;
     const SX = u => x0 + (u / XEND) * (x1 - x0 - 80);
@@ -96,9 +98,7 @@ export function create(st) {
     label(ctx, 'a = ' + fmt(a, 2), bx + 4, gy - 112, pal.green, 'left', 13);
 
     /* ── 右：v-t 图 ── */
-    const px0 = sw + 24;
-    const pw = Math.max(140, w - px0 - 20);
-    const r = { x: px0, y: 22, w: pw, h: Math.max(90, h - 22 - 46) };
+    const r = chart;
     const vTop = Math.max(a * T * 1.12, 0.4);
     const g = panel(ctx, r, [0, T * 1.06], [0, vTop], pal, {
       xlab: 't / s',
@@ -138,16 +138,17 @@ export function create(st) {
     label(ctx, 'Δv', g.X(T) - 7, (g.Y(v1) + g.Y(a * T)) / 2, pal.orange, 'right', 12);
     label(ctx, '斜率 = a = ' + fmt(a, 2) + ' m/s²', r.x + r.w - 12, r.y + 15, pal.green, 'right', 12);
 
-    spot(ctx, g.X(Math.min(t, T)), g.Y(Math.min(v, a * T)), 4.5, pal.blue, pal.bg2);
+    probe(ctx, g.X(Math.min(t, T)), g.Y(Math.min(v, a * T)), pal.blue, 3.5);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['速度 v = at', fmt(v, 2) + ' m/s'],
-      ['位移 x = ½at²', fmt(x, 2) + ' m'],
-      ['力 F', fmt(F, 1) + ' N'],
-      ['质量 m', fmt(m, 1) + ' kg'],
-      ['加速度 F/m', fmt(a, 2) + ' m/s²'],
-      ['2x/t²', t > 0.2 ? fmt((2 * x) / (t * t), 2) + ' m/s²' : '—'],
+      ['时间', fmt(t, 2), 't', 's', 'graphite'],
+      ['速度', fmt(v, 2), 'v', 'm/s', 'indigo'],
+      ['位移', fmt(x, 2), 'x', 'm', 'green'],
+      ['拉力', fmt(F, 1), 'F', 'N', 'orange'],
+      ['质量', fmt(m, 1), 'm', 'kg', 'graphite'],
+      ['加速度', fmt(a, 2), 'F/m', 'm/s²', 'green'],
+      ['位移核验', t > 0 ? fmt(2*x/(t*t), 2) : '—', '2x/t^2', 'm/s²', 'green'],
+      ['图像判读', '同一辆车受到的合力越大，速度图的斜率越大。'],
     ]);
   }
 

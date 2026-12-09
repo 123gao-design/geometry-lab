@@ -25,7 +25,7 @@
     <p>第二式把 <Katex tex="1-\cos x" /> 写成 <Katex tex="\dfrac{\sin^2x}{1+\cos x}" />，再用 <Katex tex="\sin x\sim x" />，即得 <Katex tex="\dfrac{x^2}{1+1}=\dfrac{x^2}{2}" />。图 极3 的三个比值正是这三条关系。</p>
     <p>复合形式同样可用：<Katex tex="\lim\limits_{x\to0}\dfrac{\sin 3x}{x}=3" />，因为 <Katex tex="\dfrac{\sin3x}{x}=3\cdot\dfrac{\sin3x}{3x}" />，括号里在 <Katex tex="x\to0" /> 时趋于 <Katex tex="1" />。推广到商：<Katex tex="\lim\limits_{x\to0}\dfrac{\sin ax}{\sin bx}=\dfrac ab" />（<Katex tex="b\ne0" />）。这类题的共同做法是把不匹配的系数配成 <Katex tex="\dfrac{\sin\square}{\square}" /> 的形状。</p>
 
-    <h3 class="sec" id="l5-second">(1+1/n)ⁿ 与单调有界</h3>
+    <h3 class="sec" id="l5-second"><Katex tex="(1+1/n)^n" /> 与单调有界</h3>
     <p>第二个重要极限从数列开始。把 <Katex tex="a_n=\left(1+\dfrac1n\right)^n" /> 按二项式定理展开：</p>
     <p><Katex display tex="a_n=1+1+\frac{1}{2!}\left(1-\frac1n\right)+\frac{1}{3!}\left(1-\frac1n\right)\left(1-\frac2n\right)+\cdots+\frac{1}{n!}\prod_{k=1}^{n-1}\left(1-\frac kn\right)" /></p>
     <p>比较 <Katex tex="a_n" /> 与 <Katex tex="a_{n+1}" />：每一项的括号因子都变大（分母从 <Katex tex="n" /> 换成 <Katex tex="n+1" />），而且 <Katex tex="a_{n+1}" /> 末尾还多出一个正项。因此 <Katex tex="a_{n+1}>a_n" />，数列单调递增。</p>

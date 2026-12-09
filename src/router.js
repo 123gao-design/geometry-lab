@@ -59,6 +59,12 @@ const Ch5 = () => import('./views/conics/projective/ch5.vue');
 const Ch6 = () => import('./views/conics/projective/ch6.vue');
 const Ch7 = () => import('./views/conics/projective/ch7.vue');
 const Ch8 = () => import('./views/conics/projective/ch8.vue');
+const ConicSyn1 = () => import('./views/conics/secondary/syn1.vue');
+const ConicSyn2 = () => import('./views/conics/secondary/syn2.vue');
+const ConicSyn3 = () => import('./views/conics/secondary/syn3.vue');
+const ConicSyn4 = () => import('./views/conics/secondary/syn4.vue');
+const ConicSyn5 = () => import('./views/conics/secondary/syn5.vue');
+const ConicSyn6 = () => import('./views/conics/secondary/syn6.vue');
 // 子专题一 · 圆锥曲线的定义与标准方程
 const Def1 = () => import('./views/conics/definitions/def1.vue');
 const Def2 = () => import('./views/conics/definitions/def2.vue');
@@ -134,6 +140,10 @@ const V5 = () => import('./views/functions/calculus/v5.vue');
 const V6 = () => import('./views/functions/calculus/v6.vue');
 const V7 = () => import('./views/functions/calculus/v7.vue');
 const V8 = () => import('./views/functions/calculus/v8.vue');
+const FnD1 = () => import('./views/functions/applications/d1.vue');
+const FnD2 = () => import('./views/functions/applications/d2.vue');
+const FnD3 = () => import('./views/functions/applications/d3.vue');
+const FnD4 = () => import('./views/functions/applications/d4.vue');
 // 模块 · 不等式
 const IneqHome = () => import('./views/inequalities/IneqHome.vue');
 // 子专题一 · 性质与比较
@@ -788,6 +798,12 @@ export default [
   { path: '/conics/ch6', component: Ch6 },
   { path: '/conics/ch7', component: Ch7 },
   { path: '/conics/ch8', component: Ch8 },
+  { path: '/conics/syn1', component: ConicSyn1 },
+  { path: '/conics/syn2', component: ConicSyn2 },
+  { path: '/conics/syn3', component: ConicSyn3 },
+  { path: '/conics/syn4', component: ConicSyn4 },
+  { path: '/conics/syn5', component: ConicSyn5 },
+  { path: '/conics/syn6', component: ConicSyn6 },
   // 子专题一 · 圆锥曲线的定义与标准方程
   { path: '/conics/def1', component: Def1 },
   { path: '/conics/def2', component: Def2 },
@@ -861,6 +877,10 @@ export default [
   { path: '/functions/v6', component: V6 },
   { path: '/functions/v7', component: V7 },
   { path: '/functions/v8', component: V8 },
+  { path: '/functions/d1', component: FnD1 },
+  { path: '/functions/d2', component: FnD2 },
+  { path: '/functions/d3', component: FnD3 },
+  { path: '/functions/d4', component: FnD4 },
   // 不等式模块
   { path: '/inequalities', name: 'ineq', component: IneqHome },
   // 子专题一 · 性质与比较

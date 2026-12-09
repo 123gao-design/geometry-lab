@@ -39,6 +39,7 @@
       <li><strong>一个分母为零。</strong> 位于这条方向上的端点进入无穷远，直线上只剩另一个有限交点。读数中的无穷远和视窗外的有限点要分开理解。</li>
     </ul>
     <p>例如 <Katex tex="e=2" /> 时，沿轴的异支弦长为 <Katex tex="4d/3" />，小于通径 <Katex tex="4d" />。所以 <router-link to="/conics/par3">P3 的通径最短结论</router-link> 对双曲线要注明「同支」。</p>
+    <p>逆向问题可以继续做下去：若过一个固定内点的所有弦都有相同的普通长度倒数和，这个点一定是焦点吗？<router-link to="/conics/syn2">综 2 的倒数和与中点定点</router-link>给出证明，并区分双曲线两端同侧的情形。</p>
   </ChPage>
 </template>
 <script setup>

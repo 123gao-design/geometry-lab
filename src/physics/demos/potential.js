@@ -1,3 +1,5 @@
+import { chargeGlyph, scientificTex } from './electric-display.js';
+import { observationPaper, stackedPanels, probe } from './motion-display.js';
 /* 电3 电势与电势能。
    两档：① 点电荷——围绕电荷画等势面（同心圆），试探点 P 上的电势 V = kQ/r，
         放一个试探电荷 q₀ 上去，电势能 Ep = q₀V；右栏画 V 随 r 的曲线，V·r 不变。
@@ -7,22 +9,15 @@
         电势差 U = Ed，电场力做功 W = q₀U。电荷从静止释放后沿场线加速，
         走出的距离 s 处 U(s) = Es、Ek = W，橙点沿 U = Ed 直线从 0 滑到 d。 */
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const K = 9e9;
 const GAP = 0.2; // 两板之间的实际距离（m）
 const RMIN = 0.1; // 试探电荷沿连线运动的可视范围（m）
-const RMAX = 0.62;
+const RMAX = 0.60;
 const VMAX = 1.1; // 速度箭头标尺上限（m/s）
 const HOLD = 0.9; // 到边界或走到 B 点后停顿再重放（s）
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const sup = n => String(n).split('').map(c => (c === '-' ? '⁻' : SUP[+c])).join('');
 
-function sci(v) {
-  if (!Number.isFinite(v) || v === 0) return '0';
-  const [mb, ex] = v.toExponential(1).split('e');
-  return mb + '×10' + sup(Number(ex));
-}
 
 function topOf(v) {
   if (!(v > 0) || !Number.isFinite(v)) return 1;
@@ -38,9 +33,11 @@ export function create(st) {
   let hold = 0;
   let last = '';
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx, pal } = st;
+    const panels = stackedPanels(st, 0.5, '试探电荷的位置', '电势随位置的变化');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'uniform' ? 'uniform' : 'point';
@@ -59,22 +56,22 @@ export function create(st) {
       hold = 0;
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    panels.scene();
 
     if (mode === 'point') {
       const qx = w * 0.24;
       const qy = h * 0.5;
       const CR = Math.min(w * 0.03, h * 0.06);
       const SW = Math.min(w * 0.2, h * 0.3); // 0.5 m 对应的像素
-      const S0 = SW * 0.28; // r = 0.1 m 处离电荷中心的像素
+      const S0 = SW * 0.2; // r = 0.1 m 处离电荷中心的像素
       const posOf = rr => qx + S0 + ((rr - 0.1) / 0.5) * SW;
       const C = K * Q * q0 * 1e-12; // Ep·r = C
       const EpOf = rr => C / rr;
       const Ep0 = EpOf(r);
       const dirSign = C > 0 ? 1 : C < 0 ? -1 : 0;
-      const V = (K * Q * 1e-6) / cur;
-      const Ep = EpOf(cur);
-      const Ek = Ep0 - Ep;
+
 
       // 走动：a = F/m = C/r²（单位质量），四步积分，到边界停一拍再从头放开
       if (dt > 0) {
@@ -103,10 +100,13 @@ export function create(st) {
           T += dt;
         }
       }
+      const V = (K * Q * 1e-6) / cur;
+      const Ep = EpOf(cur);
+      const Ek = Ep0 - Ep;
       const vNow = Math.min(Math.abs(v), VMAX);
 
       // 场线（细射线）与等势面（同心虚线圆）
-      const NL = 10;
+      const NL = Q === 0 ? 0 : 10;
       const rOut = posOf(0.46) - qx + 16; // 场线与最外一圈等势面等长
       for (let i = 0; i < NL; i++) {
         const a = (i / NL) * Math.PI * 2 + 0.31;
@@ -125,7 +125,7 @@ export function create(st) {
       ctx.globalAlpha = 0.5;
       ctx.lineWidth = 1.2;
       ctx.setLineDash([4, 4]);
-      for (const rr of [0.1, 0.16, 0.24, 0.34, 0.46]) {
+      for (const rr of Q === 0 ? [] : [0.5, 0.25, 1/6, 0.125, 0.1]) {
         const rad = posOf(rr) - qx;
         ctx.beginPath();
         ctx.arc(qx, qy, rad, 0, Math.PI * 2);
@@ -134,16 +134,9 @@ export function create(st) {
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 电荷
-      ctx.beginPath();
-      ctx.arc(qx, qy, CR, 0, Math.PI * 2);
-      ctx.fillStyle = Q >= 0 ? pal.orange : pal.blue;
-      ctx.globalAlpha = 0.85;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      label(ctx, Q >= 0 ? '+' : '−', qx, qy, pal.ink, 'center', Math.round(CR * 1.1));
+      chargeGlyph(ctx, qx, qy, CR, Q, pal);
       label(ctx, `Q = ${fmt(Q, 1)} μC`, qx, qy - CR - 16, pal.ink, 'center', 15);
-      label(ctx, '虚线圆：等势面', w * 0.05, h * 0.13, pal.cyan, 'left', 14);
+      label(ctx, Q === 0 ? '各点电势均为零' : '虚线圆为等势线', w * 0.05, h * 0.13, pal.cyan, 'left', 14);
 
       // 试探点 P 钉在释放距离上，试探电荷沿连线运动
       const px = posOf(r);
@@ -167,14 +160,7 @@ export function create(st) {
         label(ctx, 'v', cxNow + s * (16 + Lv), qy - 12, pal.green, s > 0 ? 'left' : 'right', 14);
       }
       // 电荷本体：q₀ = 0 时画成灰圈，停在原处不受力
-      const cInk = q0 > 1e-9 ? pal.orange : q0 < -1e-9 ? pal.blue : pal.mut;
-      ctx.beginPath();
-      ctx.arc(cxNow, qy, 9, 0, Math.PI * 2);
-      ctx.fillStyle = cInk;
-      ctx.globalAlpha = 0.75;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      label(ctx, q0 > 1e-9 ? '+' : q0 < -1e-9 ? '−' : '0', cxNow, qy, pal.ink, 'center', 13);
+      chargeGlyph(ctx, cxNow, qy, 9, q0, pal);
       label(
         ctx,
         C === 0
@@ -189,33 +175,36 @@ export function create(st) {
         13,
       );
 
+      panels.chart();
       /* ── 右栏：V 随 r 的曲线 ───────────────────────── */
       const rc = { x: w * 0.56, y: h * 0.16, w: w * 0.4, h: h * 0.64 };
       const vmax = (K * Q * 1e-6) / 0.1;
-      const hi = vmax > 0 ? topOf(vmax) : 0;
-      const lo = vmax > 0 ? 0 : -topOf(-vmax);
-      const g = panel(ctx, rc, [0.1, 0.6], [lo, hi], pal, { xlab: 'r/m', ylab: 'V', nx: 5, ny: 4 });
+      const hi = vmax > 0 ? topOf(vmax) : vmax === 0 ? 1000 : 0;
+      const lo = vmax < 0 ? -topOf(-vmax) : 0;
+      const g = panel(ctx, rc, [0.1, 0.6], [lo / 1000, hi / 1000], pal, { xlab: 'r/m', ylab: 'V / kV', nx: 5, ny: 4 });
       const CV = K * Q * 1e-6;
       const pts = [];
       const rr0 = Math.max(0.1, CV !== 0 ? Math.abs(CV / (vmax > 0 ? hi : lo)) : 0.1);
-      for (let rr = rr0; rr <= 0.6001; rr += 0.002) pts.push([rr, CV / rr]);
+      for (let rr = rr0; rr <= 0.6001; rr += 0.002) pts.push([rr, CV / (1000 * rr)]);
       poly(ctx, g.X, g.Y, pts, pal.cyan, 2.2);
       if (Q !== 0 && cur >= 0.1 && cur <= 0.6) {
-        spot(ctx, g.X(cur), g.Y((K * Q * 1e-6) / cur), 5, pal.orange, pal.bg2);
+        probe(ctx, g.X(cur), g.Y(V / 1000), pal.orange, 5);
       }
-      label(ctx, 'V = kQ/r', rc.x + 8, rc.y + 15, pal.cyan, 'left', 14);
+      label(ctx, 'V = kQ/r', rc.x + rc.w - 4, rc.y - 13, pal.cyan, 'right', 14);
       poly(ctx, g.X, g.Y, [[0.1, 0], [0.6, 0]], pal.faint, 1, [4, 4]);
 
+      panels.close();
       st.readout([
-        ['场源电荷 Q', fmt(Q, 1) + ' μC'],
-        ['释放距离 r₀', fmt(r * 100, 1) + ' cm'],
-        ['当前距离 r', fmt(cur * 100, 1) + ' cm'],
-        ['电势 V = kQ/r', sci(V) + ' V'],
-        ['试探电荷 q₀', fmt(q0, 1) + ' μC'],
-        ['电势能 Ep', sci(Ep) + ' J'],
-        ['动能 Ek', sci(Ek) + ' J'],
-        ['Ep + Ek', sci(Ep + Ek) + ' J'],
-        ['V·r', sci(V * cur) + ' V·m'],
+        ['场源电荷 Q', fmt(Q, 1), '', "\\mu C", 'indigo'],
+        ['释放距离 r₀', fmt(r * 100, 1), '', "cm", 'orange'],
+        ['当前距离 r', fmt(cur * 100, 1), '', "cm", 'green'],
+        ['电势 V = kQ/r', scientificTex(V), '', "V", 'purple'],
+        ['试探电荷 q₀', fmt(q0, 1), '', "\\mu C", 'indigo'],
+        ['电势能 Ep', scientificTex(Ep), '', "J", 'orange'],
+        ['动能 Ek', scientificTex(Ek), '', "J", 'green'],
+        ['Ep + Ek', scientificTex(Ep + Ek), '', "J", 'purple'],
+        ['V·r', scientificTex(V * cur), '', "V\\,m", 'indigo'],
+        ['图像判读', C === 0 ? '试探电荷不受电场力。' : '沿实际运动方向，电势能的减少量等于动能的增加量。'],
       ]);
       return;
     }
@@ -237,9 +226,9 @@ export function create(st) {
     const RUN = 2.2; // 加速走完 A→B 的时长
     const tc = T % PER;
     const u = Math.min(1, tc / RUN);
-    const s = d * u * u; // 从静止加速：s = ½at²
+    const s = dirSign === 0 ? 0 : d * u * u; // 从静止加速：s = ½at²
     const sx = startX + dirSign * s * pxPerM;
-    const Us = E0 * s;
+    const Us = dirSign * E0 * s;
     const Wk = q0 * 1e-6 * Us;
 
     // 极板
@@ -274,24 +263,7 @@ export function create(st) {
     ctx.restore();
     label(ctx, 'A', xL + 12, cy + 18, pal.ink, 'center', 15);
     label(ctx, 'B', bx, cy + 18, pal.ink, 'center', 15);
-    if (dirSign !== 0) {
-      const cInk = q0 > 0 ? pal.orange : pal.blue;
-      ctx.beginPath();
-      ctx.arc(sx, cy, 9, 0, Math.PI * 2);
-      ctx.fillStyle = cInk;
-      ctx.globalAlpha = 0.75;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      label(ctx, q0 > 0 ? '+' : '−', sx, cy, pal.ink, 'center', 13);
-    } else {
-      ctx.save();
-      ctx.strokeStyle = pal.mut;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(xL, cy, 9, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
+    chargeGlyph(ctx, sx, cy, 9, q0, pal);
     label(ctx, `q₀ = ${fmt(q0, 1)} μC`, dirSign !== 0 ? sx : xL, cy - 22, pal.ink, 'center', 14);
     label(ctx, `d = ${fmt(d * 100, 0)} cm`, (xL + bx) / 2, cy + 40, pal.mut, 'center', 14);
     if (dirSign !== 0 && u > 0.02) {
@@ -300,26 +272,29 @@ export function create(st) {
       label(ctx, 'v', sx + dirSign * (18 + Lv), cy + 34, pal.green, dirSign > 0 ? 'left' : 'right', 14);
     }
 
+    panels.chart();
     /* ── 右栏：U 随 d 的直线 ─────────────────────────── */
     const rc = { x: w * 0.56, y: h * 0.16, w: w * 0.4, h: h * 0.64 };
-    const g = panel(ctx, rc, [0, GAP], [0, topOf(E0 * GAP)], pal, { xlab: 'd/m', ylab: 'U', nx: 5, ny: 4 });
+    const g = panel(ctx, rc, [0, GAP], [0, topOf(E0 * GAP)], pal, { xlab: 'd/m', ylab: '|U|/V', nx: 5, ny: 4 });
     poly(ctx, g.X, g.Y, [[0, 0], [GAP, E0 * GAP]], pal.cyan, 2.2);
-    spot(ctx, g.X(d), g.Y(U), 5, pal.orange, pal.bg2);
-    if (dirSign !== 0 && s > 1e-6) spot(ctx, g.X(s), g.Y(Us), 3.6, pal.green, pal.bg2);
-    label(ctx, 'U = Ed', rc.x + 8, rc.y + 15, pal.cyan, 'left', 14);
-    label(ctx, '橙点走到 B，绿点随电荷滑动', rc.x + 8, rc.y + 36, pal.faint, 'left', 13);
+    probe(ctx, g.X(d), g.Y(U), pal.orange, 5);
+    if (dirSign !== 0 && s > 1e-6) probe(ctx, g.X(s), g.Y(Math.abs(Us)), pal.green, 3.6);
+    label(ctx, 'U = Ed', rc.x + rc.w - 4, rc.y - 13, pal.cyan, 'right', 14);
+    label(ctx, '橙点为两点间隔，绿点为已走路程', rc.x + 8, rc.y + 36, pal.faint, 'left', 13);
 
+    panels.close();
     st.readout([
-      ['场强 E', fmt(E0, 0) + ' V/m'],
-      ['沿场线距离 d', fmt(d * 100, 1) + ' cm'],
-      ['电荷已走 s', fmt(s * 100, 1) + ' cm'],
-      ['电势差 U = Ed', fmt(U, 0) + ' V'],
-      ['当前电势差 U(s)', fmt(Us, 0) + ' V'],
-      ['试探电荷 q₀', fmt(q0, 1) + ' μC'],
-      ['做功 W = q₀U(s)', sci(Wk) + ' J'],
-      ['U/d', fmt(U / d, 0) + ' V/m'],
+      ['场强 E', fmt(E0, 0), '', "V/m", 'indigo'],
+      ['沿场线距离 d', fmt(d * 100, 1), '', "cm", 'orange'],
+      ['电荷已走 s', fmt(s * 100, 1), '', "cm", 'green'],
+      ['电势差 U = Ed', fmt(U, 0), '', "V", 'purple'],
+      ['起点到当前位置的电势差', fmt(Us, 0), '', "V", 'indigo'],
+      ['试探电荷 q₀', fmt(q0, 1), '', "\\mu C", 'orange'],
+      ['做功 W = q₀U(s)', scientificTex(Wk), '', "J", 'green'],
+      ['U/d', fmt(U / d, 0), '', "V/m", 'purple'],
+      ['图像判读', q0 === 0 ? '中性粒子保持静止。' : '电荷从静止沿电场力方向运动，电场力做正功。'],
     ]);
   }
 
-  return { frame };
+  return { frame, reset() { last = ''; } };
 }

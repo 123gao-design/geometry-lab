@@ -2,8 +2,8 @@
    下排把同一列波画成一列竖直短线，短线代表介质中的小段，
    沿传播方向前后振动，挤在一起处是密部、拉开处是疏部。
    两排共用同一个波长、频率、波速与波前。 */
+import { observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { spot } from './axes.js';
 
 const LM = 6; // 画面里那段介质代表 6 m
 const DS = 0.12; // 下排短线的平衡间距（米）
@@ -17,7 +17,7 @@ export function create(st) {
     hold = 0;
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -43,7 +43,8 @@ export function create(st) {
       }
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     const xA = w * 0.07;
     const xB = w * 0.94;
@@ -66,8 +67,8 @@ export function create(st) {
     label(ctx, '波的传播方向', w * 0.705, h * 0.06, pal.faint, 'left', 13);
 
     // 两排的说明
-    label(ctx, '横波：质点上下振动，振动方向与传播方向垂直', xA, h * 0.105, pal.blue, 'left', 14);
-    label(ctx, '纵波：质点沿传播方向前后振动，形成密部与疏部', xA, h * 0.505, pal.blue, 'left', 14);
+    label(ctx, '横波 · 质点上下振动', xA, h * 0.105, pal.blue, 'left', 14);
+    label(ctx, '纵波 · 密部与疏部交替', xA, h * 0.505, pal.blue, 'left', 14);
 
     /* ── 上排：横波 ── */
     ctx.save();
@@ -107,9 +108,9 @@ export function create(st) {
     ctx.stroke();
 
     for (let xm = 0; xm <= LM + 1e-9; xm += 0.5) {
-      spot(ctx, X(xm), yT - ys(xm) * ampS, 3, pal.blue, pal.card);
+      probe(ctx, X(xm), yT - ys(xm) * ampS, pal.blue, 3);
     }
-    spot(ctx, X(0), yT - Math.sin(om * t) * ampPix, 6, pal.orange, pal.ink);
+    probe(ctx, X(0), yT - Math.sin(om * t) * ampPix, pal.orange, 6);
     label(ctx, '波源', X(0), yT + ampPix + 18, pal.orange, 'center', 13);
 
     // 绿色质点：只在竖直虚线上往复
@@ -123,7 +124,7 @@ export function create(st) {
     ctx.lineTo(X(xh), yT + ampPix + 8);
     ctx.stroke();
     ctx.restore();
-    spot(ctx, X(xh), yT - ys(xh) * ampS, 5.5, pal.green, pal.ink);
+    probe(ctx, X(xh), yT - ys(xh) * ampS, pal.green, 5.5);
 
     /* ── 下排：纵波 ── */
     ctx.save();
@@ -198,12 +199,11 @@ export function create(st) {
     }
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['波长 λ', fmt(lam, 2) + ' m'],
-      ['频率 f', fmt(f, 2) + ' Hz'],
-      ['波速 v', fmt(vw, 2) + ' m/s'],
-      ['横波质点', '上下振动'],
-      ['纵波质点', '前后振动'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["波长", fmt(lam, 2), "\\lambda", "m", "orange"],
+      ["频率", fmt(f, 2), "f", "Hz", "green"],
+      ["波速", fmt(vw, 2), "v", "m/s", "purple"],
+      ["图像判读", "横波质点上下振动，纵波质点沿传播方向往复运动。"],
     ]);
   }
 

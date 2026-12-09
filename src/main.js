@@ -26,11 +26,18 @@ function closeBoot() {
 const router = createRouter({
   history: createWebHashHistory(), // hash 路由：构建产物支持 file:// 离线打开
   routes,
-  scrollBehavior: (to, from) => ({
-    top: 0,
+  scrollBehavior(to, from) {
+    if (/^\/conics\/syn[1-6]$/.test(to.path) && to.hash === '#theorem-' + to.query.theorem && /^\d+$/.test(to.query.theorem)) {
+      return { el: to.hash, top: 62 };
+    }
+    if (to.path.startsWith('/conics/') && to.hash) {
+      const heading = document.getElementById(to.hash.slice(1));
+      if (heading?.matches('h3.sec')) return { el: heading, top: 62 };
+    }
+    if (to.path === from.path && to.query.theorem !== from.query.theorem) return false;
     // Settle the new viewport before its glyphs are sampled for the fixed overlay.
-    behavior: PREFS.pageAnim === 'morph' && to.path !== from.path ? 'instant' : 'auto',
-  }),
+    return { top: 0, behavior: PREFS.pageAnim === 'morph' && to.path !== from.path ? 'instant' : 'auto' };
+  },
 });
 
 // 默认文字位置（public/ 下那份 JSON）先读到再挂载，画板构造时才拿得到默认档；

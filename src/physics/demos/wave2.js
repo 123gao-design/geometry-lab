@@ -5,8 +5,9 @@
    相遇时位移相加，穿过之后各自保持原样。
    驻波档：两列等幅反向的波叠加，合位移在有些位置恒为零（波节），
    在另一些位置合振幅达到 2A（波腹），波形原地上下振动而不前行。 */
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const LM = 6; // 图像档的绳长（米）
 
@@ -21,7 +22,7 @@ export function create(st) {
     hist = [];
   };
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
     const { ctx, w, h, pal } = st;
     const q = st.params;
@@ -42,7 +43,8 @@ export function create(st) {
       reset();
     }
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, st.h);
+    observationPaper(ctx, w, st.h, st.pal, true, skyTime);
 
     if (mode === 'graph') {
       if (dt > 0) t += dt;
@@ -55,7 +57,8 @@ export function create(st) {
       const yA = A * 1.3;
 
       /* 上栏：波形图 y–x */
-      const g1 = { x: w * 0.08, y: h * 0.09, w: w * 0.84, h: h * 0.32 };
+      sceneHeading(ctx,15,21,'空间波形',pal.ink,pal.indigo);
+      const g1 = { x: Math.max(37,w*.08), y: h * 0.09, w: w * 0.84, h: h * 0.32 };
       const P1 = panel(ctx, g1, [0, LM], [-yA, yA], pal, { xlab: 'x / m', ylab: 'y / m' });
       const pts = [];
       for (let i = 0; i <= 240; i++) {
@@ -102,27 +105,29 @@ export function create(st) {
       ctx.lineTo(P1.X(xp), P1.Y(yA));
       ctx.stroke();
       ctx.restore();
-      spot(ctx, P1.X(xp), P1.Y(yp), 4.5, pal.green, pal.card);
+      probe(ctx, P1.X(xp), P1.Y(yp), pal.green, 4.5);
       label(ctx, 'P', P1.X(xp) + 7, P1.Y(yp) - 7, pal.green, 'left', 14);
 
       /* 下栏：点 P 的振动图 y–t */
-      const g2 = { x: w * 0.08, y: h * 0.5, w: w * 0.84, h: h * 0.32 };
+      sceneHeading(ctx,15,h*.48,'探针的时间记录',pal.ink,pal.green);
+      const g2 = { x: Math.max(37,w*.08), y: h * 0.55, w: w * 0.80, h: h * 0.32 };
       const P2 = panel(ctx, g2, [0, TW], [-yA, yA], pal, { xlab: 't / s', ylab: 'y / m' });
       const tp = [];
       for (const p of hist) {
         if (p[0] >= t - TW) tp.push([p[0] - off, clamp(p[1], -yA, yA)]);
       }
       if (tp.length > 1) poly(ctx, P2.X, P2.Y, tp, pal.blue, 2.2);
-      spot(ctx, P2.X(t - off), P2.Y(yp), 4.5, pal.green, pal.card);
+      probe(ctx, P2.X(t - off), P2.Y(yp), pal.green, 4.5);
 
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['点 P 的位置', fmt(xp, 2) + ' m'],
-        ['点 P 的位移', fmt(yp, 3) + ' m'],
-        ['振幅 A', fmt(A, 3) + ' m'],
-        ['波长 λ', fmt(lam, 2) + ' m'],
-        ['周期 T', fmt(T, 3) + ' s'],
-        ['波速 v', fmt(vw, 2) + ' m/s'],
+        ["时间", fmt(t, 2), "t", "s", "indigo"],
+        ["探针位置", fmt(xp, 2), "x_P", "m", "orange"],
+        ["探针位移", fmt(yp, 3), "y_P", "m", "green"],
+        ["振幅", fmt(A, 3), "A", "m", "purple"],
+        ["波长", fmt(lam, 2), "\\lambda", "m", "indigo"],
+        ["周期", fmt(T, 3), "T", "s", "green"],
+        ["波速", fmt(vw, 2), "v", "m/s", "indigo"],
+        ["图像判读", "两幅图的探针表示同一质点在同一时刻的位移。"],
       ]);
       return;
     }
@@ -134,7 +139,8 @@ export function create(st) {
       if (dt > 0) t = (t + dt) % T;
 
       const yS = 2 * A * 1.3;
-      const gs = { x: w * 0.08, y: h * 0.13, w: w * 0.84, h: h * 0.72 };
+      sceneHeading(ctx,15,23,'波节与波腹',pal.ink,pal.indigo);
+      const gs = { x: Math.max(37,w*.08), y: h * 0.13, w: w * 0.84, h: h * 0.72 };
       const PS = panel(ctx, gs, [0, LS], [-yS, yS], pal, { xlab: 'x / m', ylab: 'y / m' });
 
       const d1 = [];
@@ -158,7 +164,7 @@ export function create(st) {
       // 波节：sin(kx) = 0 处，两列波在那里位移恒等大反向，合位移始终为零
       const nodes = [];
       for (let n = 0; n * 0.5 * lam <= LS + 1e-9; n++) nodes.push(n * 0.5 * lam);
-      for (const xn of nodes) spot(ctx, PS.X(xn), PS.Y(0), 3.5, pal.green, pal.bg2);
+      for (const xn of nodes) probe(ctx, PS.X(xn), PS.Y(0), pal.green, 3.5);
       if (nodes.length >= 2 && PS.X(nodes[1]) - PS.X(nodes[0]) > 30) {
         const yl = PS.Y(0) + 24;
         ctx.save();
@@ -180,17 +186,18 @@ export function create(st) {
       // 波腹：相邻波节的中点，两列波同相到达，合振幅为 2A
       const xa = 0.25 * lam;
       if (xa < LS) {
-        spot(ctx, PS.X(xa), PS.Y(-2 * A * Math.cos(om * t)), 4, pal.orange, pal.bg2);
+        probe(ctx, PS.X(xa), PS.Y(-2 * A * Math.cos(om * t)), pal.orange, 4);
         label(ctx, '波腹', PS.X(xa) + 7, PS.Y(2 * A) - 6, pal.orange, 'left', 13);
       }
 
       st.readout([
-        ['时间 t', fmt(t, 2) + ' s'],
-        ['振幅 A', fmt(A, 3) + ' m'],
-        ['频率 f', fmt(f, 2) + ' Hz'],
-        ['波长 λ', fmt(lam, 2) + ' m'],
-        ['波节间距 λ/2', fmt(lam / 2, 2) + ' m'],
-        ['波腹合振幅 2A', fmt(2 * A, 3) + ' m'],
+        ["时间", fmt(t, 2), "t", "s", "indigo"],
+        ["振幅", fmt(A, 3), "A", "m", "orange"],
+        ["频率", fmt(f, 2), "f", "Hz", "green"],
+        ["波长", fmt(lam, 2), "\\lambda", "m", "purple"],
+        ["波节间距", fmt(lam / 2, 2), "\\Delta{x}", "m", "indigo"],
+        ["波腹振幅", fmt(2 * A, 3), "2A", "m", "green"],
+        ["图像判读", "波节始终静止，波腹的振幅是每列行波的两倍。"],
       ]);
       return;
     }
@@ -212,7 +219,8 @@ export function create(st) {
     const y2 = xm => -A2 * Math.exp(-(((xm - (7.2 - vw * t)) / sd) ** 2));
 
     const yA = A * 1.3;
-    const g = { x: w * 0.08, y: h * 0.12, w: w * 0.84, h: h * 0.74 };
+    sceneHeading(ctx,15,23,'脉冲相遇与穿过',pal.ink,pal.green);
+    const g = { x: Math.max(37,w*.08), y: h * 0.12, w: w * 0.84, h: h * 0.74 };
     const P = panel(ctx, g, [0, L], [-yA, yA], pal, { xlab: 'x / m', ylab: 'y / m' });
 
     const c1 = [];
@@ -250,15 +258,16 @@ export function create(st) {
     ctx.lineTo(P.X(xq), P.Y(yA));
     ctx.stroke();
     ctx.restore();
-    spot(ctx, P.X(xq), P.Y(a1), 3.5, pal.blue, pal.card);
-    spot(ctx, P.X(xq), P.Y(a2), 3.5, pal.orange, pal.card);
-    spot(ctx, P.X(xq), P.Y(a1 + a2), 5, pal.green, pal.card);
+    probe(ctx, P.X(xq), P.Y(a1), pal.blue, 3.5);
+    probe(ctx, P.X(xq), P.Y(a2), pal.orange, 3.5);
+    probe(ctx, P.X(xq), P.Y(a1 + a2), pal.green, 5);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['波1 的位移', fmt(a1, 3) + ' m'],
-      ['波2 的位移', fmt(a2, 3) + ' m'],
-      ['合位移', fmt(a1 + a2, 3) + ' m'],
+      ["时间", fmt(t, 2), "t", "s", "indigo"],
+      ["第一列位移", fmt(a1, 3), "y_1", "m", "orange"],
+      ["第二列位移", fmt(a2, 3), "y_2", "m", "green"],
+      ["合位移", fmt(a1 + a2, 3), "y", "m", "purple"],
+      ["图像判读", "脉冲重叠时，合位移是两列波在同一位置的位移之和。"],
     ]);
   }
 

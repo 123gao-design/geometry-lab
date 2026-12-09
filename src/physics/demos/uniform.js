@@ -1,8 +1,9 @@
 /* 演示：匀变速直线运动的 x-t 图。图线是抛物线，某点切线的斜率就是那一刻的速度；
    读数栏把三个基本式逐项算给同一组数看（x 与 v²−v0² 两项对照）。 */
 
+import { sceneHeading, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot, niceStep, num } from './axes.js';
+import { panel, poly, niceStep, num } from './axes.js';
 
 export function create(st) {
   let t = 0;
@@ -11,7 +12,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const v0 = clamp(Number(p.v0) || 0, -2, 12);
     const a = clamp(Number(p.a) || 0, -4, 6);
@@ -34,6 +35,7 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
 
     /* ── 上：x-t 图 ── */
     const cand = [0, X(6)];
@@ -47,7 +49,8 @@ export function create(st) {
     ylo -= ypad;
     yhi += ypad;
 
-    const rect = { x: 62, y: 18, w: w - 100, h: h * 0.5 };
+    sceneHeading(ctx, 26, 23, '位置与切线', pal.ink, pal.indigo);
+    const rect = { x: 48, y: 49, w: w - 78, h: h * .47 };
     const g = panel(ctx, rect, [0, 6], [ylo, yhi], pal, {
       xlab: 't / s',
       ylab: 'x / m',
@@ -64,8 +67,11 @@ export function create(st) {
 
     /* 切线：斜率即当前速度 */
     const span = 1.35;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
     poly(ctx, g.X, g.Y, [[t - span, x - v * span], [t + span, x + v * span]], pal.orange, 1.5, [6, 4]);
-    label(ctx, '切线斜率 = v', g.X(Math.min(5.8, t + 0.28)), g.Y(x + v * 0.28) - 16, pal.orange, 'left', 12);
+    ctx.restore();
+    label(ctx, '切线', clamp(g.X(t)+22, rect.x+20, rect.x+rect.w-18), clamp(g.Y(x)-17, rect.y+12, rect.y+rect.h-12), pal.orange, 'center', 12);
 
     ctx.save();
     ctx.strokeStyle = pal.faint;
@@ -77,7 +83,7 @@ export function create(st) {
     ctx.lineTo(g.X(t), g.Y(0));
     ctx.stroke();
     ctx.restore();
-    spot(ctx, g.X(t), g.Y(x), 5.5, pal.orange, pal.bg2);
+    probe(ctx, g.X(t), g.Y(x), pal.orange, 3.5);
 
     /* ── 下：物体 ── */
     const yT = Math.round(h * 0.80) + 0.5;
@@ -113,21 +119,15 @@ export function create(st) {
     arrow(ctx, TX(0), yT - 28, TX(x), yT - 28, pal.green, 2.2);
     label(ctx, 'x = ' + fmt(x, 2) + ' m', TX(x), yT - 42, pal.green, 'center', 13);
 
-    ctx.beginPath();
-    ctx.arc(TX(x), yT, 11, 0, Math.PI * 2);
-    ctx.fillStyle = pal.bg2;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(TX(x), yT, 8, 0, Math.PI * 2);
-    ctx.fillStyle = pal.orange;
-    ctx.fill();
+    probe(ctx, TX(x), yT, pal.orange, 5);
 
     st.readout([
-      ['时间 t', fmt(t, 2) + ' s'],
-      ['速度 v', fmt(v, 2) + ' m/s'],
-      ['位移 x', fmt(v0 * t + 0.5 * a * t * t, 2) + ' m'],
-      ['v² − v0²', fmt(v * v - v0 * v0, 2)],
-      ['2ax', fmt(2 * a * (v0 * t + 0.5 * a * t * t), 2)],
+      ['时间', fmt(t, 2), 't', 's', 'graphite'],
+      ['瞬时速度', fmt(v, 2), 'v', 'm/s', 'orange'],
+      ['位移', fmt(x, 2), 'x', 'm', 'indigo'],
+      ['速度平方差', fmt(v*v-v0*v0, 2), 'v^2-v_0^2', 'm²/s²', 'green'],
+      ['位移项', fmt(2*a*x, 2), '2ax', 'm²/s²', 'green'],
+      ['图像判读', a === 0 ? '速度恒定，位置图是一条直线。' : '切线斜率给出瞬时速度，两项平方量的读数相等。'],
     ]);
   }
 

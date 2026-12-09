@@ -1,3 +1,5 @@
+import { instrumentPalette } from './electric-display.js';
+import { observationPaper, stackedPanels, sceneHeading, probe } from './motion-display.js';
 /* 电8 磁场与磁感应强度。
    两档：① 磁感线——条形磁铁两端的磁场按两个磁极叠加（B = Σ q·r/|r|³）数值积分，
         画出从 N 极出发、回到 S 极的一族曲线；小磁针放在滑块指定的位置，针身沿该点的
@@ -5,44 +7,12 @@
         ② 磁感应强度——一台测量装置而不是再讲一遍安培力：通电导线垂直放进匀强
         磁场，下栏摆三行试验（I 与 L 各取参照值与当前值），F 随导线变，
         而 F/(IL) 一栏三行都是同一个 B，这就是磁感应强度的定义式。 */
+import { makeOrbit } from './orbit.js';
+import { fieldAt, trace, drawBarField } from './bar-magnet.js';
+import { drawWireField } from './wire-field.js';
+import { mixColor } from './lathe3d.js';
 import { label, clamp, fmt, arrow } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
-
-function fieldAt(x, y, poles) {
-  let bx = 0;
-  let by = 0;
-  for (const p of poles) {
-    const dx = x - p.x;
-    const dy = y - p.y;
-    const d2 = dx * dx + dy * dy;
-    const d = Math.sqrt(d2) || 1;
-    const k = p.q / (d2 * d);
-    bx += k * dx;
-    by += k * dy;
-  }
-  return [bx, by];
-}
-
-/** 沿磁场方向积分出一条磁感线（中点法），返回点列 */
-function trace(ctx, poles, sx, sy, dir, stop) {
-  const pts = [[sx, sy]];
-  let x = sx;
-  let y = sy;
-  const st = 3;
-  for (let i = 0; i < 900; i++) {
-    const f1 = fieldAt(x, y, poles);
-    const n1 = Math.hypot(f1[0], f1[1]) || 1;
-    const mxp = x + (f1[0] / n1) * st * 0.5 * dir;
-    const myp = y + (f1[1] / n1) * st * 0.5 * dir;
-    const f2 = fieldAt(mxp, myp, poles);
-    const n2 = Math.hypot(f2[0], f2[1]) || 1;
-    x += (f2[0] / n2) * st * dir;
-    y += (f2[1] / n2) * st * dir;
-    pts.push([x, y]);
-    if (stop(x, y)) break;
-  }
-  return pts;
-}
+import { panel, poly } from './axes.js';
 
 /** 在折线的 frac 处画一枚小箭头，交代磁感线的走向 */
 function headAt(ctx, pts, frac, color) {
@@ -63,11 +33,16 @@ function headAt(ctx, pts, frac, color) {
 }
 
 export function create(st) {
-  let T = 0;
+  const orbit=makeOrbit({yaw:-.52,pitch:.46,ylim:Math.PI,pmin:.16,pmax:1.34});
+  orbit.active=()=>['bar3d','wire'].includes(st.params.mode);
+  let geometryKey='', lines=[];
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     if (!st.w || !st.h) return;
-    const { ctx, w, h, pal } = st;
+    const { ctx } = st;
+    const pal=instrumentPalette(st.pal);
+    const panels = stackedPanels(st, (st.params.mode === 'define' ? 0.53 : 0), '磁场中的导线', '安培力与电流');
+    const { w, h } = panels;
     const q = st.params;
     const fn = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const mode = q.mode === 'define' ? 'define' : 'lines';
@@ -76,75 +51,70 @@ export function create(st) {
     const L = clamp(fn(q.L, 0.6), 0.2, 1.2);
     const px = clamp(fn(q.px, 0.5), -1, 1);
 
-    if (dt > 0) T += dt;
-    ctx.clearRect(0, 0, w, h);
+
+    ctx.clearRect(0, 0, st.w, st.h);
+    observationPaper(ctx, st.w, st.h, pal, true, skyTime);
+    if(q.mode==='bar3d') {drawBarField(st,pal,orbit);return;}
+    if(q.mode==='wire') {drawWireField(st,pal,orbit);return;}
+    panels.scene();
+    if (mode === 'lines') sceneHeading(ctx, 18, 22, '条形磁铁与小磁针', pal.ink, pal.indigo);
 
     /* ── ① 条形磁铁周围的磁感线 ─────────────────────── */
     if (mode === 'lines') {
-      const mx = w * 0.34;
+      const mx = w * .5;
       const my = h * 0.54;
       const hl = Math.min(w * 0.11, h * 0.22);
-      const ht = Math.min(h * 0.045, 26);
+      const ht = hl*.22;
       const poles = [
         { x: mx + hl * 0.72, y: my, q: 1 },
         { x: mx - hl * 0.72, y: my, q: -1 },
       ];
-      const inside = (x, y) => x > mx - hl - 4 && x < mx + hl + 4 && y > my - ht - 4 && y < my + ht + 4;
-      const stop = (x, y) => inside(x, y) || x < 10 || x > w - 10 || y < 10 || y > h - 10;
-
+      const bounds=w+'x'+h;
+      if(bounds!==geometryKey) {
+        geometryKey=bounds;lines=[];
+        // 从磁体表面沿外场追踪。在中垂线处反射可得到精确对称的另一半。
+        const stop=(x,y)=>x<=mx || x>w-10 || y<37 || y>h-38;
+        for(const side of [-1,1]) {
+          const seeds=[.22,.39,.58,.78,.98].map(f=>[mx+f*hl,my+side*ht]);
+          for(const f of [.18,.53,.83]) seeds.push([mx+hl,my+side*ht*f]);
+          for(const [x,y] of seeds) {
+            const path=trace(poles,x,y,stop);
+            const mirror=path.map(([u,v])=>[2*mx-u,v]).reverse();
+            if(path.at(-1)[0]<=mx) {
+              path.at(-1)[0]=mx;
+              lines.push([...path,...mirror.slice(1)]);
+            } else lines.push(path,mirror);
+          }
+        }
+        lines.push([[mx+hl,my],[w-10,my]],[[10,my],[mx-hl,my]]);
+      }
       ctx.save();
-      ctx.strokeStyle = pal.graphite;
-      ctx.lineWidth = 1.5;
-      ctx.globalAlpha = 0.75;
-      const NL = 9;
-      for (let i = 0; i <= NL; i++) {
-        // 从 N 极出发：极角在 ±78° 内
-        const a = -1.36 + (2.72 * i) / NL;
-        const sx = poles[0].x + Math.cos(a) * ht * 1.5;
-        const sy = poles[0].y + Math.sin(a) * ht * 1.5;
-        const p1 = trace(ctx, poles, sx, sy, 1, stop);
-        if (p1.length > 4) {
-          ctx.beginPath();
-          p1.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-          ctx.stroke();
-          headAt(ctx, p1, 0.3, pal.graphite);
-        }
-        // 从 S 极倒着走：补上左半边的线
-        const b = Math.PI - 1.36 + (2.72 * i) / NL;
-        const s2x = poles[1].x + Math.cos(b) * ht * 1.5;
-        const s2y = poles[1].y + Math.sin(b) * ht * 1.5;
-        const p2 = trace(ctx, poles, s2x, s2y, -1, stop);
-        if (p2.length > 4) {
-          ctx.beginPath();
-          p2.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-          ctx.stroke();
-          headAt(ctx, p2, 0.72, pal.graphite);
-        }
+      const ink=ctx.createLinearGradient(mx-hl*1.6,0,mx+hl*1.6,0);
+      ink.addColorStop(0,pal.blue);ink.addColorStop(.5,pal.cyan);ink.addColorStop(1,pal.orange);
+      ctx.strokeStyle=ink;ctx.lineWidth=1.05;ctx.lineJoin='round';
+      for(const [i,path] of lines.entries()) {
+        ctx.globalAlpha=.58;
+        ctx.beginPath();path.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+        ctx.globalAlpha=.92;
+        if(path.length>4 && i%2===0) headAt(ctx,path,.37,pal.cyan);
       }
       ctx.restore();
-
-      // 磁铁本体：左半 S、右半 N
-      ctx.save();
-      ctx.fillStyle = pal.indigo;
-      ctx.globalAlpha = 0.8;
-      ctx.fillRect(mx - hl, my - ht, hl, ht * 2);
-      ctx.fillStyle = pal.sienna;
-      ctx.fillRect(mx, my - ht, hl, ht * 2);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = pal.ink;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(mx - hl, my - ht, hl * 2, ht * 2);
-      ctx.restore();
-      label(ctx, 'S', mx - hl / 2, my, '#fff', 'center', 18);
-      label(ctx, 'N', mx + hl / 2, my, '#fff', 'center', 18);
+      for(const [x,color,sign] of [[mx-hl,pal.blue,'S'],[mx,pal.orange,'N']]) {
+        const metal=ctx.createLinearGradient(0,my-ht,0,my+ht);
+        metal.addColorStop(0,mixColor(color,pal.paper,.24));
+        metal.addColorStop(.22,color);
+        metal.addColorStop(1,mixColor(color,pal.paper,.58));
+        ctx.fillStyle=metal;ctx.fillRect(x,my-ht,hl,2*ht);
+        label(ctx,sign,x+hl/2,my,pal.paper,'center',17);
+      }
 
       // 小磁针：位置由滑块定，针身沿该点磁场方向
       const nx = mx + px * hl * 1.55;
-      const ny = my - ht - h * 0.2;
+      const ny = my - hl*.88;
       const [bx, by] = fieldAt(nx, ny, poles);
       const ang = Math.atan2(by, bx);
       const mag = Math.hypot(bx, by);
-      const ref = Math.hypot(...fieldAt(mx, my - ht - h * 0.2, poles));
+      const ref = Math.hypot(...fieldAt(mx, my - hl*.88, poles));
       ctx.save();
       ctx.translate(nx, ny);
       ctx.rotate(ang);
@@ -171,17 +141,17 @@ export function create(st) {
       ctx.arc(nx, ny, 30, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      label(ctx, '小磁针', nx, ny - 42, pal.mut, 'center', 14);
-      label(ctx, '磁感线越密，磁场越强', w * 0.62, h * 0.12, pal.indigo, 'left', 14);
-      label(ctx, '磁铁外部：N 极出发，回到 S 极', w * 0.62, h * 0.12 + 22, pal.mut, 'left', 14);
-      label(ctx, '磁铁内部：从 S 极回到 N 极', w * 0.62, h * 0.12 + 44, pal.mut, 'left', 14);
-      label(ctx, '任意一点的切线方向就是该点磁场方向', w * 0.62, h * 0.12 + 66, pal.faint, 'left', 13);
+      label(ctx, 'N', nx+35*Math.cos(ang), ny+35*Math.sin(ang),pal.orange,'center',12);
+      label(ctx, '小磁针', nx, ny - 43, pal.mut, 'center', 14);
+      label(ctx, '磁铁外部的磁感线由 N 极指向 S 极', mx, h - 22, pal.mut, 'center', 13);
 
+      panels.close();
       st.readout([
-        ['小磁针位置（相对磁铁中心）', fmt(px * 1.55, 2) + ' 倍半长'],
-        ['该点磁场方向与水平夹角', fmt((ang * 180) / Math.PI, 1) + '°'],
-        ['相对强弱 |B|/B₀', fmt(mag / ref, 2)],
+        ['小磁针位置（相对磁铁中心）', fmt(px * 1.55, 2), '', "\\text{倍半长}", 'indigo'],
+        ['磁场与正轴夹角', fmt(Math.abs(ang)*180/Math.PI, 1), '', "{}^\\circ", 'orange'],
+        ['相对强弱 |B|/B₀', fmt(mag / ref, 2), '', "", 'green'],
         ['磁感线疏密', mag / ref > 1.4 ? '密（磁场强）' : mag / ref > 0.6 ? '中' : '疏（磁场弱）'],
+        ['图像判读', '小磁针北极指向当地磁场方向。'],
       ]);
       return;
     }
@@ -251,7 +221,7 @@ export function create(st) {
     const Fl = clamp(18 + F * 20, 22, Math.max(26, wy - fy0 - 30));
     arrow(ctx, mx, wy, mx, wy - Fl, pal.indigo, 3);
     label(ctx, `F = ${fmt(F, 2)} N`, mx + 9, wy - Fl - 8, pal.indigo, 'left', 14);
-    label(ctx, `B = ${fmt(B, 2)} T（垂直纸面向里）`, fx0 + 2, fy1 + 16, pal.ink, 'left', 14);
+    label(ctx, `B = ${fmt(B, 2)} T（垂直纸面向里）`, fx0 + 2, fy1 + 7, pal.ink, 'left', 14);
 
     // 三行试验：I 与 L 各不相同，F 也各不相同，最后一栏三行相同
     const rowY = [h * 0.70, h * 0.76, h * 0.82, h * 0.88];
@@ -270,27 +240,29 @@ export function create(st) {
       label(ctx, fmt(t[3], 2), colX[3], y, t[4], 'left', 13);
       label(ctx, fmt(t[3] / (t[1] * t[2]), 2), colX[4], y, t[4], 'left', 13);
     });
-    label(ctx, '最后一栏三行相同：F/(IL) 只由磁场本身决定', fx0 + 2, h * 0.945, pal.mut, 'left', 13);
+    label(ctx, '三次测量的 F/(IL) 相同', fx0 + 2, h * 0.945, pal.mut, 'left', 13);
 
+    panels.chart();
     /* 右栏：F 随 I 的直线，斜率 BL */
     const rc = { x: w * 0.60, y: h * 0.16, w: w * 0.36, h: h * 0.60 };
     const iMax = 10;
     const fMax = B * iMax * L;
     const g = panel(ctx, rc, [0, iMax], [0, fMax * 1.08], pal, { xlab: 'I/A', ylab: 'F/N', nx: 5, ny: 4 });
     poly(ctx, g.X, g.Y, [[0, 0], [iMax, fMax]], pal.indigo, 2.2);
-    spot(ctx, g.X(I), g.Y(F), 5, pal.sienna, pal.paper);
+    probe(ctx, g.X(I), g.Y(F), pal.sienna, 5);
     // 纵轴名「F/N」占着框内左上角，图例从它下面一行起
-    label(ctx, 'F = BIL', rc.x + 8, rc.y + 34, pal.indigo, 'left', 14);
-    label(ctx, `斜率 = BL = ${fmt(B * L, 2)} N/A`, rc.x + 8, rc.y + 56, pal.faint, 'left', 13);
+    label(ctx, 'F = BIL', rc.x + 8, h*.89, pal.indigo, 'left', 14);
 
+    panels.close();
     st.readout([
-      ['磁感应强度 B', fmt(B, 2) + ' T'],
-      ['电流 I', fmt(I, 1) + ' A'],
-      ['导线长度 L', fmt(L, 2) + ' m'],
-      ['安培力 F = BIL', fmt(F, 2) + ' N'],
-      ['F/(IL)', fmt(F / (I * L), 2) + ' T'],
+      ['磁感应强度 B', fmt(B, 2), '', "T", 'indigo'],
+      ['电流 I', fmt(I, 1), '', "A", 'orange'],
+      ['导线长度 L', fmt(L, 2), '', "m", 'green'],
+      ['安培力 F = BIL', fmt(F, 2), '', "N", 'purple'],
+      ['F/(IL)', fmt(F / (I * L), 2), '', "T", 'indigo'],
+      ['图像判读', '导线垂直于磁场，改变电流或长度，测出的磁感应强度相同。'],
     ]);
   }
 
-  return { frame };
+  return {frame,orbit};
 }

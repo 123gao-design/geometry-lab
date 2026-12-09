@@ -2,8 +2,9 @@
    物块从原长位置放下，弹力随伸长量线性增加；伸长到 x = mg/k 时弹力与重力相等，
    物块停在这一位置。右图把 F = kx 这条直线画出来，动点一路走到与重力虚线相交处。 */
 
+import { pairedPlots, observationPaper, distinctProbes } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const G0 = 9.8;
 
@@ -13,7 +14,7 @@ export function create(st) {
   const reset = () => { t = 0; };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const k = clamp(Number(p.k) || 60, 20, 160);
     const m = clamp(Number(p.m) || 0.8, 0.2, 2);
@@ -31,6 +32,9 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const markers = [];
+    const { sceneW, sceneH, chart } = pairedPlots(ctx, w, h, pal, '弹簧与物块', '弹力与伸长量');
 
     const G = m * G0;
     const xEq = G / k;                       // 平衡时的伸长量
@@ -40,11 +44,11 @@ export function create(st) {
     const fNow = k * xNow;
 
     /* ── 左：悬挂示意图 ── */
-    const lw = Math.min(w * 0.40, 340);
+    const lw = Math.min(sceneW - 40, 340);
     const cx = 24 + lw / 2;
-    const yTop = 44;
-    const L0 = h * 0.26;
-    const pxPerM = (h * 0.20) / 0.95;
+    const yTop = 49;
+    const L0 = sceneH * 0.23;
+    const pxPerM = (sceneH * 0.20) / 0.95;
     const yEnd = yTop + L0 + xNow * pxPerM;
 
     // 天花板
@@ -105,7 +109,7 @@ export function create(st) {
     ctx.lineTo(cx + 92, yTop + L0 + 0.5);
     ctx.stroke();
     ctx.restore();
-    label(ctx, '原长位置', cx + 96, yTop + L0, pal.faint, 'left', 12);
+    label(ctx, '原长位置', Math.min(cx + 96, sceneW-62), yTop + L0, pal.faint, 'left', 12);
 
     // 伸长量 x
     if (xNow * pxPerM > 8) {
@@ -118,7 +122,7 @@ export function create(st) {
     // 两个力：从物块中心出发
     const pcx = cx;
     const pcy = by + bh / 2;
-    const fpx = (h * 0.15) / 22;
+    const fpx = (sceneH * 0.15) / 22;
     arrow(ctx, pcx, pcy, pcx, pcy + G * fpx, pal.pink, 2.4);
     label(ctx, 'G = ' + fmt(G, 1) + ' N', pcx + 10, pcy + G * fpx + 4, pal.pink, 'left', 13);
     if (fNow > 0.02) {
@@ -127,7 +131,7 @@ export function create(st) {
     }
 
     /* ── 右：F-x 图 ── */
-    const gr = { x: Math.max(cx + 110, w * 0.50), y: 28, w: w - Math.max(cx + 110, w * 0.50) - 24, h: h - 92 };
+    const gr = chart;
     const xMax = Math.max(1.0, xEq * 1.2);
     const yMax = Math.max(20, G * 1.2);
     const g = panel(ctx, gr, [0, xMax], [0, yMax], pal, { xlab: 'x / m', ylab: 'F / N', nx: 5, ny: 4 });
@@ -143,20 +147,23 @@ export function create(st) {
 
     // 平衡点与动点
     if (xEq <= xMax) {
-      spot(ctx, g.X(xEq), g.Y(G), 5, pal.green, pal.bg2);
+      markers.push([g.X(xEq), g.Y(G), pal.green, 3.5]);
     }
-    spot(ctx, g.X(xNow), g.Y(fNow), 5, pal.orange, pal.bg2);
+    markers.push([g.X(xNow), g.Y(fNow), pal.orange, 3.5]);
 
     if (s >= 1) {
       label(ctx, '弹力与重力相等', g.X(xEq) + 8, g.Y(G) - 26, pal.green, 'left', 12);
     }
 
+    distinctProbes(ctx, markers);
+
     st.readout([
-      ['质量 m', fmt(m, 2) + ' kg'],
-      ['重力 G = mg', fmt(G, 1) + ' N'],
-      ['伸长量 x', fmt(xNow, 3) + ' m'],
-      ['弹力 F = kx', fmt(fNow, 1) + ' N'],
-      ['平衡时 x = G ÷ k', fmt(xEq, 3) + ' m'],
+      ['质量', fmt(m, 2), 'm', 'kg', 'graphite'],
+      ['重力', fmt(G, 1), 'G', 'N', 'green'],
+      ['伸长量', fmt(xNow, 3), 'x', 'm', 'indigo'],
+      ['弹力', fmt(fNow, 1), 'F', 'N', 'orange'],
+      ['平衡伸长', fmt(xEq, 3), 'x_{e}', 'm', 'green'],
+      ['图像判读', s < 1 ? '缓慢加载，弹力随伸长量成正比增加。' : '物块静止悬挂，弹力大小等于重力。'],
     ]);
   }
 

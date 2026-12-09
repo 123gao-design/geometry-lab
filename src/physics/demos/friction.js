@@ -5,8 +5,9 @@
    长度在同一把尺子上量。木块滑动时整块右移，到行程尽头从头重放。
    右图画 f 随 F 的变化：静摩擦段沿 45° 直线，滑动摩擦段是水平线。 */
 
+import { pairedPlots, observationPaper, probe } from './motion-display.js';
 import { label, arrow, clamp, fmt } from '../gfx.js';
-import { panel, poly, spot } from './axes.js';
+import { panel, poly } from './axes.js';
 
 const G0 = 9.8;
 const PMAX = 2.2;          // 一趟滑多远（米），到头从头重放
@@ -14,17 +15,16 @@ const PMAX = 2.2;          // 一趟滑多远（米），到头从头重放
 export function create(st) {
   let t = 0;
   let pos = 0;
-  let vel = 0;
+
   let last = '';
 
   const reset = () => {
     t = 0;
     pos = 0;
-    vel = 0;
   };
   reset();
 
-  function frame(dt) {
+  function frame(dt, skyTime) {
     const p = st.params;
     const F = clamp(Number(p.F) || 0, 0, 20);
     const mu = Number.isFinite(Number(p.mu)) ? clamp(Number(p.mu), 0.05, 0.6) : 0.3;
@@ -39,13 +39,10 @@ export function create(st) {
     const a = moving ? (F - fmax) / m : 0;
 
     if (dt > 0) {
-      t += dt;
       if (moving) {
-        vel += a * dt;
-        pos += vel * dt;
+        t = (t+dt) % Math.sqrt(2*PMAX/a);
+        pos = .5*a*t*t;
       }
-      if (pos > PMAX) { pos = 0; vel = 0; }
-      if (t > 1e6) t = 0;
     }
 
     const w = st.w;
@@ -54,13 +51,15 @@ export function create(st) {
     const pal = st.pal;
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
+    observationPaper(ctx, w, h, pal, true, skyTime);
+    const { sceneW, sceneH, chart } = pairedPlots(ctx, w, h, pal, '木块受力', '摩擦力与拉力');
 
     /* ── 左：木块与四支力 ── */
-    const lw = Math.min(w * 0.46, 400);
+    const lw = Math.min(sceneW - 50, 400);
     const x0 = 26;
     const spanPx = lw - 96;
     const sPx = spanPx / 5.2;                // 5.2 m 走完整个行程
-    const yG = Math.round(h * 0.76) + 0.5;   // 地面
+    const yG = Math.round(sceneH * 0.64) + 0.5;   // 地面
 
     // 地面
     ctx.save();
@@ -113,9 +112,9 @@ export function create(st) {
     const pcy = by + bh / 2;
 
     const fRef = Math.max(F, fmax, 6);
-    const Lmax = Math.min(h * 0.12, lw * 0.17);
+    const Lmax = Math.min(sceneH * 0.14, lw * 0.17);
     const fs = Lmax / fRef;                     // 每牛多少像素
-    const Lv = Math.min(N * fs, h * 0.16);      // 竖直两支收一收，别戳出画框
+    const Lv = Math.min(N * fs, sceneH * 0.17);      // 竖直两支收一收，别戳出画框
 
     // 拉力 F（向右）
     const LF = F * fs;
@@ -127,7 +126,7 @@ export function create(st) {
     const Lf = f * fs;
     if (f > 0.05) {
       arrow(ctx, pcx, pcy, pcx - Lf, pcy, pal.green, 2.4);
-      label(ctx, 'f = ' + fmt(f, 1) + ' N', pcx - Lf - 6, pcy - 9, pal.green, 'right', 13);
+      label(ctx, 'f = ' + fmt(f, 1) + ' N', pcx - Lf/2, pcy + 16, pal.green, 'center', 13);
     }
     // 支持力 N（向上）、重力 mg（向下），同一把尺子所以两支等长
     arrow(ctx, pcx, pcy, pcx, pcy - Lv, pal.cyan, 2.0);
@@ -143,22 +142,7 @@ export function create(st) {
     ctx.fill();
     ctx.restore();
 
-    // 状态
-    label(
-      ctx,
-      moving
-        ? '已起步：f = μN = ' + fmt(fmax, 1) + ' N，木块匀加速（a = ' + fmt(a, 2) + ' m/s²）'
-        : '仍静止：f 与 F 等大反向，木块不动',
-      x0 + 4,
-      h - 16,
-      moving ? pal.orange : pal.mut,
-      'left',
-      13,
-    );
-
-    /* ── 右：f-F 图 ── */
-    const gx = Math.max(x0 + lw + 44, w * 0.54);
-    const gr = { x: gx, y: 30, w: w - gx - 26, h: h - 96 };
+    const gr = chart;
     const yMax = Math.max(10, fmax * 1.5);
     const g = panel(ctx, gr, [0, 20], [0, yMax], pal, { xlab: 'F / N', ylab: 'f / N', nx: 5, ny: 4 });
 
@@ -178,15 +162,15 @@ export function create(st) {
       label(ctx, '滑动摩擦 f = μN', g.X(20) - 8, g.Y(yK) - 14, pal.green, 'right', 12);
     }
 
-    spot(ctx, g.X(F), g.Y(Math.min(f, yMax)), 5, pal.orange, pal.bg2);
+    probe(ctx, g.X(F), g.Y(Math.min(f, yMax)), pal.orange, 3.5);
 
     st.readout([
-      ['正压力 N = mg', fmt(N, 1) + ' N'],
-      ['最大静摩擦 μN', fmt(fmax, 2) + ' N'],
-      ['当前摩擦力 f', fmt(f, 2) + ' N'],
-      ['加速度 a', fmt(a, 2) + ' m/s²'],
-      ['已滑行 s', fmt(pos, 2) + ' m'],
-      ['状态', moving ? '滑动' : '静止'],
+      ['支持力', fmt(N, 1), 'N', 'N', 'graphite'],
+      ['静摩擦上限', fmt(fmax, 2), 'f_{\\max}', 'N', 'purple'],
+      ['摩擦力大小', fmt(f, 2), 'f', 'N', 'orange'],
+      ['加速度', fmt(a, 2), 'a', 'm/s²', 'green'],
+      ['滑行距离', fmt(pos, 2), 's', 'm', 'indigo'],
+      ['图像判读', moving ? '拉力超过静摩擦上限，物块沿拉力方向加速。' : '物块静止，静摩擦力的大小随拉力调整。'],
     ]);
   }
 
